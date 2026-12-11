@@ -1078,7 +1078,7 @@
 
       <div class="design-layout">
         <div class="strip-preview-panel">
-          <canvas id="stripCanvas" width="600" height="1800"></canvas>
+          <canvas id="stripCanvas" width="1200" height="3600"></canvas>
           <div class="section-sub" style="margin:0; text-align:center;">Drag custom text or stickers on the preview to position them.</div>
         </div>
 
@@ -1305,6 +1305,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     return LAYOUT_COUNTS[state.layout] || 4;
   }
 
+  function applyHighQualityContext(ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+  }
+
   async function dataUrlToBlob(dataUrl) {
     const res = await fetch(dataUrl);
     return await res.blob();
@@ -1331,7 +1336,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const stripUrl = await uploadAssetIfDataUrl(record.stripDataUrl, `${record.id}/strip.png`);
     const photoUrls = await Promise.all(
       (record.photos || []).map((p, idx) =>
-        uploadAssetIfDataUrl(p, `${record.id}/pic-${idx + 1}.jpg`)
+        uploadAssetIfDataUrl(p, `${record.id}/pic-${idx + 1}.png`)
       )
     );
 
@@ -1537,7 +1542,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: {
+          facingMode: state.facingMode,
+          width: { ideal: 1920, min: 1280 },
+          height: { ideal: 1440, min: 960 }
+        },
         audio: false
       });
       state.stream = stream;
@@ -1561,38 +1570,40 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   function drawFallbackPreview(label = "Camera Ready") {
     const c = $("#livePreviewCanvas");
     const ctx = c.getContext("2d");
-    c.width = 800;
-    c.height = 600;
+    c.width = 1600;
+    c.height = 1200;
+    applyHighQualityContext(ctx);
     ctx.fillStyle = "#111827";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 26px sans-serif";
+    ctx.font = "600 44px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(label, c.width / 2, c.height / 2);
   }
 
   function captureFrameDataUrl(shotIndex = 0) {
     const out = document.createElement("canvas");
-    out.width = 800;
-    out.height = 600;
+    out.width = 1600;
+    out.height = 1200;
     const ctx = out.getContext("2d");
+    applyHighQualityContext(ctx);
     const video = $("#videoEl");
 
     if (state.stream && video.readyState >= 2) {
       ctx.save();
       ctx.translate(out.width, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(video, 0, 0, out.width, out.height);
+      drawCover(ctx, video, 0, 0, out.width, out.height);
       ctx.restore();
     } else {
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(0, 0, out.width, out.height);
       ctx.fillStyle = "#f8fafc";
-      ctx.font = "700 32px sans-serif";
+      ctx.font = "700 56px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(`Photo ${shotIndex + 1}`, out.width / 2, out.height / 2);
     }
-    return out.toDataURL("image/jpeg", 0.9);
+    return out.toDataURL("image/png");
   }
 
   function triggerFlash() {
@@ -1720,8 +1731,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   function drawCover(ctx, img, dx, dy, dw, dh) {
     if (!img) return;
-    const sw = img.naturalWidth || img.width;
-    const sh = img.naturalHeight || img.height;
+    const sw = img.naturalWidth || img.videoWidth || img.width;
+    const sh = img.naturalHeight || img.videoHeight || img.height;
     if (!sw || !sh) return;
     const sRatio = sw / sh;
     const dRatio = dw / dh;
@@ -1740,20 +1751,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     if (!state.bottomBrand.enabled || !(state.bottomBrand.text || "").trim()) {
       return Math.round(height * 0.04);
     }
-    return Math.max(110, Math.round(height * 0.095));
+    return Math.max(220, Math.round(height * 0.095));
   }
 
   function drawBottomBrand(ctx, width, height, footerH) {
     if (!state.bottomBrand.enabled) return;
     const label = (state.bottomBrand.text || "").trim();
     if (!label) return;
-    const fontSize = Math.max(26, Math.round(width * 0.048));
+    const fontSize = Math.max(52, Math.round(width * 0.048));
     const centerY = height - footerH * 0.5;
     ctx.save();
+    applyHighQualityContext(ctx);
     ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.11));
+    ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.11));
     ctx.strokeStyle = "rgba(9, 13, 22, 0.75)";
     ctx.strokeText(label, width / 2, centerY);
     ctx.fillStyle = state.bottomBrand.color || "#ffffff";
@@ -1765,8 +1777,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     state.overlays.forEach((ov) => {
       const x = ov.xRatio * width;
       const y = ov.yRatio * height;
-      const pxSize = Math.max(20, Math.round((ov.size || 48) * (width / 600)));
+      const pxSize = Math.max(40, Math.round((ov.size || 48) * (width / 600)));
       ctx.save();
+      applyHighQualityContext(ctx);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       if (ov.kind === "sticker") {
@@ -1774,7 +1787,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ctx.fillText(ov.content, x, y);
       } else {
         ctx.font = `700 ${pxSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
-        ctx.lineWidth = Math.max(3, Math.round(pxSize * 0.1));
+        ctx.lineWidth = Math.max(6, Math.round(pxSize * 0.1));
         ctx.strokeStyle = "rgba(9, 13, 22, 0.72)";
         ctx.strokeText(ov.content, x, y);
         ctx.fillStyle = ov.color || "#ffffff";
@@ -1789,16 +1802,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const ctx = canvas.getContext("2d");
 
     if (state.layout === "grid2x2") {
-      canvas.width = 1200;
-      canvas.height = 1200;
+      canvas.width = 2400;
+      canvas.height = 2400;
     } else if (state.layout === "single") {
-      canvas.width = 900;
-      canvas.height = 1200;
+      canvas.width = 1800;
+      canvas.height = 2400;
     } else {
-      canvas.width = 600;
-      canvas.height = 1800;
+      canvas.width = 1200;
+      canvas.height = 3600;
     }
 
+    applyHighQualityContext(ctx);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const bgImg = await getBgImage(state.bgId);
@@ -1817,8 +1831,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const footerH = getBottomFooterHeight(canvas.width, canvas.height);
 
     if (state.layout === "grid2x2") {
-      const pad = 44;
-      const gap = 24;
+      const pad = 88;
+      const gap = 48;
       const usableH = canvas.height - pad - footerH - gap;
       const cellW = (canvas.width - pad * 2 - gap) / 2;
       const cellH = usableH / 2;
@@ -1832,14 +1846,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (imgs[idx]) drawCover(ctx, imgs[idx], x, y, cellW, cellH);
       });
     } else if (state.layout === "single") {
-      const padX = 54;
-      const padTop = 48;
+      const padX = 108;
+      const padTop = 96;
       const usableH = canvas.height - padTop - footerH;
       drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
     } else {
-      const padX = 48;
-      const padTop = 44;
-      const gap = 22;
+      const padX = 96;
+      const padTop = 88;
+      const gap = 44;
       const usableH = canvas.height - padTop - footerH - gap * 3;
       const slotW = canvas.width - padX * 2;
       const slotH = usableH / 4;
@@ -2016,11 +2030,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       img.src = src;
       img.alt = `Photo ${i + 1}`;
       img.className = "vault-photo-thumb";
-      img.onclick = () => shareDataUrl(src, `lazubooth-photo-${i + 1}.jpg`);
+      img.onclick = () => shareDataUrl(src, `lazubooth-photo-${i + 1}.png`);
 
       const dl = document.createElement("a");
       dl.href = src;
-      dl.download = `lazubooth-photo-${i + 1}.jpg`;
+      dl.download = `lazubooth-photo-${i + 1}.png`;
       dl.className = "btn btn-ghost btn-sm";
       dl.textContent = `Save #${i + 1}`;
 
@@ -2104,7 +2118,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         pImg.src = pSrc;
         pImg.alt = `Photo ${idx + 1}`;
         pImg.className = "vault-photo-thumb";
-        pImg.onclick = () => shareDataUrl(pSrc, `lazubooth-${item.id}-pic-${idx + 1}.jpg`);
+        pImg.onclick = () => shareDataUrl(pSrc, `lazubooth-${item.id}-pic-${idx + 1}.png`);
         pImg.title = "Tap to share/download photo";
         photosDiv.appendChild(pImg);
       });
