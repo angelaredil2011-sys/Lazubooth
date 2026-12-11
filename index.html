@@ -1215,17 +1215,20 @@
 <div id="printOnlyWrap"><img id="printOnlyImg" alt="Print copy" /></div>
 <div class="toast" id="toastEl"></div>
 
-<script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 (() => {
   const VAULT_PIN = "1234";
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
 
-  // Replace with your Supabase Project URL & anon key
-  const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
-  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+  const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
   const VAULT_BUCKET = "lazubooth-vault";
   const VAULT_TABLE = "lazubooth_albums";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
   const INITIAL_BG_DESIGNS = [
     { id: "1",  label: "Design 1",  src: "1.jpg" },
@@ -1302,23 +1305,6 @@
     return LAYOUT_COUNTS[state.layout] || 4;
   }
 
-  function isSupabaseConfigured() {
-    return (
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("YOUR_PROJECT_REF") &&
-      Boolean(SUPABASE_ANON_KEY) &&
-      !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY")
-    );
-  }
-
-  function sbHeaders(extra = {}) {
-    return {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      ...extra
-    };
-  }
-
   async function dataUrlToBlob(dataUrl) {
     const res = await fetch(dataUrl);
     return await res.blob();
@@ -1328,27 +1314,20 @@
     if (!src || src.startsWith("http://") || src.startsWith("https://")) {
       return src;
     }
-    if (!isSupabaseConfigured()) return src;
-
     const blob = await dataUrlToBlob(src);
-    const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${VAULT_BUCKET}/${objectPath}`;
-    const res = await fetch(uploadUrl, {
-      method: "POST",
-      headers: sbHeaders({
-        "Content-Type": blob.type || "image/png",
-        "x-upsert": "true"
-      }),
-      body: blob
-    });
-    if (!res.ok) {
-      throw new Error(`Storage upload failed (${res.status})`);
-    }
-    return `${SUPABASE_URL}/storage/v1/object/public/${VAULT_BUCKET}/${objectPath}`;
+    const { error } = await supabase.storage
+      .from(VAULT_BUCKET)
+      .upload(objectPath, blob, {
+        contentType: blob.type || "image/png",
+        upsert: true
+      });
+    if (error) throw error;
+
+    const { data } = supabase.storage.from(VAULT_BUCKET).getPublicUrl(objectPath);
+    return data.publicUrl;
   }
 
   async function syncAlbumToSupabase(record) {
-    if (!isSupabaseConfigured()) return null;
-
     const stripUrl = await uploadAssetIfDataUrl(record.stripDataUrl, `${record.id}/strip.png`);
     const photoUrls = await Promise.all(
       (record.photos || []).map((p, idx) =>
@@ -1366,20 +1345,10 @@
       paid_25: Boolean(record.paid25)
     };
 
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${VAULT_TABLE}?on_conflict=id`,
-      {
-        method: "POST",
-        headers: sbHeaders({
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=representation"
-        }),
-        body: JSON.stringify(payload)
-      }
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase table save failed (${res.status})`);
-    }
+    const { error } = await supabase
+      .from(VAULT_TABLE)
+      .upsert(payload, { onConflict: "id" });
+    if (error) throw error;
 
     return {
       ...record,
@@ -1389,34 +1358,22 @@
   }
 
   async function patchPaidInSupabase(id, paid25) {
-    if (!isSupabaseConfigured() || !id) return;
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${VAULT_TABLE}?id=eq.${encodeURIComponent(id)}`,
-      {
-        method: "PATCH",
-        headers: sbHeaders({
-          "Content-Type": "application/json",
-          Prefer: "return=minimal"
-        }),
-        body: JSON.stringify({ paid_25: Boolean(paid25) })
-      }
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase paid update failed (${res.status})`);
-    }
+    if (!id) return;
+    const { error } = await supabase
+      .from(VAULT_TABLE)
+      .update({ paid_25: Boolean(paid25) })
+      .eq("id", id);
+    if (error) throw error;
   }
 
   async function fetchRemoteAlbums() {
-    if (!isSupabaseConfigured()) return null;
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${VAULT_TABLE}?select=*&order=created_at.desc`,
-      { headers: sbHeaders() }
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase load failed (${res.status})`);
-    }
-    const rows = await res.json();
-    return rows.map((r) => ({
+    const { data, error } = await supabase
+      .from(VAULT_TABLE)
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    return (data || []).map((r) => ({
       id: r.id,
       createdAt: Number(r.created_at),
       layout: r.layout,
@@ -1428,31 +1385,20 @@
   }
 
   async function deleteRemoteAlbum(id) {
-    if (!isSupabaseConfigured() || !id) return;
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${VAULT_TABLE}?id=eq.${encodeURIComponent(id)}`,
-      {
-        method: "DELETE",
-        headers: sbHeaders()
-      }
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase delete failed (${res.status})`);
-    }
+    if (!id) return;
+    const { error } = await supabase
+      .from(VAULT_TABLE)
+      .delete()
+      .eq("id", id);
+    if (error) throw error;
   }
 
   async function clearRemoteAlbums() {
-    if (!isSupabaseConfigured()) return;
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${VAULT_TABLE}?id=neq.__none__`,
-      {
-        method: "DELETE",
-        headers: sbHeaders()
-      }
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase clear failed (${res.status})`);
-    }
+    const { error } = await supabase
+      .from(VAULT_TABLE)
+      .delete()
+      .neq("id", "__none__");
+    if (error) throw error;
   }
 
   function enterBooth(targetStep = 1) {
@@ -1563,9 +1509,6 @@
 
   async function getMergedAlbums() {
     const local = await getLocalAlbums();
-    if (!isSupabaseConfigured()) {
-      return { items: local, source: "local-only" };
-    }
     try {
       const remote = await fetchRemoteAlbums();
       for (const item of remote) {
@@ -2045,7 +1988,8 @@
         await putLocalAlbum(record);
         syncedRemote = true;
       }
-    } catch {
+    } catch (err) {
+      console.error("Supabase sync error:", err);
       syncedRemote = false;
     }
 
@@ -2056,7 +2000,7 @@
     renderDonePics(record.photos);
     updatePaidUI();
     setStep(4);
-    showToast(syncedRemote ? "Saved to Shared Vault" : "Saved Locally (Offline)");
+    showToast(syncedRemote ? "Saved to Shared Vault" : "Saved Locally (Check Supabase/RLS)");
   }
 
   function renderDonePics(photos = state.shots) {
@@ -2125,9 +2069,7 @@
     $("#vaultSyncStatus").textContent =
       source === "supabase"
         ? "Synced with Supabase across devices."
-        : source === "local-fallback"
-          ? "Showing cached device vault (offline or check Supabase settings)."
-          : "Local device vault (configure Supabase URL & anon key to share across devices).";
+        : "Showing cached device vault (offline or check table/bucket policies).";
 
     const list = $("#vaultList");
     list.innerHTML = "";
