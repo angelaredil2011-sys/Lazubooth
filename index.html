@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lazubooth — Stationary Photobooth Kiosk</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Space Grotesk, Playfair Display, Permanent Marker -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Kiosk Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        marker: ['Permanent Marker', 'cursive'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#070e1c',
+                            900: '#0c162b',
+                            800: '#132240',
+                            700: '#1d325c',
+                            accent: '#3b82f6',
+                            accentGlow: '#60a5fa',
+                            cyan: '#38bdf8'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'print-slide': 'printSlide 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(-2deg)' },
+                            '50%': { transform: 'translateY(-12px) rotate(2deg)' },
+                        },
+                        printSlide: {
+                            '0%': { transform: 'translateY(-102%)', opacity: '0.7' },
+                            '15%': { opacity: '1' },
+                            '100%': { transform: 'translateY(0%)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kiosk Base & Touch Optimizations */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, textarea {
+            user-select: text;
+        }
+        body {
+            background-color: #070e1c;
+            color: #f0f6ff;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* Studio Ambient Glow (Azure & Cobalt Blue) */
+        .studio-bg {
+            background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.22) 0%, rgba(7, 14, 28, 1) 65%),
+                        radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.12) 0%, transparent 55%);
+        }
+
+        /* Tactile Kiosk Button Physics */
+        .kiosk-btn {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .kiosk-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        /* Live Video Filters (CSS equivalents for smooth 60fps preview) */
+        .filter-natural { filter: none; }
+        .filter-blue { filter: contrast(112%) saturate(125%) hue-rotate(-10deg) brightness(104%); }
+        .filter-noir { filter: grayscale(100%) contrast(125%) brightness(102%); }
+        .filter-vintage { filter: sepia(38%) contrast(108%) brightness(104%) saturate(125%) hue-rotate(-8deg); }
+        .filter-glow { filter: brightness(112%) contrast(94%) saturate(118%); }
+
+        /* Screen Flash Overlay */
+        #flash-overlay {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.45s ease-out;
+        }
+        #flash-overlay.flashing {
+            opacity: 1;
+            transition: none;
+        }
+
+        /* Custom Scrollbar for Sticker/Frame trays */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Printer Slot Realism */
+        .printer-slot-lip {
+            background: linear-gradient(180deg, #040812 0%, #0f1d38 60%, #1c3159 100%);
+            box-shadow: inset 0 6px 14px rgba(0,0,0,0.95), 0 4px 20px rgba(59, 130, 246, 0.24);
+        }
+
+        /* Print Media Styles for Physical Printing */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #print-target-container, #print-target-container * {
+                visibility: visible !important;
+            }
+            #print-target-container {
+                position: fixed !important;
+                left: 50% !important;
+                top: 0 !important;
+                transform: translateX(-50%) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+            #print-output-img {
+                max-height: 100vh !important;
+                width: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="studio-bg h-screen w-screen flex flex-col justify-between relative overflow-hidden font-sans">
+
+    <!-- Bright Camera Flash Overlay -->
+    <div id="flash-overlay" class="fixed inset-0 bg-white z-50"></div>
+
+    <!-- Non-Blocking Toast Notification Container -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- Top Kiosk Status Bar -->
+    <header class="w-full px-4 sm:px-8 py-3 flex items-center justify-between border-b border-blue-400/15 bg-studio-950/80 backdrop-blur-md z-30 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/30">
+                <i class="fa-solid fa-camera-retro text-lg"></i>
+            </div>
+            <div>
+                <h1 id="header-booth-name" class="font-display font-bold text-base sm:text-lg tracking-wide text-white leading-tight">LAZUBOOTH</h1>
+                <p id="header-event-subtitle" class="text-[11px] sm:text-xs text-sky-400 font-medium tracking-wider uppercase">AZURE STUDIO EXPERIENCE • 2026</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Camera Mode Indicator -->
+            <div id="camera-status-badge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/20 text-xs text-blue-100">
+                <span id="camera-status-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span id="camera-status-text">Studio Lens Ready</span>
+            </div>
+
+            <!-- Home / Reset Button (Visible outside Attract screen) -->
+            <button id="btn-top-home" onclick="app.goToScreen('attract')" class="hidden kiosk-btn px-3.5 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-400/20 text-blue-100 text-xs sm:text-sm font-medium flex items-center gap-2">
+                <i class="fa-solid fa-house"></i>
+                <span class="hidden sm:inline">Start Over</span>
+            </button>
+
+            <!-- PIN-Protected Locked Album Vault Trigger -->
+            <button id="btn-locked-vault" onclick="app.openVaultPinModal()" title="Locked Album Vault" class="kiosk-btn px-3 sm:px-3.5 h-10 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-sky-300 hover:text-white flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-lock"></i>
+                <span class="hidden sm:inline">Vault</span>
+                <span id="vault-count-badge" class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">0</span>
+            </button>
+
+            <!-- Discreet Operator Settings Trigger -->
+            <button id="btn-operator-settings" onclick="app.openSettingsModal()" title="Operator Settings" class="kiosk-btn w-10 h-10 rounded-xl bg-white/5 hover:bg-blue-500/15 border border-white/10 text-blue-200/70 hover:text-sky-400 flex items-center justify-center">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN VIEWPORT CONTAINER                                               -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 w-full h-full relative overflow-hidden flex items-center justify-center">
+
+        <!-- 1. ATTRACT / IDLE SCREEN -->
+        <section id="screen-attract" class="w-full h-full flex flex-col items-center justify-center p-6 text-center relative">
+            <!-- Animated Floating Sample Strips Background -->
+            <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-30 flex items-center justify-around px-8">
+                <div class="hidden md:flex flex-col gap-3 bg-white p-3 pb-8 rounded-lg shadow-2xl transform -rotate-6 animate-float w-44">
+                    <div class="h-24 bg-gradient-to-tr from-blue-600 to-sky-400 rounded"></div>
+                    <div class="h-24 bg-gradient-to-tr from-indigo-600 to-cyan-400 rounded"></div>
+                    <div class="h-24 bg-gradient-to-tr from-blue-800 to-blue-400 rounded"></div>
+                    <span class="text-slate-900 font-display font-bold text-xs tracking-widest mt-1">LAZUBOOTH</span>
+                </div>
+                <div class="hidden lg:flex flex-col gap-3 bg-studio-900 border border-blue-400/30 p-3 pb-8 rounded-lg shadow-2xl transform rotate-6 animate-float w-44" style="animation-delay: 1.5s;">
+                    <div class="h-24 bg-blue-950 rounded"></div>
+                    <div class="h-24 bg-blue-900 rounded"></div>
+                    <div class="h-24 bg-slate-900 rounded"></div>
+                    <span class="text-sky-400 font-display font-bold text-xs tracking-widest mt-1">VIP SESSION</span>
+                </div>
+            </div>
+
+            <!-- Center Hero Content -->
+            <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/15 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-semibold tracking-wider uppercase mb-5">
+                    <i class="fa-solid fa-sparkles"></i> Lazubooth Touch Kiosk
+                </div>
+
+                <h2 id="attract-headline" class="font-display font-bold text-4xl sm:text-6xl md:text-7xl tracking-tight text-white mb-4 leading-[1.08]">
+                    Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400">Lazubooth</span>
+                </h2>
+
+                <p class="text-blue-200/75 text-base sm:text-lg max-w-lg mb-10">
+                    Pick your strip layout, strike a pose with studio blue &amp; classic filters, customize with props, and save or print instantly.
+                </p>
+
+                <!-- Primary Kiosk CTA -->
+                <button onclick="app.startNewSessionFlow()" class="kiosk-btn group relative inline-flex items-center gap-4 px-10 py-5 sm:px-14 sm:py-6 rounded-3xl bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600 text-white font-display font-extrabold text-xl sm:text-2xl tracking-wide shadow-[0_0_50px_rgba(59,130,246,0.5)] hover:shadow-[0_0_70px_rgba(56,189,248,0.7)]">
+                    <span>START SESSION</span>
+                    <span class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </span>
+                </button>
+
+                <div class="mt-8 flex flex-wrap justify-center items-center gap-5 sm:gap-6 text-xs sm:text-sm text-blue-200/60">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt text-sky-400"></i> Instant Thermal Print</span>
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-blue-400"></i> Studio Filters &amp; Props</span>
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-vault text-cyan-400"></i> Auto-Saved Album Vault</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. LAYOUT SELECTION SCREEN -->
+        <section id="screen-layout" class="hidden w-full h-full flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
+            <div class="max-w-5xl w-full mx-auto flex flex-col items-center">
+                <div class="text-center mb-6 sm:mb-8">
+                    <span class="text-sky-400 text-xs font-bold tracking-widest uppercase">Step 1 of 3</span>
+                    <h2 class="font-display font-bold text-2xl sm:text-4xl text-white mt-1">Choose Your Print Layout</h2>
+                    <p class="text-blue-200/70 text-sm sm:text-base mt-1">Select a photo strip format to begin your Lazubooth session</p>
+                </div>
+
+                <!-- Layout Cards Grid -->
+                <div id="layout-options-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 w-full">
+                    <!-- Populated via JS for clean state sync -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. LIVE CAMERA & CAPTURE SCREEN -->
+        <section id="screen-capture" class="hidden w-full h-full flex flex-col lg:flex-row items-center justify-center p-3 sm:p-6 gap-4 sm:gap-6 overflow-hidden">
+            
+            <!-- Left/Main: Live Viewfinder -->
+            <div class="flex-1 w-full h-full max-h-[68vh] lg:max-h-[82vh] flex flex-col items-center justify-center relative">
+                <div id="viewfinder-container" class="relative w-full h-full max-w-3xl rounded-3xl overflow-hidden bg-studio-900 border-2 border-blue-400/25 shadow-2xl flex items-center justify-center">
+                    
+                    <!-- Real Webcam Video Element -->
+                    <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100 filter-natural"></video>
+
+                    <!-- Fallback Simulated Studio Canvas (when no webcam is connected/permitted) -->
+                    <canvas id="fallback-sim-canvas" class="hidden w-full h-full object-cover filter-natural"></canvas>
+
+                    <!-- Viewfinder Framing Guides -->
+                    <div class="absolute inset-4 border border-sky-300/25 rounded-2xl pointer-events-none flex flex-col justify-between p-3">
+                        <div class="flex justify-between items-start">
+                            <span id="live-shot-counter" class="px-3 py-1 rounded-full bg-studio-950/75 backdrop-blur-md text-xs font-bold text-sky-300 border border-sky-400/30">
+                                READY • 4 SHOTS
+                            </span>
+                            <button onclick="app.triggerManualUpload()" title="Upload Photo Instead" class="pointer-events-auto px-3 py-1 rounded-full bg-studio-950/75 hover:bg-blue-900/80 backdrop-blur-md text-xs text-blue-100 border border-blue-400/25 flex items-center gap-1.5">
+                                <i class="fa-solid fa-upload text-sky-400"></i>
+                                <span class="hidden sm:inline">Upload Photo</span>
+                            </button>
+                        </div>
+                        <div class="flex justify-between items-end text-[11px] text-blue-100/60 font-mono">
+                            <span>LAZUBOOTH OPTICS • 1/125s</span>
+                            <span id="active-filter-badge" class="uppercase text-sky-300 font-semibold">NATURAL</span>
+                        </div>
+                    </div>
+
+                    <!-- Giant Countdown Overlay -->
+                    <div id="countdown-overlay" class="hidden absolute inset-0 bg-studio-950/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 pointer-events-none">
+                        <div id="countdown-number" class="font-display font-extrabold text-8xl sm:text-9xl text-white drop-shadow-[0_0_35px_rgba(59,130,246,0.95)] scale-100 transition-transform duration-200">
+                            3
+                        </div>
+                        <p id="countdown-subtext" class="mt-2 text-lg sm:text-2xl font-bold tracking-widest uppercase text-sky-300">Get Ready!</p>
+                    </div>
+                </div>
+
+                <!-- Filter Selector Pill Bar -->
+                <div class="w-full max-w-3xl mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-200/70 shrink-0 mr-1"><i class="fa-solid fa-sliders text-sky-400 mr-1"></i> Filter:</span>
+                    <div id="capture-filter-buttons" class="flex items-center gap-2">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right/Bottom: Shot Slots & Capture Trigger -->
+            <div class="w-full lg:w-80 xl:w-96 shrink-0 bg-studio-900/90 border border-blue-400/20 rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-display font-bold text-base sm:text-lg text-white">Session Shots</h3>
+                        <span id="selected-layout-label" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-500/20 text-sky-300">Classic Strip</span>
+                    </div>
+
+                    <!-- Live Thumbnail Slots -->
+                    <div id="capture-slots-grid" class="grid grid-cols-4 lg:grid-cols-2 gap-2.5">
+                        <!-- Populated dynamically based on layout shot count -->
+                    </div>
+                </div>
+
+                <!-- Action Controls -->
+                <div class="flex flex-col gap-2.5">
+                    <button id="btn-start-capture" onclick="app.startCaptureSequence()" class="kiosk-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600 text-white font-display font-extrabold text-lg sm:text-xl tracking-wide shadow-lg shadow-blue-500/30 flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-camera text-xl"></i>
+                        <span id="btn-capture-label">START SESSION</span>
+                    </button>
+
+                    <div id="post-capture-actions" class="hidden grid grid-cols-2 gap-2">
+                        <button onclick="app.retakeAllShots()" class="kiosk-btn py-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-100 font-semibold text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i> Retake All
+                        </button>
+                        <button onclick="app.goToStudio()" class="kiosk-btn py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-studio-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-400/25">
+                            Customize <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden File Input for Upload Fallback -->
+            <input type="file" id="manual-photo-input" accept="image/*" multiple class="hidden" onchange="app.handleManualFileUpload(event)">
+        </section>
+
+        <!-- 4. CUSTOMIZATION & DECORATION STUDIO SCREEN -->
+        <section id="screen-studio" class="hidden w-full h-full flex flex-col lg:flex-row items-center justify-center p-3 sm:p-6 gap-4 sm:gap-6 overflow-hidden">
+            
+            <!-- Left: Interactive High-Res Canvas Strip Stage -->
+            <div class="flex-1 w-full h-full max-h-[56vh] lg:max-h-[84vh] bg-studio-900/70 border border-blue-400/20 rounded-3xl p-4 flex flex-col items-center justify-center relative overflow-hidden">
+                <div class="absolute top-3 left-4 text-xs text-blue-200/70 flex items-center gap-2">
+                    <i class="fa-solid fa-hand-pointer text-sky-400"></i>
+                    <span>Drag stickers on strip • Tap sticker to remove</span>
+                </div>
+
+                <!-- Canvas Wrapper -->
+                <div class="relative flex items-center justify-center h-full w-full py-4">
+                    <canvas id="strip-editor-canvas" class="max-h-full max-w-full rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.85)] cursor-grab active:cursor-grabbing touch-none"></canvas>
+                </div>
+            </div>
+
+            <!-- Right: Studio Customization Panel -->
+            <div class="w-full lg:w-[420px] shrink-0 bg-studio-900 border border-blue-400/20 rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 max-h-[42vh] lg:max-h-[84vh] overflow-y-auto">
+                
+                <div class="space-y-4">
+                    <!-- 1. Frame Theme Selector -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-blue-200/70 mb-2">
+                            <i class="fa-solid fa-palette text-sky-400 mr-1"></i> Strip Frame &amp; Pattern
+                        </label>
+                        <div id="frame-theme-buttons" class="grid grid-cols-3 gap-2">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 2. Retroactive Filter Selector -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-blue-200/70 mb-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-blue-400 mr-1"></i> Photo Filter
+                        </label>
+                        <div id="studio-filter-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 3. Studio Stickers & Props -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-bold uppercase tracking-wider text-blue-200/70">
+                                <i class="fa-solid fa-face-smile-beam text-sky-400 mr-1"></i> Tap to Add Props
+                            </label>
+                            <button onclick="app.clearStickers()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">
+                                Clear Props
+                            </button>
+                        </div>
+                        <div id="sticker-tray" class="grid grid-cols-6 gap-2 bg-studio-950/70 p-2.5 rounded-2xl border border-blue-400/10">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- 4. Custom Strip Caption -->
+                    <div>
+                        <label for="strip-caption-input" class="block text-xs font-bold uppercase tracking-wider text-blue-200/70 mb-1.5">
+                            <i class="fa-solid fa-pen-nib text-cyan-400 mr-1"></i> Custom Footer Caption
+                        </label>
+                        <input id="strip-caption-input" type="text" maxlength="34" placeholder="e.g., Lazubooth Night! 💙" oninput="app.updateCustomCaption(this.value)"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-white text-sm focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+
+                <!-- Bottom Studio Actions -->
+                <div class="pt-2 border-t border-blue-400/15 flex items-center gap-2.5">
+                    <button onclick="app.goToScreen('capture')" class="kiosk-btn px-4 py-3.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-100 font-semibold text-sm">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <button onclick="app.finishAndPrint()" class="kiosk-btn flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600 text-white font-display font-extrabold text-base sm:text-lg tracking-wide shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-print"></i> SAVE &amp; PRINT
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. PRINT & SHARE DELIVERY SCREEN -->
+        <section id="screen-delivery" class="hidden w-full h-full flex flex-col lg:flex-row items-center justify-center p-4 sm:p-8 gap-6 sm:gap-10 overflow-y-auto">
+            
+            <!-- Left: Virtual Thermal Printer Slot & Dispensing Animation -->
+            <div class="flex flex-col items-center justify-center w-full max-w-md">
+                <!-- Physical Printer Housing Graphic -->
+                <div class="w-full bg-gradient-to-b from-slate-800 to-studio-900 rounded-t-3xl p-4 pb-3 border-t border-x border-blue-400/25 shadow-2xl relative z-20">
+                    <div class="flex items-center justify-between mb-2 px-2">
+                        <div class="flex items-center gap-2">
+                            <span id="printer-led" class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
+                            <span id="printer-status-label" class="text-xs font-mono uppercase tracking-widest text-sky-300 font-bold">DISPENSING PRINT...</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-blue-200/60">LAZUBOOTH 300DPI</span>
+                    </div>
+                    <!-- Dark Output Slot -->
+                    <div class="w-full h-4 rounded-full printer-slot-lip"></div>
+                </div>
+
+                <!-- Paper Ejection Viewport -->
+                <div id="print-target-container" class="w-full overflow-hidden flex justify-center pt-1 pb-6 px-4 bg-gradient-to-b from-black/40 to-transparent rounded-b-3xl">
+                    <img id="print-output-img" src="" alt="Your Final Lazubooth Strip" class="max-h-[54vh] w-auto rounded-md shadow-[0_25px_50px_rgba(0,0,0,0.9)] animate-print-slide">
+                </div>
+            </div>
+
+            <!-- Right: Delivery & Share Options -->
+            <div class="w-full max-w-md bg-studio-900/95 border border-blue-400/20 rounded-3xl p-6 sm:p-8 flex flex-col gap-5 shadow-2xl">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-vault"></i> Saved to Locked Vault
+                    </span>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Your Keepsake is Ready!</h2>
+                    <p class="text-blue-200/70 text-sm mt-1">All individual photos and your photostrip have been archived in the Locked Album Vault.</p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <!-- Instant Share Sheet -->
+                    <button onclick="app.shareCurrentStrip()" class="kiosk-btn w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600 text-white font-display font-extrabold text-base sm:text-lg flex items-center justify-center gap-3 shadow-lg shadow-blue-500/25">
+                        <i class="fa-solid fa-share-nodes text-xl"></i>
+                        <span>Share Strip Now</span>
+                    </button>
+
+                    <!-- Download PNG -->
+                    <button onclick="app.downloadStripPNG()" class="kiosk-btn w-full py-3.5 px-5 rounded-2xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-white font-bold text-base flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-download text-lg text-sky-400"></i>
+                        <span>Download Strip (PNG)</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <!-- QR Code Modal Trigger -->
+                        <button onclick="app.openQRModal()" class="kiosk-btn py-3 px-4 rounded-2xl bg-studio-800 hover:bg-studio-700 border border-blue-400/15 text-blue-100 font-semibold text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-qrcode text-sky-400"></i>
+                            <span>QR Code</span>
+                        </button>
+
+                        <!-- Quick Share / Copy Info -->
+                        <button onclick="app.openVaultPinModal()" class="kiosk-btn py-3 px-4 rounded-2xl bg-studio-800 hover:bg-studio-700 border border-blue-400/15 text-blue-100 font-semibold text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-vault text-sky-400"></i>
+                            <span>Open Vault</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Physical Copy Promo / Upsell Callout ("Want a physical copy? For 25 only") -->
+                <div class="rounded-2xl bg-gradient-to-br from-blue-600/25 via-sky-500/15 to-studio-950 border border-sky-400/40 p-4 shadow-lg shadow-blue-500/10">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-400/20 border border-sky-300/30 text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-print text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="font-display font-extrabold text-base sm:text-lg text-white leading-snug">
+                                    Want a physical copy? <span class="text-sky-300">For 25 only</span>
+                                </p>
+                                <p class="text-xs text-blue-200/75 mt-0.5">
+                                    Instant high-gloss 300DPI thermal strip print • Pay at the booth counter
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="app.requestPhysicalCopyPrint()" class="kiosk-btn shrink-0 px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-studio-950 font-display font-extrabold text-xs sm:text-sm shadow-md shadow-sky-400/25">
+                            Print Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-blue-400/15 flex items-center justify-between gap-3">
+                    <button onclick="app.goToScreen('studio')" class="kiosk-btn px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-blue-200 text-sm font-medium">
+                        <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Strip
+                    </button>
+                    <button onclick="app.resetAndGoHome()" class="kiosk-btn flex-1 py-3 px-4 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 font-bold text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i> New Session
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. LOCKED OPERATOR ALBUM VAULT SCREEN (PIN PROTECTED) -->
+        <section id="screen-vault" class="hidden w-full h-full flex flex-col p-4 sm:p-6 overflow-hidden">
+            <div class="max-w-6xl w-full mx-auto h-full flex flex-col">
+                <!-- Vault Header Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-blue-400/20 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-sky-400/30 text-sky-400 flex items-center justify-center">
+                            <i class="fa-solid fa-vault text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-display font-bold text-xl sm:text-2xl text-white">Lazubooth Locked Album Vault</h2>
+                            <p id="vault-summary-text" class="text-xs text-blue-200/70">0 Saved Sessions • Individual Photos &amp; Photostrips</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-vault-back-list" onclick="app.showVaultGalleryList()" class="hidden kiosk-btn px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-sky-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i> All Albums
+                        </button>
+                        <button onclick="app.lockAndExitVault()" class="kiosk-btn px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs sm:text-sm font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-lock"></i> Lock Vault
+                        </button>
+                    </div>
+                </div>
+
+                <!-- View A: Saved Sessions Gallery Grid -->
+                <div id="vault-gallery-view" class="flex-1 overflow-y-auto py-4">
+                    <div id="vault-sessions-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Populated dynamically from IndexedDB -->
+                    </div>
+                </div>
+
+                <!-- View B: Single Session Detailed Album View (Photostrip + Individual Pics) -->
+                <div id="vault-detail-view" class="hidden flex-1 overflow-y-auto py-4">
+                    <div id="vault-detail-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <!-- Populated dynamically when a session is clicked -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PIN KEYPAD MODAL FOR LOCKED ALBUM VAULT                               -->
+    <!-- ===================================================================== -->
+    <div id="modal-vault-pin" class="hidden fixed inset-0 z-50 bg-studio-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-blue-400/25 rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i> Operator Access
+                </span>
+                <button onclick="app.closeVaultPinModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-blue-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div>
+                <h3 class="font-display font-bold text-xl text-white">Enter Vault PIN</h3>
+                <p id="pin-hint-text" class="text-xs text-blue-200/60 mt-1">Default PIN: <span class="font-mono text-sky-300 font-bold">1234</span> (Changeable in Settings)</p>
+            </div>
+
+            <!-- 4-Dot PIN Indicator -->
+            <div id="pin-dots-display" class="flex justify-center gap-3 py-2">
+                <span class="w-4 h-4 rounded-full border-2 border-sky-400/50 bg-transparent transition-all"></span>
+                <span class="w-4 h-4 rounded-full border-2 border-sky-400/50 bg-transparent transition-all"></span>
+                <span class="w-4 h-4 rounded-full border-2 border-sky-400/50 bg-transparent transition-all"></span>
+                <span class="w-4 h-4 rounded-full border-2 border-sky-400/50 bg-transparent transition-all"></span>
+            </div>
+
+            <!-- Tactile Numeric Keypad -->
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <button onclick="app.pressPinDigit('1')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">1</button>
+                <button onclick="app.pressPinDigit('2')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">2</button>
+                <button onclick="app.pressPinDigit('3')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">3</button>
+                <button onclick="app.pressPinDigit('4')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">4</button>
+                <button onclick="app.pressPinDigit('5')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">5</button>
+                <button onclick="app.pressPinDigit('6')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">6</button>
+                <button onclick="app.pressPinDigit('7')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">7</button>
+                <button onclick="app.pressPinDigit('8')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">8</button>
+                <button onclick="app.pressPinDigit('9')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">9</button>
+                <button onclick="app.clearPinInput()" class="kiosk-btn py-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 text-xs font-bold uppercase text-rose-300">Clear</button>
+                <button onclick="app.pressPinDigit('0')" class="kiosk-btn py-3.5 rounded-2xl bg-studio-800 hover:bg-blue-600/30 border border-blue-400/15 font-display font-bold text-xl text-white">0</button>
+                <button onclick="app.backspacePinDigit()" class="kiosk-btn py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-blue-200 flex items-center justify-center">
+                    <i class="fa-solid fa-delete-left"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- OPERATOR SETTINGS MODAL                                               -->
+    <!-- ===================================================================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-studio-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-blue-400/25 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-blue-400/15 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-sliders text-sky-400 text-lg"></i>
+                    <h3 class="font-display font-bold text-xl text-white">Lazubooth Operator Settings</h3>
+                </div>
+                <button onclick="app.closeSettingsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-blue-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-blue-200/70 mb-1">Event / Booth Title</label>
+                    <input id="setting-booth-title" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-white text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-blue-200/70 mb-1">Event Subtitle / Location</label>
+                    <input id="setting-event-subtitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-white text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-blue-200/70 mb-1">Vault PIN (4 Digits)</label>
+                        <input id="setting-vault-pin" type="text" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-sky-300 font-mono font-bold text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-blue-200/70 mb-1">Countdown Timer</label>
+                        <select id="setting-countdown" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-white text-sm">
+                            <option value="3">3 Seconds (Fast)</option>
+                            <option value="5">5 Seconds (Standard)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-blue-200/70 mb-1">Sound Effects</label>
+                    <select id="setting-sound" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-950 border border-blue-400/20 text-white text-sm">
+                        <option value="true">Enabled (Synthesized)</option>
+                        <option value="false">Muted</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <div>
+                        <p class="text-sm font-semibold text-white">Mirror Live Camera</p>
+                        <p class="text-xs text-blue-200/60">Flip preview horizontally like a mirror</p>
+                    </div>
+                    <input id="setting-mirror" type="checkbox" checked class="w-5 h-5 accent-blue-500 rounded">
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-white">Auto Date Stamp on Strip</p>
+                        <p class="text-xs text-blue-200/60">Print current date below event branding</p>
+                    </div>
+                    <input id="setting-datestamp" type="checkbox" checked class="w-5 h-5 accent-blue-500 rounded">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-blue-400/15 flex justify-end gap-3">
+                <button onclick="app.closeSettingsModal()" class="kiosk-btn px-5 py-2.5 rounded-xl bg-white/10 text-blue-100 text-sm font-semibold">Cancel</button>
+                <button onclick="app.saveOperatorSettings()" class="kiosk-btn px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 text-white font-bold text-sm">Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- QR CODE SHARE MODAL                                                   -->
+    <!-- ===================================================================== -->
+    <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-studio-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-blue-400/25 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Instant Mobile Transfer</span>
+                <button onclick="app.closeQRModal()" class="w-8 h-8 rounded-lg bg-white/5 text-blue-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <h3 class="font-display font-bold text-xl text-white">Scan with Your Camera</h3>
+            <p class="text-xs text-blue-200/70">Point your phone's camera at the QR code below or ask the operator to share from the Vault.</p>
+
+            <!-- Generated Deterministic QR Code Canvas -->
+            <div class="bg-white p-4 rounded-2xl inline-block mx-auto shadow-lg">
+                <canvas id="qr-code-canvas" width="200" height="200"></canvas>
+            </div>
+
+            <p id="qr-session-code" class="font-mono text-xs text-sky-300">SESSION ID: #LAZU-8492</p>
+
+            <button onclick="app.closeQRModal()" class="kiosk-btn w-full py-3 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 text-white font-bold text-sm">Done</button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT ENGINE                                         -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * Persistent Album Vault Storage via IndexedDB (with graceful Memory fallback)
+         * Stores high-resolution photostrips + all individual photos per session.
+         */
+        class LazuboothVaultDB {
+            constructor() {
+                this.dbName = 'LazuboothAlbumVaultDB';
+                this.storeName = 'sessions';
+                this.db = null;
+                this.memoryFallback = [];
+            }
+
+            async init() {
+                if (!window.indexedDB) return;
+                return new Promise((resolve) => {
+                    const req = indexedDB.open(this.dbName, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            db.createObjectStore(this.storeName, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        this.db = e.target.result;
+                        resolve();
+                    };
+                    req.onerror = () => {
+                        this.db = null;
+                        resolve();
+                    };
+                });
+            }
+
+            async saveSession(sessionRecord) {
+                if (!this.db) {
+                    this.memoryFallback.unshift(sessionRecord);
+                    return;
+                }
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(this.storeName, 'readwrite');
+                    const store = tx.objectStore(this.storeName);
+                    store.put(sessionRecord);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => {
+                        this.memoryFallback.unshift(sessionRecord);
+                        resolve();
+                    };
+                });
+            }
+
+            async getAllSessions() {
+                if (!this.db) {
+                    return [...this.memoryFallback].sort((a, b) => b.timestamp - a.timestamp);
+                }
+                return new Promise((resolve) => {
+                    const tx = this.db.transaction(this.storeName, 'readonly');
+                    const store = tx.objectStore(this.storeName);
+                    const req = store.getAll();
+                    req.onsuccess = () => {
+                        const list = req.result || [];
+                        list.sort((a, b) => b.timestamp - a.timestamp);
+                        resolve(list);
+                    };
+                    req.onerror = () => resolve([...this.memoryFallback]);
+                });
+            }
+
+            async deleteSession(id) {
+                if (!this.db) {
+                    this.memoryFallback = this.memoryFallback.filter(s => s.id !== id);
+                    return;
+                }
+                return new Promise((resolve) => {
+                    const tx = this.db.transaction(this.storeName, 'readwrite');
+                    tx.objectStore(this.storeName).delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            }
+        }
+
+        /**
+         * Web Audio API Synthesizer for Tactile Kiosk Sound Effects
+         */
+        class KioskAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTap() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(280, this.ctx.currentTime + 0.06);
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.06);
+            }
+
+            playCountdownBeep(isFinal = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(isFinal ? 880 : 440, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + (isFinal ? 0.35 : 0.18));
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + (isFinal ? 0.35 : 0.18));
+            }
+
+            playShutter() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                // White noise burst + mechanical click
+                const bufferSize = this.ctx.sampleRate * 0.16;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.035));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1800;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.45, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.16);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+            }
+
+            playPrintWhir() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(145, this.ctx.currentTime + 1.2);
+                osc.frequency.linearRampToValueAtTime(95, this.ctx.currentTime + 2.2);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 340;
+
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2.3);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 2.3);
+            }
+        }
+
+        /**
+         * Main Photobooth Kiosk Application Controller
+         */
+        class PhotoboothApp {
+            constructor() {
+                this.audio = new KioskAudioEngine();
+                this.vaultDB = new LazuboothVaultDB();
+
+                // Configurable Operator Settings (Persisted in localStorage)
+                this.settings = {
+                    boothTitle: 'LAZUBOOTH',
+                    eventSubtitle: 'AZURE STUDIO EXPERIENCE • 2026',
+                    vaultPin: '1234',
+                    countdownSeconds: 3,
+                    mirrorCamera: true,
+                    showDateStamp: true,
+                    soundEnabled: true
+                };
+                this.loadSavedSettings();
+
+                // Layout Definitions
+                this.layouts = [
+                    {
+                        id: 'classic-4',
+                        name: 'Classic 4-Shot Strip',
+                        dimensions: '2" × 6" Vertical',
+                        shots: 4,
+                        icon: 'fa-grip-lines-vertical',
+                        badge: 'MOST POPULAR'
+                    },
+                    {
+                        id: 'postcard-2x2',
+                        name: '2×2 Grid Postcard',
+                        dimensions: '4" × 6" Postcard',
+                        shots: 4,
+                        icon: 'fa-table-cells-large',
+                        badge: 'PARTY FAVORITE'
+                    },
+                    {
+                        id: 'retro-film',
+                        name: '35mm Retro Film',
+                        dimensions: '3-Frame Cinema',
+                        shots: 3,
+                        icon: 'fa-film',
+                        badge: 'ANALOG VIBE'
+                    },
+                    {
+                        id: 'hero-single',
+                        name: 'Single Hero Portrait',
+                        dimensions: '4" × 6" Editorial',
+                        shots: 1,
+                        icon: 'fa-image-portrait',
+                        badge: 'STUDIO PORTRAIT'
+                    }
+                ];
+
+                // Studio Filters (CSS class + Canvas filter string)
+                this.filters = [
+                    { id: 'natural', name: 'Natural', css: 'filter-natural', canvas: 'none' },
+                    { id: 'blue', name: 'Crisp Blue', css: 'filter-blue', canvas: 'contrast(112%) saturate(125%) hue-rotate(-10deg) brightness(104%)' },
+                    { id: 'noir', name: 'B&W Noir', css: 'filter-noir', canvas: 'grayscale(100%) contrast(125%) brightness(102%)' },
+                    { id: 'vintage', name: 'Warm Vintage', css: 'filter-vintage', canvas: 'sepia(38%) contrast(108%) brightness(104%) saturate(125%)' },
+                    { id: 'glow', name: 'Soft Glow', css: 'filter-glow', canvas: 'brightness(112%) contrast(94%) saturate(118%)' }
+                ];
+
+                // Strip Frame Themes (Blue & Classic Studio Palette)
+                this.frames = [
+                    { id: 'azure', name: 'Azure Studio', bg: '#0f172a', text: '#f0f9ff', accent: '#38bdf8', previewBg: 'bg-slate-900 text-sky-300 border border-sky-400/40' },
+                    { id: 'white', name: 'Crisp White', bg: '#ffffff', text: '#0f172a', accent: '#2563eb', previewBg: 'bg-white text-slate-900' },
+                    { id: 'cobalt', name: 'Royal Cobalt', bg: '#1d4ed8', text: '#ffffff', accent: '#93c5fd', previewBg: 'bg-blue-700 text-white' },
+                    { id: 'ice', name: 'Icy Sky', bg: '#e0f2fe', text: '#0c4a6e', accent: '#0284c7', previewBg: 'bg-sky-100 text-sky-900' },
+                    { id: 'checker', name: 'Blue Checker', bg: '#ffffff', text: '#0f172a', accent: '#2563eb', pattern: 'checker', previewBg: 'bg-blue-100 text-blue-950' },
+                    { id: 'stars', name: 'Starlight Blue', bg: '#070e1c', text: '#bae6fd', accent: '#38bdf8', pattern: 'confetti', previewBg: 'bg-studio-950 text-sky-300 border border-blue-500/40' }
+                ];
+
+                // Studio Props / Stickers
+                this.availableStickers = [
+                    '🕶️', '👑', '💙', '✨', '🎉', '🔥',
+                    '🥂', '🎩', '💎', '🦋', '📸', '⭐'
+                ];
+
+                // Runtime Session State
+                this.state = {
+                    currentScreen: 'attract',
+                    selectedLayout: this.layouts[0],
+                    selectedFilter: this.filters[0],
+                    selectedFrame: this.frames[0],
+                    customCaption: '',
+                    capturedImages: [], // Array of DataURLs
+                    placedStickers: [], // { id, emoji, x, y, size }
+                    draggingStickerId: null,
+                    dragOffsetX: 0,
+                    dragOffsetY: 0,
+                    isCapturing: false,
+                    webcamActive: false,
+                    stream: null,
+                    simAnimFrame: null,
+                    pinBuffer: '',
+                    vaultSessions: [],
+                    activeVaultSession: null
+                };
+
+                this.initUI();
+            }
+
+            loadSavedSettings() {
+                try {
+                    const raw = localStorage.getItem('lazubooth_settings_v1');
+                    if (raw) {
+                        Object.assign(this.settings, JSON.parse(raw));
+                    }
+                } catch (e) {
+                    // Ignore storage restrictions
+                }
+            }
+
+            async initUI() {
+                await this.vaultDB.init();
+                await this.refreshVaultCount();
+                this.renderLayoutOptions();
+                this.renderFilterButtons();
+                this.renderFrameThemeButtons();
+                this.renderStickerTray();
+                this.bindCanvasInteractions();
+                this.syncHeaderBranding();
+            }
+
+            async refreshVaultCount() {
+                const list = await this.vaultDB.getAllSessions();
+                this.state.vaultSessions = list;
+                const badge = document.getElementById('vault-count-badge');
+                if (badge) badge.textContent = String(list.length);
+            }
+
+            showToast(message, icon = 'fa-circle-info') {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = 'px-4 py-2.5 rounded-2xl bg-studio-800/95 border border-sky-400/35 text-white text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2 backdrop-blur-md transition-all duration-300';
+                el.innerHTML = `<i class="fa-solid ${icon} text-sky-400"></i><span>${message}</span>`;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(-8px)';
+                    setTimeout(() => el.remove(), 300);
+                }, 2600);
+            }
+
+            syncHeaderBranding() {
+                document.getElementById('header-booth-name').textContent = this.settings.boothTitle;
+                document.getElementById('header-event-subtitle').textContent = this.settings.eventSubtitle;
+                this.audio.enabled = this.settings.soundEnabled;
+
+                const video = document.getElementById('webcam-video');
+                if (this.settings.mirrorCamera) {
+                    video.classList.add('-scale-x-100');
+                } else {
+                    video.classList.remove('-scale-x-100');
+                }
+            }
+
+            goToScreen(screenName) {
+                this.audio.playTap();
+                const screens = ['attract', 'layout', 'capture', 'studio', 'delivery', 'vault'];
+                screens.forEach(s => {
+                    const el = document.getElementById(`screen-${s}`);
+                    if (el) el.classList.toggle('hidden', s !== screenName);
+                });
+
+                this.state.currentScreen = screenName;
+                const homeBtn = document.getElementById('btn-top-home');
+                homeBtn.classList.toggle('hidden', screenName === 'attract');
+
+                if (screenName === 'capture') {
+                    this.initCameraFeed();
+                    this.renderCaptureSlots();
+                } else if (screenName === 'studio') {
+                    this.renderStripCanvas();
+                } else if (screenName === 'vault') {
+                    this.renderVaultGallery();
+                }
+            }
+
+            startNewSessionFlow() {
+                this.audio.init();
+                this.state.capturedImages = [];
+                this.state.placedStickers = [];
+                this.state.customCaption = '';
+                document.getElementById('strip-caption-input').value = '';
+                this.goToScreen('layout');
+            }
+
+            /* -----------------------------------------------------------------
+             * STEP 1: LAYOUT SELECTION
+             * ----------------------------------------------------------------- */
+            renderLayoutOptions() {
+                const grid = document.getElementById('layout-options-grid');
+                grid.innerHTML = this.layouts.map(layout => `
+                    <button onclick="app.selectLayout('${layout.id}')"
+                        class="kiosk-btn group relative bg-studio-900/90 hover:bg-studio-800 border-2 border-blue-400/15 hover:border-sky-400 rounded-3xl p-4 sm:p-6 flex flex-col items-center text-center transition-all shadow-xl">
+                        <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-sky-300 text-[10px] font-bold tracking-wider uppercase mb-3">
+                            ${layout.badge}
+                        </span>
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-studio-950 border border-blue-400/20 group-hover:border-sky-400/60 flex items-center justify-center text-sky-400 text-2xl sm:text-3xl mb-4 transition-colors">
+                            <i class="fa-solid ${layout.icon}"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-white group-hover:text-sky-300">${layout.name}</h3>
+                        <p class="text-xs text-blue-200/60 mt-1">${layout.dimensions}</p>
+                        <div class="mt-4 px-3 py-1 rounded-lg bg-blue-500/10 text-xs font-semibold text-blue-100">
+                            ${layout.shots} ${layout.shots === 1 ? 'Photo' : 'Photos'}
+                        </div>
+                    </button>
+                `).join('');
+            }
+
+            selectLayout(layoutId) {
+                const found = this.layouts.find(l => l.id === layoutId);
+                if (!found) return;
+                this.state.selectedLayout = found;
+                this.state.capturedImages = new Array(found.shots).fill(null);
+                document.getElementById('selected-layout-label').textContent = found.name;
+                this.goToScreen('capture');
+            }
+
+            /* -----------------------------------------------------------------
+             * STEP 2: LIVE CAMERA, SIMULATED STUDIO FALLBACK & COUNTDOWN
+             * ----------------------------------------------------------------- */
+            async initCameraFeed() {
+                const video = document.getElementById('webcam-video');
+                const fallbackCanvas = document.getElementById('fallback-sim-canvas');
+                const statusDot = document.getElementById('camera-status-dot');
+                const statusText = document.getElementById('camera-status-text');
+
+                if (this.state.webcamActive && this.state.stream) {
+                    video.classList.remove('hidden');
+                    fallbackCanvas.classList.add('hidden');
+                    return;
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+                        audio: false
+                    });
+                    this.state.stream = stream;
+                    this.state.webcamActive = true;
+                    video.srcObject = stream;
+                    video.classList.remove('hidden');
+                    fallbackCanvas.classList.add('hidden');
+                    statusDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+                    statusText.textContent = 'HD Camera Active';
+                } catch (err) {
+                    // Graceful Studio Simulator Fallback when camera is unavailable or blocked
+                    this.state.webcamActive = false;
+                    video.classList.add('hidden');
+                    fallbackCanvas.classList.remove('hidden');
+                    statusDot.className = 'w-2 h-2 rounded-full bg-blue-400 animate-pulse';
+                    statusText.textContent = 'Virtual Studio Mode';
+                    this.startSimulatedStudioFeed(fallbackCanvas);
+                    this.showToast('No webcam detected — running Virtual Studio Lens (or upload photos)', 'fa-camera');
+                }
+            }
+
+            startSimulatedStudioFeed(canvas) {
+                if (this.state.simAnimFrame) cancelAnimationFrame(this.state.simAnimFrame);
+                const ctx = canvas.getContext('2d');
+                canvas.width = 960;
+                canvas.height = 720;
+
+                const renderLoop = (time) => {
+                    if (this.state.currentScreen !== 'capture' || this.state.webcamActive) return;
+                    const t = time * 0.001;
+
+                    // Rich animated Azure/Cobalt studio bokeh gradient backdrop
+                    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    grad.addColorStop(0, `hsl(${210 + Math.sin(t * 0.5) * 20}, 78%, 22%)`);
+                    grad.addColorStop(0.5, '#070e1c');
+                    grad.addColorStop(1, `hsl(${195 + Math.cos(t * 0.5) * 20}, 82%, 24%)`);
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Floating studio light bokeh circles
+                    for (let i = 0; i < 8; i++) {
+                        const bx = (Math.sin(t * 0.6 + i * 1.3) * 0.4 + 0.5) * canvas.width;
+                        const by = (Math.cos(t * 0.5 + i * 0.9) * 0.4 + 0.5) * canvas.height;
+                        const r = 60 + (i % 3) * 35;
+                        ctx.beginPath();
+                        ctx.arc(bx, by, r, 0, Math.PI * 2);
+                        ctx.fillStyle = i % 2 === 0 ? 'rgba(59, 130, 246, 0.18)' : 'rgba(56, 189, 248, 0.16)';
+                        ctx.fill();
+                    }
+
+                    // Friendly animated Studio Subject Avatar Silhouette
+                    const cx = canvas.width / 2;
+                    const cy = canvas.height / 2 + Math.sin(t * 2.2) * 8;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy - 45, 72, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy + 125, 145, 105, 0, Math.PI, 0);
+                    ctx.fill();
+
+                    // Subject Emoji / Pose indicator
+                    ctx.font = '96px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const poses = ['😎', '✌️', '🥳', '🤩'];
+                    const poseIdx = Math.floor(t * 0.5) % poses.length;
+                    ctx.fillText(poses[poseIdx], cx, cy - 35);
+
+                    ctx.font = 'bold 20px Inter, sans-serif';
+                    ctx.fillStyle = 'rgba(224,242,254,0.85)';
+                    ctx.fillText('LAZUBOOTH VIRTUAL LENS • READY TO SNAP', cx, canvas.height - 48);
+
+                    this.state.simAnimFrame = requestAnimationFrame(renderLoop);
+                };
+                this.state.simAnimFrame = requestAnimationFrame(renderLoop);
+            }
+
+            renderFilterButtons() {
+                const buildHTML = () => this.filters.map(f => {
+                    const active = this.state.selectedFilter.id === f.id;
+                    return `
+                        <button onclick="app.setFilter('${f.id}')"
+                            class="kiosk-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                                active
+                                    ? 'bg-gradient-to-r from-sky-400 to-blue-600 text-white border-sky-300 shadow-md shadow-blue-500/25'
+                                    : 'bg-studio-900/90 text-blue-100/80 border-blue-400/15 hover:border-sky-400/40'
+                            }">
+                            ${f.name}
+                        </button>
+                    `;
+                }).join('');
+
+                document.getElementById('capture-filter-buttons').innerHTML = buildHTML();
+                document.getElementById('studio-filter-buttons').innerHTML = buildHTML();
+            }
+
+            setFilter(filterId) {
+                const found = this.filters.find(f => f.id === filterId);
+                if (!found) return;
+                this.audio.playTap();
+                this.state.selectedFilter = found;
+
+                // Update live video/fallback CSS filter
+                const video = document.getElementById('webcam-video');
+                const fallback = document.getElementById('fallback-sim-canvas');
+                this.filters.forEach(f => {
+                    video.classList.remove(f.css);
+                    fallback.classList.remove(f.css);
+                });
+                video.classList.add(found.css);
+                fallback.classList.add(found.css);
+
+                document.getElementById('active-filter-badge').textContent = found.name;
+                this.renderFilterButtons();
+                this.renderCaptureSlots();
+
+                if (this.state.currentScreen === 'studio') {
+                    this.renderStripCanvas();
+                }
+            }
+
+            renderCaptureSlots() {
+                const grid = document.getElementById('capture-slots-grid');
+                const total = this.state.selectedLayout.shots;
+                const filledCount = this.state.capturedImages.filter(Boolean).length;
+
+                document.getElementById('live-shot-counter').textContent = `${filledCount} / ${total} CAPTURED`;
+
+                grid.innerHTML = Array.from({ length: total }).map((_, idx) => {
+                    const imgData = this.state.capturedImages[idx];
+                    if (imgData) {
+                        return `
+                            <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-studio-950 border-2 border-sky-400/75 group">
+                                <img src="${imgData}" class="w-full h-full object-cover ${this.state.selectedFilter.css}">
+                                <button onclick="app.retakeSingleShot(${idx})" title="Retake Shot #${idx + 1}"
+                                    class="absolute inset-0 bg-studio-950/65 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs font-bold gap-1">
+                                    <i class="fa-solid fa-rotate-right text-sky-400 text-base"></i>
+                                    <span>Retake #${idx + 1}</span>
+                                </button>
+                                <span class="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-blue-500 text-white font-bold text-[11px] flex items-center justify-center">
+                                    ${idx + 1}
+                                </span>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="aspect-[4/3] rounded-xl bg-studio-950/80 border border-dashed border-blue-400/25 flex flex-col items-center justify-center text-blue-200/50">
+                            <span class="text-xs font-bold">SHOT ${idx + 1}</span>
+                            <i class="fa-solid fa-camera text-xs mt-1 opacity-40"></i>
+                        </div>
+                    `;
+                }).join('');
+
+                // Toggle buttons based on completion
+                const allDone = filledCount === total;
+                document.getElementById('btn-start-capture').classList.toggle('hidden', allDone || this.state.isCapturing);
+                document.getElementById('post-capture-actions').classList.toggle('hidden', !allDone || this.state.isCapturing);
+            }
+
+            async startCaptureSequence() {
+                if (this.state.isCapturing) return;
+                this.audio.init();
+                this.state.isCapturing = true;
+                this.renderCaptureSlots();
+
+                const total = this.state.selectedLayout.shots;
+                for (let i = 0; i < total; i++) {
+                    if (!this.state.capturedImages[i]) {
+                        await this.runSingleShotCountdown(i + 1, total);
+                        const dataUrl = this.snapFrameFromSource();
+                        this.state.capturedImages[i] = dataUrl;
+                        this.triggerFlashEffect();
+                        this.renderCaptureSlots();
+                        // Brief pause between shots so users can react & change poses
+                        if (i < total - 1) {
+                            await this.sleep(850);
+                        }
+                    }
+                }
+
+                this.state.isCapturing = false;
+                this.renderCaptureSlots();
+                this.showToast('All shots captured! Review or continue to Studio.', 'fa-check');
+            }
+
+            async retakeSingleShot(index) {
+                if (this.state.isCapturing) return;
+                this.state.isCapturing = true;
+                this.state.capturedImages[index] = null;
+                this.renderCaptureSlots();
+
+                await this.runSingleShotCountdown(index + 1, this.state.selectedLayout.shots);
+                this.state.capturedImages[index] = this.snapFrameFromSource();
+                this.triggerFlashEffect();
+
+                this.state.isCapturing = false;
+                this.renderCaptureSlots();
+            }
+
+            retakeAllShots() {
+                if (this.state.isCapturing) return;
+                this.audio.playTap();
+                this.state.capturedImages = new Array(this.state.selectedLayout.shots).fill(null);
+                this.renderCaptureSlots();
+            }
+
+            runSingleShotCountdown(shotNum, totalShots) {
+                return new Promise(resolve => {
+                    const overlay = document.getElementById('countdown-overlay');
+                    const numEl = document.getElementById('countdown-number');
+                    const subEl = document.getElementById('countdown-subtext');
+
+                    overlay.classList.remove('hidden');
+                    let remaining = parseInt(this.settings.countdownSeconds, 10) || 3;
+
+                    const tick = () => {
+                        if (remaining > 0) {
+                            numEl.textContent = remaining;
+                            subEl.textContent = `Shot ${shotNum} of ${totalShots} • Look at Camera!`;
+                            numEl.style.transform = 'scale(1.18)';
+                            setTimeout(() => { numEl.style.transform = 'scale(1)'; }, 150);
+                            this.audio.playCountdownBeep(false);
+                            remaining--;
+                            setTimeout(tick, 950);
+                        } else {
+                            numEl.textContent = 'SMILE!';
+                            subEl.textContent = '✨ CLICK ✨';
+                            this.audio.playCountdownBeep(true);
+                            setTimeout(() => {
+                                overlay.classList.add('hidden');
+                                resolve();
+                            }, 320);
+                        }
+                    };
+                    tick();
+                });
+            }
+
+            snapFrameFromSource() {
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = 960;
+                offCanvas.height = 720;
+                const ctx = offCanvas.getContext('2d');
+
+                if (this.state.webcamActive) {
+                    const video = document.getElementById('webcam-video');
+                    const vw = video.videoWidth || 960;
+                    const vh = video.videoHeight || 720;
+                    // Center-crop to 4:3 aspect ratio
+                    const targetRatio = 4 / 3;
+                    const sourceRatio = vw / vh;
+                    let sx = 0, sy = 0, sw = vw, sh = vh;
+                    if (sourceRatio > targetRatio) {
+                        sw = vh * targetRatio;
+                        sx = (vw - sw) / 2;
+                    } else {
+                        sh = vw / targetRatio;
+                        sy = (vh - sh) / 2;
+                    }
+
+                    ctx.save();
+                    if (this.settings.mirrorCamera) {
+                        ctx.translate(offCanvas.width, 0);
+                        ctx.scale(-1, 1);
+                    }
+                    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, offCanvas.width, offCanvas.height);
+                    ctx.restore();
+                } else {
+                    const simCanvas = document.getElementById('fallback-sim-canvas');
+                    ctx.drawImage(simCanvas, 0, 0, offCanvas.width, offCanvas.height);
+                }
+
+                return offCanvas.toDataURL('image/jpeg', 0.92);
+            }
+
+            triggerFlashEffect() {
+                this.audio.playShutter();
+                const flash = document.getElementById('flash-overlay');
+                flash.classList.add('flashing');
+                requestAnimationFrame(() => {
+                    setTimeout(() => flash.classList.remove('flashing'), 50);
+                });
+            }
+
+            triggerManualUpload() {
+                document.getElementById('manual-photo-input').click();
+            }
+
+            handleManualFileUpload(event) {
+                const files = Array.from(event.target.files || []);
+                if (!files.length) return;
+
+                const total = this.state.selectedLayout.shots;
+                let fileIdx = 0;
+
+                const loadNext = () => {
+                    if (fileIdx >= files.length) {
+                        this.renderCaptureSlots();
+                        this.showToast('Photos imported into session slots!', 'fa-image');
+                        return;
+                    }
+                    const emptySlot = this.state.capturedImages.findIndex(img => !img);
+                    const targetSlot = emptySlot !== -1 ? emptySlot : (fileIdx % total);
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.state.capturedImages[targetSlot] = e.target.result;
+                        fileIdx++;
+                        loadNext();
+                    };
+                    reader.readAsDataURL(files[fileIdx]);
+                };
+                loadNext();
+                event.target.value = '';
+            }
+
+            /* -----------------------------------------------------------------
+             * STEP 3: HIGH-RES HTML5 CANVAS COMPOSITOR & STICKER STUDIO
+             * ----------------------------------------------------------------- */
+            goToStudio() {
+                this.goToScreen('studio');
+            }
+
+            renderFrameThemeButtons() {
+                const container = document.getElementById('frame-theme-buttons');
+                container.innerHTML = this.frames.map(f => {
+                    const active = this.state.selectedFrame.id === f.id;
+                    return `
+                        <button onclick="app.setFrameTheme('${f.id}')"
+                            class="kiosk-btn p-2 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border-2 transition-all ${
+                                active ? 'border-sky-400 scale-[1.03] shadow-md shadow-sky-400/20' : 'border-transparent opacity-85 hover:opacity-100'
+                            } ${f.previewBg}">
+                            <span class="truncate w-full text-center">${f.name}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            setFrameTheme(frameId) {
+                const found = this.frames.find(f => f.id === frameId);
+                if (!found) return;
+                this.audio.playTap();
+                this.state.selectedFrame = found;
+                this.renderFrameThemeButtons();
+                this.renderStripCanvas();
+            }
+
+            renderStickerTray() {
+                const tray = document.getElementById('sticker-tray');
+                tray.innerHTML = this.availableStickers.map(emoji => `
+                    <button onclick="app.addSticker('${emoji}')"
+                        class="kiosk-btn aspect-square rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-2xl">
+                        ${emoji}
+                    </button>
+                `).join('');
+            }
+
+            addSticker(emoji) {
+                this.audio.playTap();
+                const canvas = document.getElementById('strip-editor-canvas');
+                const jitterX = (Math.random() - 0.5) * 120;
+                const jitterY = (Math.random() - 0.5) * 180;
+                this.state.placedStickers.push({
+                    id: Date.now() + Math.random(),
+                    emoji,
+                    x: canvas.width / 2 + jitterX,
+                    y: canvas.height / 2 + jitterY,
+                    size: 74
+                });
+                this.renderStripCanvas();
+            }
+
+            clearStickers() {
+                this.audio.playTap();
+                this.state.placedStickers = [];
+                this.renderStripCanvas();
+            }
+
+            updateCustomCaption(text) {
+                this.state.customCaption = text;
+                this.renderStripCanvas();
+            }
+
+            /**
+             * Renders the complete, print-ready composite strip onto #strip-editor-canvas
+             */
+            async renderStripCanvas() {
+                const canvas = document.getElementById('strip-editor-canvas');
+                const ctx = canvas.getContext('2d');
+                const layout = this.state.selectedLayout;
+                const theme = this.state.selectedFrame;
+
+                // Define high-resolution print dimensions per layout
+                let width = 600;
+                let height = 1800;
+                if (layout.id === 'postcard-2x2' || layout.id === 'hero-single') {
+                    width = 1200;
+                    height = 1800;
+                } else if (layout.id === 'retro-film') {
+                    width = 640;
+                    height = 1650;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+
+                // 1. Fill Base Frame Background
+                ctx.fillStyle = theme.bg;
+                ctx.fillRect(0, 0, width, height);
+
+                // Optional Decorative Frame Patterns
+                if (theme.pattern === 'checker') {
+                    const tile = 32;
+                    ctx.fillStyle = '#1d4ed8';
+                    for (let y = 0; y < height; y += tile) {
+                        for (let x = 0; x < width; x += tile) {
+                            if (((x / tile) + (y / tile)) % 2 === 0) {
+                                ctx.fillRect(x, y, tile, tile);
+                            }
+                        }
+                    }
+                    // Inner clean backing plate
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(26, 26, width - 52, height - 52);
+                } else if (theme.pattern === 'confetti') {
+                    const colors = ['#38bdf8', '#60a5fa', '#2563eb', '#93c5fd', '#e0f2fe'];
+                    for (let i = 0; i < 95; i++) {
+                        const cx = ((i * 197) % width);
+                        const cy = ((i * 313) % height);
+                        ctx.save();
+                        ctx.translate(cx, cy);
+                        ctx.rotate((i * 45) * Math.PI / 180);
+                        ctx.fillStyle = colors[i % colors.length];
+                        ctx.fillRect(-8, -4, 16, 8);
+                        ctx.restore();
+                    }
+                }
+
+                // 2. Load Captured Images
+                const loadedImgs = await Promise.all(
+                    this.state.capturedImages.map(src => this.loadImage(src))
+                );
+
+                // 3. Draw Photo Slots according to Layout Geometry
+                ctx.save();
+                ctx.filter = this.state.selectedFilter.canvas;
+
+                if (layout.id === 'classic-4') {
+                    const pad = 36;
+                    const slotW = width - pad * 2;
+                    const slotH = 365;
+                    const gap = 24;
+                    loadedImgs.forEach((img, i) => {
+                        const y = pad + i * (slotH + gap);
+                        this.drawCoverPhoto(ctx, img, pad, y, slotW, slotH, 10);
+                    });
+                } else if (layout.id === 'postcard-2x2') {
+                    const pad = 54;
+                    const gap = 34;
+                    const slotW = (width - pad * 2 - gap) / 2;
+                    const slotH = 660;
+                    loadedImgs.forEach((img, i) => {
+                        const col = i % 2;
+                        const row = Math.floor(i / 2);
+                        const x = pad + col * (slotW + gap);
+                        const y = pad + row * (slotH + gap);
+                        this.drawCoverPhoto(ctx, img, x, y, slotW, slotH, 14);
+                    });
+                } else if (layout.id === 'retro-film') {
+                    // Black cinema film borders with sprocket holes
+                    ctx.filter = 'none';
+                    ctx.fillStyle = '#09090b';
+                    ctx.fillRect(18, 18, width - 36, height - 240);
+                    ctx.fillStyle = theme.bg;
+                    for (let sy = 40; sy < height - 260; sy += 46) {
+                        ctx.fillRect(30, sy, 18, 26);
+                        ctx.fillRect(width - 48, sy, 18, 26);
+                    }
+                    ctx.filter = this.state.selectedFilter.canvas;
+                    const slotW = width - 130;
+                    const slotH = 420;
+                    loadedImgs.forEach((img, i) => {
+                        const y = 48 + i * (slotH + 34);
+                        this.drawCoverPhoto(ctx, img, 65, y, slotW, slotH, 6);
+                    });
+                } else if (layout.id === 'hero-single') {
+                    const pad = 64;
+                    const slotW = width - pad * 2;
+                    const slotH = 1380;
+                    this.drawCoverPhoto(ctx, loadedImgs[0], pad, pad, slotW, slotH, 18);
+                }
+
+                ctx.restore();
+
+                // 4. Draw Footer Branding, Custom Caption & Date Stamp
+                const footerCenterY = height - 115;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = theme.text;
+
+                if (this.state.customCaption.trim()) {
+                    ctx.font = 'bold 40px "Permanent Marker", cursive, sans-serif';
+                    ctx.fillText(this.state.customCaption.trim(), width / 2, footerCenterY - 24);
+                }
+
+                ctx.font = 'bold 28px "Space Grotesk", sans-serif';
+                ctx.fillText(this.settings.boothTitle.toUpperCase(), width / 2, footerCenterY + 26);
+
+                if (this.settings.showDateStamp) {
+                    const dateStr = new Date().toLocaleDateString('en-US', {
+                        month: 'short', day: 'numeric', year: 'numeric'
+                    }).toUpperCase();
+                    ctx.font = '600 20px Inter, sans-serif';
+                    ctx.fillStyle = theme.accent;
+                    ctx.fillText(`${this.settings.eventSubtitle} • ${dateStr}`, width / 2, footerCenterY + 62);
+                }
+
+                // 5. Draw Placed Draggable Stickers
+                this.state.placedStickers.forEach(st => {
+                    ctx.font = `${st.size}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(st.emoji, st.x, st.y);
+                });
+            }
+
+            drawCoverPhoto(ctx, img, x, y, w, h, radius = 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, radius);
+                ctx.clip();
+
+                if (img) {
+                    const imgRatio = img.width / img.height;
+                    const boxRatio = w / h;
+                    let drawW = w, drawH = h, offsetX = x, offsetY = y;
+                    if (imgRatio > boxRatio) {
+                        drawW = h * imgRatio;
+                        offsetX = x - (drawW - w) / 2;
+                    } else {
+                        drawH = w / imgRatio;
+                        offsetY = y - (drawH - h) / 2;
+                    }
+                    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                } else {
+                    ctx.fillStyle = '#27272a';
+                    ctx.fillRect(x, y, w, h);
+                }
+                ctx.restore();
+            }
+
+            loadImage(src) {
+                return new Promise(resolve => {
+                    if (!src) return resolve(null);
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+            }
+
+            /* -----------------------------------------------------------------
+             * STICKER DRAG-AND-DROP & TAP-TO-DELETE INTERACTIONS
+             * ----------------------------------------------------------------- */
+            bindCanvasInteractions() {
+                const canvas = document.getElementById('strip-editor-canvas');
+                let pointerDownTime = 0;
+                let movedDistance = 0;
+
+                const getCanvasCoords = (clientX, clientY) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
+                    return {
+                        x: (clientX - rect.left) * scaleX,
+                        y: (clientY - rect.top) * scaleY
+                    };
+                };
+
+                const findStickerAt = (x, y) => {
+                    for (let i = this.state.placedStickers.length - 1; i >= 0; i--) {
+                        const st = this.state.placedStickers[i];
+                        const dist = Math.hypot(x - st.x, y - st.y);
+                        if (dist <= st.size * 0.65) return st;
+                    }
+                    return null;
+                };
+
+                const onDown = (clientX, clientY) => {
+                    const pos = getCanvasCoords(clientX, clientY);
+                    const hit = findStickerAt(pos.x, pos.y);
+                    if (hit) {
+                        this.state.draggingStickerId = hit.id;
+                        this.state.dragOffsetX = pos.x - hit.x;
+                        this.state.dragOffsetY = pos.y - hit.y;
+                        pointerDownTime = Date.now();
+                        movedDistance = 0;
+                    }
+                };
+
+                const onMove = (clientX, clientY) => {
+                    if (!this.state.draggingStickerId) return;
+                    const pos = getCanvasCoords(clientX, clientY);
+                    const st = this.state.placedStickers.find(s => s.id === this.state.draggingStickerId);
+                    if (st) {
+                        const newX = pos.x - this.state.dragOffsetX;
+                        const newY = pos.y - this.state.dragOffsetY;
+                        movedDistance += Math.hypot(newX - st.x, newY - st.y);
+                        st.x = Math.max(30, Math.min(canvas.width - 30, newX));
+                        st.y = Math.max(30, Math.min(canvas.height - 30, newY));
+                        this.renderStripCanvas();
+                    }
+                };
+
+                const onUp = () => {
+                    if (this.state.draggingStickerId) {
+                        // Quick tap without dragging removes sticker
+                        if (movedDistance < 8 && (Date.now() - pointerDownTime) < 350) {
+                            this.state.placedStickers = this.state.placedStickers.filter(
+                                s => s.id !== this.state.draggingStickerId
+                            );
+                            this.audio.playTap();
+                            this.renderStripCanvas();
+                        }
+                        this.state.draggingStickerId = null;
+                    }
+                };
+
+                canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+                window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+                window.addEventListener('mouseup', onUp);
+
+                canvas.addEventListener('touchstart', e => {
+                    if (e.touches.length === 1) {
+                        e.preventDefault();
+                        onDown(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+                window.addEventListener('touchmove', e => {
+                    if (this.state.draggingStickerId && e.touches.length === 1) {
+                        onMove(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+                window.addEventListener('touchend', onUp);
+            }
+
+            /* -----------------------------------------------------------------
+             * STEP 4: SAVE TO LOCKED ALBUM VAULT, PRINT ANIMATION & SHARE
+             * ----------------------------------------------------------------- */
+            async renderFilteredIndividualPhotos() {
+                const filterStr = this.state.selectedFilter.canvas;
+                const results = [];
+                for (const rawSrc of this.state.capturedImages) {
+                    if (!rawSrc) continue;
+                    const img = await this.loadImage(rawSrc);
+                    if (!img) continue;
+                    const c = document.createElement('canvas');
+                    c.width = img.width;
+                    c.height = img.height;
+                    const ctx = c.getContext('2d');
+                    ctx.filter = filterStr;
+                    ctx.drawImage(img, 0, 0);
+                    results.push(c.toDataURL('image/jpeg', 0.92));
+                }
+                return results;
+            }
+
+            async finishAndPrint() {
+                await this.renderStripCanvas();
+                const canvas = document.getElementById('strip-editor-canvas');
+                const finalStripURL = canvas.toDataURL('image/png');
+                const filteredIndividuals = await this.renderFilteredIndividualPhotos();
+
+                // Automatically archive strip + individual photos in the Locked Album Vault
+                const sessionRecord = {
+                    id: 'LAZU-' + Date.now(),
+                    timestamp: Date.now(),
+                    layoutName: this.state.selectedLayout.name,
+                    filterName: this.state.selectedFilter.name,
+                    caption: this.state.customCaption.trim() || this.settings.boothTitle,
+                    stripDataUrl: finalStripURL,
+                    individualPhotos: filteredIndividuals
+                };
+
+                await this.vaultDB.saveSession(sessionRecord);
+                await this.refreshVaultCount();
+                this.state.lastSavedSession = sessionRecord;
+
+                const outputImg = document.getElementById('print-output-img');
+                // Restart CSS ejection animation cleanly
+                outputImg.classList.remove('animate-print-slide');
+                void outputImg.offsetWidth;
+                outputImg.src = finalStripURL;
+                outputImg.classList.add('animate-print-slide');
+
+                const statusLabel = document.getElementById('printer-status-label');
+                const led = document.getElementById('printer-led');
+                statusLabel.textContent = 'DISPENSING PRINT...';
+                led.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping';
+
+                this.goToScreen('delivery');
+                this.audio.playPrintWhir();
+
+                setTimeout(() => {
+                    statusLabel.textContent = 'PRINT READY';
+                    led.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                }, 2500);
+            }
+
+            async shareImageFile(dataUrl, filename, titleText) {
+                this.audio.playTap();
+                try {
+                    const res = await fetch(dataUrl);
+                    const blob = await res.blob();
+                    const file = new File([blob], filename, { type: blob.type || 'image/png' });
+
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: titleText,
+                            text: 'Captured with Lazubooth 💙',
+                            files: [file]
+                        });
+                        this.showToast('Shared successfully!', 'fa-share-nodes');
+                        return;
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+
+                // Graceful fallback download when Web Share files API isn't supported on desktop browser
+                this.triggerDownloadDataUrl(dataUrl, filename);
+                this.showToast('Downloaded file for direct sharing!', 'fa-download');
+            }
+
+            shareCurrentStrip() {
+                const canvas = document.getElementById('strip-editor-canvas');
+                const stamp = new Date().toISOString().slice(0, 10);
+                this.shareImageFile(canvas.toDataURL('image/png'), `Lazubooth-Strip-${stamp}.png`, 'Lazubooth Photostrip');
+            }
+
+            triggerDownloadDataUrl(dataUrl, filename) {
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = dataUrl;
+                link.click();
+            }
+
+            downloadStripPNG() {
+                this.audio.playTap();
+                const canvas = document.getElementById('strip-editor-canvas');
+                const stamp = new Date().toISOString().slice(0, 10);
+                this.triggerDownloadDataUrl(canvas.toDataURL('image/png'), `Lazubooth-Strip-${stamp}.png`);
+                this.showToast('High-resolution PNG strip saved!', 'fa-download');
+            }
+
+            triggerBrowserPrint() {
+                this.audio.playTap();
+                window.print();
+            }
+
+            requestPhysicalCopyPrint() {
+                this.audio.playTap();
+                this.showToast('Physical print (₱25) queued — please pay at the booth counter!', 'fa-print');
+                setTimeout(() => {
+                    window.print();
+                }, 400);
+            }
+
+            openQRModal() {
+                this.audio.playTap();
+                const code = 'LAZU-' + Math.floor(1000 + Math.random() * 9000);
+                document.getElementById('qr-session-code').textContent = `SESSION ID: #${code}`;
+                this.drawStylizedQRCode(code);
+                document.getElementById('modal-qr').classList.remove('hidden');
+            }
+
+            closeQRModal() {
+                document.getElementById('modal-qr').classList.add('hidden');
+            }
+
+            drawStylizedQRCode(seedText) {
+                const canvas = document.getElementById('qr-code-canvas');
+                const ctx = canvas.getContext('2d');
+                const size = canvas.width;
+                const modules = 25;
+                const cell = size / modules;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, size, size);
+                ctx.fillStyle = '#09090b';
+
+                // Deterministic hash seed
+                let hash = 0;
+                for (let i = 0; i < seedText.length; i++) {
+                    hash = ((hash << 5) - hash) + seedText.charCodeAt(i);
+                }
+
+                const drawFinder = (gx, gy) => {
+                    ctx.fillStyle = '#09090b';
+                    ctx.fillRect(gx * cell, gy * cell, 7 * cell, 7 * cell);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect((gx + 1) * cell, (gy + 1) * cell, 5 * cell, 5 * cell);
+                    ctx.fillStyle = '#09090b';
+                    ctx.fillRect((gx + 2) * cell, (gy + 2) * cell, 3 * cell, 3 * cell);
+                };
+
+                for (let r = 0; r < modules; r++) {
+                    for (let c = 0; c < modules; c++) {
+                        // Skip finder corners
+                        if ((r < 8 && c < 8) || (r < 8 && c > modules - 9) || (r > modules - 9 && c < 8)) continue;
+                        const val = Math.abs(Math.sin(hash + r * 31 + c * 17));
+                        if (val > 0.48) {
+                            ctx.fillRect(c * cell, r * cell, cell * 0.92, cell * 0.92);
+                        }
+                    }
+                }
+
+                drawFinder(0, 0);
+                drawFinder(modules - 7, 0);
+                drawFinder(0, modules - 7);
+            }
+
+            resetAndGoHome() {
+                this.state.capturedImages = [];
+                this.state.placedStickers = [];
+                this.state.customCaption = '';
+                document.getElementById('strip-caption-input').value = '';
+                this.goToScreen('attract');
+            }
+
+            /* -----------------------------------------------------------------
+             * LOCKED OPERATOR ALBUM VAULT (PIN PAD + GALLERY + SHARE/EXPORT)
+             * ----------------------------------------------------------------- */
+            openVaultPinModal() {
+                this.audio.playTap();
+                this.state.pinBuffer = '';
+                this.updatePinDotsUI();
+                document.getElementById('pin-hint-text').innerHTML =
+                    this.settings.vaultPin === '1234'
+                        ? 'Default PIN: <span class="font-mono text-sky-300 font-bold">1234</span> (Changeable in Settings)'
+                        : 'Enter your 4-digit Operator Vault PIN';
+                document.getElementById('modal-vault-pin').classList.remove('hidden');
+            }
+
+            closeVaultPinModal() {
+                this.state.pinBuffer = '';
+                document.getElementById('modal-vault-pin').classList.add('hidden');
+            }
+
+            pressPinDigit(digit) {
+                if (this.state.pinBuffer.length >= 4) return;
+                this.audio.playTap();
+                this.state.pinBuffer += digit;
+                this.updatePinDotsUI();
+
+                if (this.state.pinBuffer.length === 4) {
+                    setTimeout(() => {
+                        if (this.state.pinBuffer === this.settings.vaultPin) {
+                            this.closeVaultPinModal();
+                            this.goToScreen('vault');
+                            this.showToast('Album Vault unlocked', 'fa-lock-open');
+                        } else {
+                            this.showToast('Incorrect PIN — try again', 'fa-triangle-exclamation');
+                            this.state.pinBuffer = '';
+                            this.updatePinDotsUI();
+                        }
+                    }, 160);
+                }
+            }
+
+            clearPinInput() {
+                this.audio.playTap();
+                this.state.pinBuffer = '';
+                this.updatePinDotsUI();
+            }
+
+            backspacePinDigit() {
+                this.audio.playTap();
+                this.state.pinBuffer = this.state.pinBuffer.slice(0, -1);
+                this.updatePinDotsUI();
+            }
+
+            updatePinDotsUI() {
+                const dots = document.querySelectorAll('#pin-dots-display span');
+                dots.forEach((dot, i) => {
+                    if (i < this.state.pinBuffer.length) {
+                        dot.className = 'w-4 h-4 rounded-full border-2 border-sky-400 bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.8)] transition-all scale-110';
+                    } else {
+                        dot.className = 'w-4 h-4 rounded-full border-2 border-sky-400/50 bg-transparent transition-all';
+                    }
+                });
+            }
+
+            lockAndExitVault() {
+                this.state.activeVaultSession = null;
+                this.goToScreen('attract');
+                this.showToast('Album Vault locked', 'fa-lock');
+            }
+
+            showVaultGalleryList() {
+                this.audio.playTap();
+                this.state.activeVaultSession = null;
+                document.getElementById('vault-gallery-view').classList.remove('hidden');
+                document.getElementById('vault-detail-view').classList.add('hidden');
+                document.getElementById('btn-vault-back-list').classList.add('hidden');
+            }
+
+            async renderVaultGallery() {
+                await this.refreshVaultCount();
+                this.showVaultGalleryList();
+                const sessions = this.state.vaultSessions;
+                document.getElementById('vault-summary-text').textContent =
+                    `${sessions.length} Saved ${sessions.length === 1 ? 'Session' : 'Sessions'} • Individual Photos & Photostrips`;
+
+                const grid = document.getElementById('vault-sessions-grid');
+                if (!sessions.length) {
+                    grid.innerHTML = `
+                        <div class="col-span-full bg-studio-900/70 border border-blue-400/15 rounded-3xl p-12 text-center flex flex-col items-center">
+                            <div class="w-16 h-16 rounded-2xl bg-blue-500/15 text-sky-400 flex items-center justify-center text-2xl mb-3">
+                                <i class="fa-solid fa-images"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-lg text-white">No Saved Albums Yet</h3>
+                            <p class="text-sm text-blue-200/60 max-w-md mt-1">Complete a photobooth session and every individual picture plus the final photostrip will automatically appear here.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = sessions.map(sess => {
+                    const dateStr = new Date(sess.timestamp).toLocaleString('en-US', {
+                        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+                    });
+                    const photoCount = (sess.individualPhotos || []).length;
+                    return `
+                        <div onclick="app.openVaultSessionDetail('${sess.id}')"
+                            class="kiosk-btn cursor-pointer bg-studio-900/90 hover:bg-studio-800 border border-blue-400/20 hover:border-sky-400 rounded-3xl p-4 flex gap-4 items-center shadow-lg transition-all">
+                            <div class="w-20 h-28 rounded-xl overflow-hidden bg-studio-950 border border-blue-400/20 shrink-0 flex items-center justify-center">
+                                <img src="${sess.stripDataUrl}" alt="Strip preview" class="h-full w-auto object-contain">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="inline-block px-2 py-0.5 rounded-md bg-blue-500/20 text-sky-300 text-[10px] font-bold uppercase tracking-wider">
+                                    ${sess.layoutName}
+                                </span>
+                                <h4 class="font-display font-bold text-base text-white truncate mt-1">${sess.caption}</h4>
+                                <p class="text-xs text-blue-200/60 mt-0.5">${dateStr}</p>
+                                <div class="mt-3 flex items-center gap-2 text-xs text-sky-300 font-semibold">
+                                    <span><i class="fa-solid fa-layer-group mr-1"></i>1 Strip + ${photoCount} Pics</span>
+                                    <i class="fa-solid fa-chevron-right ml-auto text-blue-300/60"></i>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            openVaultSessionDetail(sessionId) {
+                const sess = this.state.vaultSessions.find(s => s.id === sessionId);
+                if (!sess) return;
+                this.audio.playTap();
+                this.state.activeVaultSession = sess;
+
+                document.getElementById('vault-gallery-view').classList.add('hidden');
+                document.getElementById('vault-detail-view').classList.remove('hidden');
+                document.getElementById('btn-vault-back-list').classList.remove('hidden');
+
+                const dateStr = new Date(sess.timestamp).toLocaleString('en-US', {
+                    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
+                });
+
+                const detailContainer = document.getElementById('vault-detail-content');
+                detailContainer.innerHTML = `
+                    <!-- Left Column: Composite Photostrip Card -->
+                    <div class="lg:col-span-5 bg-studio-900 border border-blue-400/20 rounded-3xl p-5 flex flex-col items-center gap-4">
+                        <div class="w-full flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Final Photostrip</span>
+                            <span class="text-xs text-blue-200/60">${sess.filterName}</span>
+                        </div>
+                        <div class="bg-studio-950/80 p-3 rounded-2xl border border-blue-400/15 flex justify-center w-full">
+                            <img src="${sess.stripDataUrl}" alt="Saved Photostrip" class="max-h-[46vh] w-auto rounded shadow-xl">
+                        </div>
+                        <div class="w-full grid grid-cols-2 gap-2.5">
+                            <button onclick="app.shareVaultStrip()" class="kiosk-btn py-3 px-4 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/25">
+                                <i class="fa-solid fa-share-nodes"></i> Share Strip
+                            </button>
+                            <button onclick="app.downloadVaultStrip()" class="kiosk-btn py-3 px-4 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/25 text-sky-300 font-bold text-sm flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download"></i> Save Strip
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Session Info + Individual Photos Grid -->
+                    <div class="lg:col-span-7 bg-studio-900 border border-blue-400/20 rounded-3xl p-5 flex flex-col gap-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-blue-400/15 pb-3">
+                            <div>
+                                <h3 class="font-display font-bold text-xl text-white">${sess.caption}</h3>
+                                <p class="text-xs text-blue-200/60 mt-0.5">${sess.layoutName} • ${dateStr}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="app.downloadAllVaultSessionFiles()" class="kiosk-btn px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-bold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-download"></i> Download All
+                                </button>
+                                <button onclick="app.deleteVaultSession('${sess.id}')" class="kiosk-btn px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-300 text-xs font-bold">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200/70 mb-3">
+                                Individual Session Photos (${(sess.individualPhotos || []).length})
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                ${(sess.individualPhotos || []).map((photoUrl, idx) => `
+                                    <div class="bg-studio-950 border border-blue-400/15 rounded-2xl p-2.5 flex flex-col gap-2.5">
+                                        <div class="relative aspect-[4/3] rounded-xl overflow-hidden bg-black">
+                                            <img src="${photoUrl}" alt="Shot ${idx + 1}" class="w-full h-full object-cover">
+                                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-studio-950/80 text-sky-300 text-[11px] font-bold">
+                                                Shot #${idx + 1}
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <button onclick="app.shareVaultIndividualPhoto(${idx})" class="kiosk-btn py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                                                <i class="fa-solid fa-share-nodes"></i> Share
+                                            </button>
+                                            <button onclick="app.downloadVaultIndividualPhoto(${idx})" class="kiosk-btn py-2 px-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                                                <i class="fa-solid fa-download"></i> Save
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            shareVaultStrip() {
+                const sess = this.state.activeVaultSession;
+                if (!sess) return;
+                this.shareImageFile(sess.stripDataUrl, `${sess.id}-Strip.png`, `Lazubooth Strip — ${sess.caption}`);
+            }
+
+            downloadVaultStrip() {
+                const sess = this.state.activeVaultSession;
+                if (!sess) return;
+                this.audio.playTap();
+                this.triggerDownloadDataUrl(sess.stripDataUrl, `${sess.id}-Strip.png`);
+                this.showToast('Photostrip downloaded!', 'fa-download');
+            }
+
+            shareVaultIndividualPhoto(index) {
+                const sess = this.state.activeVaultSession;
+                if (!sess || !sess.individualPhotos[index]) return;
+                this.shareImageFile(
+                    sess.individualPhotos[index],
+                    `${sess.id}-Photo-${index + 1}.jpg`,
+                    `Lazubooth Photo #${index + 1}`
+                );
+            }
+
+            downloadVaultIndividualPhoto(index) {
+                const sess = this.state.activeVaultSession;
+                if (!sess || !sess.individualPhotos[index]) return;
+                this.audio.playTap();
+                this.triggerDownloadDataUrl(sess.individualPhotos[index], `${sess.id}-Photo-${index + 1}.jpg`);
+                this.showToast(`Photo #${index + 1} downloaded!`, 'fa-download');
+            }
+
+            downloadAllVaultSessionFiles() {
+                const sess = this.state.activeVaultSession;
+                if (!sess) return;
+                this.audio.playTap();
+                this.triggerDownloadDataUrl(sess.stripDataUrl, `${sess.id}-Strip.png`);
+                (sess.individualPhotos || []).forEach((url, idx) => {
+                    setTimeout(() => {
+                        this.triggerDownloadDataUrl(url, `${sess.id}-Photo-${idx + 1}.jpg`);
+                    }, (idx + 1) * 280);
+                });
+                this.showToast('Downloading strip & all individual photos...', 'fa-download');
+            }
+
+            async deleteVaultSession(sessionId) {
+                this.audio.playTap();
+                await this.vaultDB.deleteSession(sessionId);
+                await this.renderVaultGallery();
+                this.showToast('Album deleted from Vault', 'fa-trash');
+            }
+
+            /* -----------------------------------------------------------------
+             * OPERATOR SETTINGS MODAL
+             * ----------------------------------------------------------------- */
+            openSettingsModal() {
+                this.audio.playTap();
+                document.getElementById('setting-booth-title').value = this.settings.boothTitle;
+                document.getElementById('setting-event-subtitle').value = this.settings.eventSubtitle;
+                document.getElementById('setting-vault-pin').value = this.settings.vaultPin;
+                document.getElementById('setting-countdown').value = String(this.settings.countdownSeconds);
+                document.getElementById('setting-sound').value = String(this.settings.soundEnabled);
+                document.getElementById('setting-mirror').checked = this.settings.mirrorCamera;
+                document.getElementById('setting-datestamp').checked = this.settings.showDateStamp;
+                document.getElementById('modal-settings').classList.remove('hidden');
+            }
+
+            closeSettingsModal() {
+                document.getElementById('modal-settings').classList.add('hidden');
+            }
+
+            saveOperatorSettings() {
+                const rawPin = document.getElementById('setting-vault-pin').value.replace(/\D/g, '');
+                if (rawPin.length !== 4) {
+                    this.showToast('Vault PIN must be exactly 4 digits', 'fa-triangle-exclamation');
+                    return;
+                }
+
+                this.settings.boothTitle = document.getElementById('setting-booth-title').value.trim() || 'LAZUBOOTH';
+                this.settings.eventSubtitle = document.getElementById('setting-event-subtitle').value.trim() || 'AZURE STUDIO EXPERIENCE';
+                this.settings.vaultPin = rawPin;
+                this.settings.countdownSeconds = parseInt(document.getElementById('setting-countdown').value, 10) || 3;
+                this.settings.soundEnabled = document.getElementById('setting-sound').value === 'true';
+                this.settings.mirrorCamera = document.getElementById('setting-mirror').checked;
+                this.settings.showDateStamp = document.getElementById('setting-datestamp').checked;
+
+                try {
+                    localStorage.setItem('lazubooth_settings_v1', JSON.stringify(this.settings));
+                } catch (e) {
+                    // Ignore storage restrictions
+                }
+
+                this.syncHeaderBranding();
+                if (this.state.currentScreen === 'studio') {
+                    this.renderStripCanvas();
+                }
+                this.closeSettingsModal();
+                this.showToast('Lazubooth settings saved!', 'fa-sliders');
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Boot Kiosk Application on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app = new PhotoboothApp();
+        });
+    </script>
+</body>
+</html>
