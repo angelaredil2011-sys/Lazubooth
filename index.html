@@ -17,7 +17,6 @@
     --accent-hover: #1d4ed8;
     --accent-soft: rgba(37, 99, 235, 0.16);
     --ok: #16a34a;
-    --warn: #d97706;
     --bad: #dc2626;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -109,6 +108,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
 
   button, input {
@@ -130,6 +130,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    text-decoration: none;
   }
 
   .btn:hover {
@@ -138,6 +139,11 @@
 
   .btn:active {
     transform: scale(0.99);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .btn-primary {
@@ -205,7 +211,6 @@
     color: var(--muted);
   }
 
-  /* Step 1: Layout Selection */
   .layout-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -280,7 +285,6 @@
     color: var(--muted);
   }
 
-  /* Step 2: Capture */
   .capture-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
@@ -413,7 +417,6 @@
     color: var(--muted);
   }
 
-  /* Step 3: Design Strip */
   .design-layout {
     display: grid;
     grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
@@ -452,6 +455,14 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 14px;
+  }
+
+  .designs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .bg-picker-grid {
@@ -524,7 +535,6 @@
     background: var(--accent-soft);
   }
 
-  /* Step 4: Done */
   .done-layout {
     display: grid;
     grid-template-columns: minmax(250px, 360px) minmax(0, 1fr);
@@ -589,7 +599,6 @@
     color: #86efac;
   }
 
-  /* Vault Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -678,6 +687,7 @@
     object-fit: cover;
     border-radius: 6px;
     border: 1px solid var(--line);
+    cursor: pointer;
   }
 
   .toast {
@@ -749,7 +759,6 @@
 </header>
 
 <main class="main">
-  <!-- STEP 1: CHOOSE LAYOUT -->
   <section class="view active" id="view-1">
     <div class="section-head">
       <div>
@@ -804,12 +813,11 @@
     </div>
   </section>
 
-  <!-- STEP 2: TAKE PICS -->
   <section class="view" id="view-2">
     <div class="section-head">
       <div>
         <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 4</span>)</h2>
-        <p class="section-sub" id="captureHint">Capture all shots to move on to strip design.</p>
+        <p class="section-sub">Capture all shots to move on to strip design.</p>
       </div>
       <div class="top-actions">
         <button class="btn btn-ghost" id="backToLayoutBtn" type="button">Back</button>
@@ -844,7 +852,6 @@
     </div>
   </section>
 
-  <!-- STEP 3: DESIGN STRIP -->
   <section class="view" id="view-3">
     <div class="section-head">
       <div>
@@ -863,7 +870,11 @@
       </div>
 
       <div class="designs-panel">
-        <strong>Background Design</strong>
+        <div class="designs-header">
+          <strong>Background Design</strong>
+          <label class="btn btn-ghost btn-sm" for="bgFileInput">Load Background Files</label>
+          <input id="bgFileInput" type="file" accept="image/*" multiple hidden />
+        </div>
         <div class="bg-picker-grid" id="bgPickerGrid"></div>
 
         <div style="margin-top:16px;">
@@ -874,7 +885,6 @@
     </div>
   </section>
 
-  <!-- STEP 4: DONE -->
   <section class="view" id="view-4">
     <div class="section-head">
       <div>
@@ -916,7 +926,6 @@
   </section>
 </main>
 
-<!-- PIN MODAL -->
 <div class="modal-backdrop" id="pinModal">
   <div class="modal-box pin-box">
     <h3 style="margin:0 0 6px;">Locked Album Vault</h3>
@@ -929,7 +938,6 @@
   </div>
 </div>
 
-<!-- VAULT MODAL -->
 <div class="modal-backdrop" id="vaultModal">
   <div class="modal-box">
     <div class="section-head" style="margin-bottom:8px;">
@@ -955,8 +963,12 @@
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
 
-  // Uploaded background images placed directly as strip background
-  const BG_DESIGNS = [
+  const INITIAL_BG_DESIGNS = [
+    { id: "21", label: "Design 21", src: "21.jpg" },
+    { id: "20", label: "Design 20", src: "20.jpg" },
+    { id: "19", label: "Design 19", src: "19.jpg" },
+    { id: "18", label: "Design 18", src: "18.jpg" },
+    { id: "17", label: "Design 17", src: "17.jpg" },
     { id: "16", label: "Design 16", src: "16.jpg" },
     { id: "15", label: "Design 15", src: "15.jpg" },
     { id: "14", label: "Design 14", src: "14.jpg" },
@@ -966,7 +978,12 @@
     { id: "10", label: "Design 10", src: "10.jpg" },
     { id: "9",  label: "Design 9",  src: "9.jpg" },
     { id: "8",  label: "Design 8",  src: "8.jpg" },
-    { id: "7",  label: "Design 7",  src: "7.jpg" }
+    { id: "7",  label: "Design 7",  src: "7.jpg" },
+    { id: "6",  label: "Design 6",  src: "6.jpg" },
+    { id: "5_2",label: "Design 5_2",src: "5_2.jpg" },
+    { id: "5",  label: "Design 5",  src: "5.jpg" },
+    { id: "4",  label: "Design 4",  src: "4.jpg" },
+    { id: "3",  label: "Design 3",  src: "3.jpg" }
   ];
 
   const LAYOUT_COUNTS = {
@@ -975,11 +992,15 @@
     single: 1
   };
 
+  const bgDesigns = [...INITIAL_BG_DESIGNS];
+  const loadedBgImages = new Map();
+  let db = null;
+
   const state = {
     step: 1,
     layout: "strip4",
     shots: [],
-    bgId: BG_DESIGNS[0].id,
+    bgId: bgDesigns[0].id,
     swapIndex: null,
     currentSessionId: null,
     paid25: false,
@@ -988,9 +1009,6 @@
     busy: false,
     vaultUnlocked: false
   };
-
-  const loadedBgImages = new Map();
-  let db = null;
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -1032,7 +1050,6 @@
     }
   }
 
-  // IndexedDB
   function openDB() {
     return new Promise((resolve) => {
       if (!("indexedDB" in window)) return resolve(null);
@@ -1103,7 +1120,6 @@
     $("#vaultCount").textContent = String(items.length);
   }
 
-  // Camera & Fallback
   async function startCamera() {
     stopCamera();
     const video = $("#videoEl");
@@ -1270,9 +1286,9 @@
     }
   }
 
-  // Background image loader (verbatim background)
   function getBgImage(bgId) {
-    const item = BG_DESIGNS.find((d) => d.id === bgId) || BG_DESIGNS[0];
+    const item = bgDesigns.find((d) => d.id === bgId) || bgDesigns[0];
+    if (!item) return Promise.resolve(null);
     if (loadedBgImages.has(item.src)) {
       return Promise.resolve(loadedBgImages.get(item.src));
     }
@@ -1314,7 +1330,6 @@
     ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
   }
 
-  // Draws ONLY the uploaded image as background and places the photos
   async function renderStripCanvas() {
     const canvas = $("#stripCanvas");
     const ctx = canvas.getContext("2d");
@@ -1380,7 +1395,7 @@
   function renderBgPicker() {
     const grid = $("#bgPickerGrid");
     grid.innerHTML = "";
-    BG_DESIGNS.forEach((bg) => {
+    bgDesigns.forEach((bg) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "bg-option" + (state.bgId === bg.id ? " selected" : "");
@@ -1462,6 +1477,7 @@
       img.src = src;
       img.alt = `Photo ${i + 1}`;
       img.className = "vault-photo-thumb";
+      img.onclick = () => shareDataUrl(src, `lazubooth-photo-${i + 1}.jpg`);
 
       const dl = document.createElement("a");
       dl.href = src;
@@ -1497,7 +1513,6 @@
     a.click();
   }
 
-  // Vault Modal
   async function openVaultFlow() {
     if (state.vaultUnlocked) {
       await renderVaultModal();
@@ -1595,7 +1610,6 @@
     setStep(1);
   }
 
-  // Bind events
   $$(".layout-card").forEach((card) => {
     card.addEventListener("click", () => {
       $$(".layout-card").forEach((c) => c.classList.remove("selected"));
@@ -1652,6 +1666,30 @@
     e.target.value = "";
   });
 
+  $("#bgFileInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const cleanName = file.name.replace(/\.[^.]+$/, "");
+        const existing = bgDesigns.find((d) => d.id === cleanName || d.src === file.name);
+        if (existing) {
+          existing.src = reader.result;
+          loadedBgImages.delete(existing.src);
+          state.bgId = existing.id;
+        } else {
+          const newId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          bgDesigns.unshift({ id: newId, label: cleanName, src: reader.result });
+          state.bgId = newId;
+        }
+        renderBgPicker();
+        renderStripCanvas();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  });
+
   $("#togglePaidBtn").addEventListener("click", async () => {
     state.paid25 = !state.paid25;
     updatePaidUI();
@@ -1701,8 +1739,7 @@
     renderVaultModal();
   });
 
-  // Preload uploaded background images
-  BG_DESIGNS.forEach((b) => getBgImage(b.id));
+  bgDesigns.forEach((b) => getBgImage(b.id));
   refreshVaultCount();
 })();
 </script>
