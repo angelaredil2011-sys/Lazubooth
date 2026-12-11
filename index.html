@@ -1613,21 +1613,28 @@
     ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
   }
 
-  function drawBottomBrand(ctx, width, height) {
+  function getBottomFooterHeight(width, height) {
+    if (!state.bottomBrand.enabled || !(state.bottomBrand.text || "").trim()) {
+      return Math.round(height * 0.04);
+    }
+    return Math.max(110, Math.round(height * 0.095));
+  }
+
+  function drawBottomBrand(ctx, width, height, footerH) {
     if (!state.bottomBrand.enabled) return;
     const label = (state.bottomBrand.text || "").trim();
     if (!label) return;
-    const fontSize = Math.max(28, Math.round(width * 0.052));
-    const bottomPad = Math.max(28, Math.round(height * 0.026));
+    const fontSize = Math.max(26, Math.round(width * 0.048));
+    const centerY = height - footerH * 0.5;
     ctx.save();
     ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
     ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
+    ctx.textBaseline = "middle";
     ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.11));
-    ctx.strokeStyle = "rgba(9, 13, 22, 0.72)";
-    ctx.strokeText(label, width / 2, height - bottomPad);
+    ctx.strokeStyle = "rgba(9, 13, 22, 0.75)";
+    ctx.strokeText(label, width / 2, centerY);
     ctx.fillStyle = state.bottomBrand.color || "#ffffff";
-    ctx.fillText(label, width / 2, height - bottomPad);
+    ctx.fillText(label, width / 2, centerY);
     ctx.restore();
   }
 
@@ -1684,11 +1691,14 @@
       Array.from({ length: need }, (_, i) => state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null))
     );
 
+    const footerH = getBottomFooterHeight(canvas.width, canvas.height);
+
     if (state.layout === "grid2x2") {
       const pad = 44;
-      const gap = 28;
+      const gap = 24;
+      const usableH = canvas.height - pad - footerH - gap;
       const cellW = (canvas.width - pad * 2 - gap) / 2;
-      const cellH = (canvas.height - pad * 2 - gap) / 2;
+      const cellH = usableH / 2;
       const coords = [
         [pad, pad],
         [pad + cellW + gap, pad],
@@ -1699,21 +1709,24 @@
         if (imgs[idx]) drawCover(ctx, imgs[idx], x, y, cellW, cellH);
       });
     } else if (state.layout === "single") {
-      const pad = 54;
-      drawCover(ctx, imgs[0], pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+      const padX = 54;
+      const padTop = 48;
+      const usableH = canvas.height - padTop - footerH;
+      drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
     } else {
-      const padX = 52;
-      const padTop = 52;
-      const gap = 28;
+      const padX = 48;
+      const padTop = 44;
+      const gap = 22;
+      const usableH = canvas.height - padTop - footerH - gap * 3;
       const slotW = canvas.width - padX * 2;
-      const slotH = (canvas.height - padTop * 2 - gap * 3) / 4;
+      const slotH = usableH / 4;
       for (let i = 0; i < 4; i += 1) {
         const y = padTop + i * (slotH + gap);
         if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
       }
     }
 
-    drawBottomBrand(ctx, canvas.width, canvas.height);
+    drawBottomBrand(ctx, canvas.width, canvas.height, footerH);
     drawOverlays(ctx, canvas.width, canvas.height);
 
     return canvas.toDataURL("image/png");
