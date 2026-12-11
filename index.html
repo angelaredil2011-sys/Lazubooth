@@ -218,7 +218,7 @@
     flex-wrap: wrap;
   }
 
-  button, input {
+  button, input, select {
     font-family: inherit;
     color: inherit;
   }
@@ -545,7 +545,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   #stripCanvas {
@@ -555,6 +555,12 @@
     border-radius: 6px;
     background: var(--bg);
     display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #stripCanvas.dragging {
+    cursor: grabbing;
   }
 
   .designs-panel {
@@ -562,6 +568,9 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .designs-header {
@@ -621,7 +630,7 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .swap-chip {
@@ -640,6 +649,85 @@
     border-color: var(--accent);
     color: var(--ink);
     background: var(--accent-soft);
+  }
+
+  .decor-box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .decor-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .text-input {
+    flex: 1 1 180px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .color-input {
+    width: 44px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    cursor: pointer;
+  }
+
+  .sticker-btn {
+    min-height: 38px;
+    min-width: 42px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    font-size: 18px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sticker-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .overlay-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .overlay-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    font-size: 13px;
+  }
+
+  .overlay-chip.selected {
+    border-color: var(--accent);
+    background: var(--panel-2);
   }
 
   .done-layout {
@@ -980,7 +1068,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Design Your Strip</h2>
-          <p class="section-sub">Choose a background design for your strip.</p>
+          <p class="section-sub">Pick a background, set the bottom label, or add custom text and stickers.</p>
         </div>
         <div class="top-actions">
           <button class="btn btn-ghost" id="backToCaptureBtn" type="button">Retake Pics</button>
@@ -991,17 +1079,59 @@
       <div class="design-layout">
         <div class="strip-preview-panel">
           <canvas id="stripCanvas" width="600" height="1800"></canvas>
+          <div class="section-sub" style="margin:0; text-align:center;">Drag custom text or stickers on the preview to position them.</div>
         </div>
 
         <div class="designs-panel">
-          <div class="designs-header">
-            <strong>Background Design</strong>
-            <label class="btn btn-ghost btn-sm" for="bgFileInput">Load Background Files</label>
-            <input id="bgFileInput" type="file" accept="image/*" multiple hidden />
+          <div>
+            <div class="designs-header">
+              <strong>Background Design</strong>
+              <label class="btn btn-ghost btn-sm" for="bgFileInput">Load Background Files</label>
+              <input id="bgFileInput" type="file" accept="image/*" multiple hidden />
+            </div>
+            <div class="bg-picker-grid" id="bgPickerGrid"></div>
           </div>
-          <div class="bg-picker-grid" id="bgPickerGrid"></div>
 
-          <div style="margin-top:16px;">
+          <div class="decor-box">
+            <div class="designs-header">
+              <strong>Bottom "lazubooth" Label</strong>
+              <button class="btn btn-sm btn-primary" id="toggleBottomBrandBtn" type="button">Show "lazubooth": ON</button>
+            </div>
+            <div class="decor-row">
+              <input class="text-input" id="bottomBrandInput" type="text" maxlength="32" value="lazubooth" placeholder="Bottom label text" />
+              <input class="color-input" id="bottomBrandColor" type="color" value="#ffffff" title="Bottom label color" />
+            </div>
+          </div>
+
+          <div class="decor-box">
+            <strong>Custom Text</strong>
+            <div class="decor-row">
+              <input class="text-input" id="customTextInput" type="text" maxlength="40" placeholder="Type custom text..." />
+              <input class="color-input" id="customTextColor" type="color" value="#ffffff" title="Text color" />
+              <select class="text-input" id="customTextSize" style="flex:0 0 110px;">
+                <option value="34">Small</option>
+                <option value="48" selected>Medium</option>
+                <option value="68">Large</option>
+              </select>
+              <button class="btn btn-sm btn-primary" id="addCustomTextBtn" type="button">Add Text</button>
+            </div>
+
+            <strong style="margin-top:4px;">Stickers</strong>
+            <div class="decor-row" id="stickerPalette">
+              <button class="sticker-btn" data-sticker="✨" type="button">✨</button>
+              <button class="sticker-btn" data-sticker="💖" type="button">💖</button>
+              <button class="sticker-btn" data-sticker="⭐" type="button">⭐</button>
+              <button class="sticker-btn" data-sticker="🔥" type="button">🔥</button>
+              <button class="sticker-btn" data-sticker="🎀" type="button">🎀</button>
+              <button class="sticker-btn" data-sticker="😎" type="button">😎</button>
+              <button class="sticker-btn" data-sticker="🌸" type="button">🌸</button>
+              <button class="sticker-btn" data-sticker="🖤" type="button">🖤</button>
+            </div>
+
+            <div class="overlay-list" id="overlayList"></div>
+          </div>
+
+          <div>
             <strong>Photo Order</strong>
             <div class="swap-bar" id="swapBar"></div>
           </div>
@@ -1130,6 +1260,14 @@
     layout: "strip4",
     shots: [],
     bgId: bgDesigns[0].id,
+    bottomBrand: {
+      enabled: true,
+      text: "lazubooth",
+      color: "#ffffff"
+    },
+    overlays: [], // { id, kind: "text" | "sticker", content, color, size, xRatio, yRatio }
+    selectedOverlayId: null,
+    draggingOverlayId: null,
     swapIndex: null,
     currentSessionId: null,
     paid25: false,
@@ -1188,6 +1326,8 @@
 
     if (stepNum === 3) {
       renderBgPicker();
+      renderBottomBrandControls();
+      renderOverlayList();
       renderSwapBar();
       renderStripCanvas();
     }
@@ -1473,6 +1613,47 @@
     ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
   }
 
+  function drawBottomBrand(ctx, width, height) {
+    if (!state.bottomBrand.enabled) return;
+    const label = (state.bottomBrand.text || "").trim();
+    if (!label) return;
+    const fontSize = Math.max(28, Math.round(width * 0.052));
+    const bottomPad = Math.max(28, Math.round(height * 0.026));
+    ctx.save();
+    ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.11));
+    ctx.strokeStyle = "rgba(9, 13, 22, 0.72)";
+    ctx.strokeText(label, width / 2, height - bottomPad);
+    ctx.fillStyle = state.bottomBrand.color || "#ffffff";
+    ctx.fillText(label, width / 2, height - bottomPad);
+    ctx.restore();
+  }
+
+  function drawOverlays(ctx, width, height) {
+    state.overlays.forEach((ov) => {
+      const x = ov.xRatio * width;
+      const y = ov.yRatio * height;
+      const pxSize = Math.max(20, Math.round((ov.size || 48) * (width / 600)));
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (ov.kind === "sticker") {
+        ctx.font = `${Math.round(pxSize * 1.35)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        ctx.fillText(ov.content, x, y);
+      } else {
+        ctx.font = `700 ${pxSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
+        ctx.lineWidth = Math.max(3, Math.round(pxSize * 0.1));
+        ctx.strokeStyle = "rgba(9, 13, 22, 0.72)";
+        ctx.strokeText(ov.content, x, y);
+        ctx.fillStyle = ov.color || "#ffffff";
+        ctx.fillText(ov.content, x, y);
+      }
+      ctx.restore();
+    });
+  }
+
   async function renderStripCanvas() {
     const canvas = $("#stripCanvas");
     const ctx = canvas.getContext("2d");
@@ -1532,7 +1713,72 @@
       }
     }
 
+    drawBottomBrand(ctx, canvas.width, canvas.height);
+    drawOverlays(ctx, canvas.width, canvas.height);
+
     return canvas.toDataURL("image/png");
+  }
+
+  function renderBottomBrandControls() {
+    const btn = $("#toggleBottomBrandBtn");
+    btn.textContent = state.bottomBrand.enabled ? 'Show "lazubooth": ON' : 'Show "lazubooth": OFF';
+    btn.classList.toggle("btn-primary", state.bottomBrand.enabled);
+    $("#bottomBrandInput").value = state.bottomBrand.text;
+    $("#bottomBrandColor").value = state.bottomBrand.color;
+  }
+
+  function renderOverlayList() {
+    const list = $("#overlayList");
+    list.innerHTML = "";
+    if (!state.overlays.length) {
+      list.innerHTML = `<div class="section-sub" style="margin:0;">No custom text or stickers added yet.</div>`;
+      return;
+    }
+
+    state.overlays.forEach((ov) => {
+      const chip = document.createElement("div");
+      chip.className = "overlay-chip" + (state.selectedOverlayId === ov.id ? " selected" : "");
+
+      const title = document.createElement("span");
+      title.textContent = ov.kind === "sticker" ? `Sticker ${ov.content}` : `Text: "${ov.content}"`;
+      title.style.cursor = "pointer";
+      title.onclick = () => {
+        state.selectedOverlayId = ov.id;
+        renderOverlayList();
+      };
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-danger btn-sm";
+      del.textContent = "Remove";
+      del.onclick = () => {
+        state.overlays = state.overlays.filter((x) => x.id !== ov.id);
+        if (state.selectedOverlayId === ov.id) state.selectedOverlayId = null;
+        renderOverlayList();
+        renderStripCanvas();
+      };
+
+      chip.appendChild(title);
+      chip.appendChild(del);
+      list.appendChild(chip);
+    });
+  }
+
+  function canvasRatioFromPointer(e) {
+    const canvas = $("#stripCanvas");
+    const rect = canvas.getBoundingClientRect();
+    const xRatio = Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / rect.width));
+    const yRatio = Math.min(0.96, Math.max(0.04, (e.clientY - rect.top) / rect.height));
+    return { xRatio, yRatio };
+  }
+
+  function findHitOverlay(xRatio, yRatio) {
+    for (let i = state.overlays.length - 1; i >= 0; i -= 1) {
+      const ov = state.overlays[i];
+      const dist = Math.hypot(ov.xRatio - xRatio, ov.yRatio - yRatio);
+      if (dist < 0.14) return ov;
+    }
+    return null;
   }
 
   function renderBgPicker() {
@@ -1747,6 +1993,10 @@
 
   function resetSession() {
     state.shots = [];
+    state.overlays = [];
+    state.selectedOverlayId = null;
+    state.draggingOverlayId = null;
+    state.bottomBrand = { enabled: true, text: "lazubooth", color: "#ffffff" };
     state.swapIndex = null;
     state.currentSessionId = null;
     state.paid25 = false;
@@ -1836,6 +2086,97 @@
     });
     e.target.value = "";
   });
+
+  $("#toggleBottomBrandBtn").addEventListener("click", () => {
+    state.bottomBrand.enabled = !state.bottomBrand.enabled;
+    renderBottomBrandControls();
+    renderStripCanvas();
+  });
+
+  $("#bottomBrandInput").addEventListener("input", (e) => {
+    state.bottomBrand.text = e.target.value;
+    renderStripCanvas();
+  });
+
+  $("#bottomBrandColor").addEventListener("input", (e) => {
+    state.bottomBrand.color = e.target.value;
+    renderStripCanvas();
+  });
+
+  $("#addCustomTextBtn").addEventListener("click", () => {
+    const txt = $("#customTextInput").value.trim();
+    if (!txt) {
+      showToast("Type text first");
+      return;
+    }
+    const id = `ov_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    state.overlays.push({
+      id,
+      kind: "text",
+      content: txt,
+      color: $("#customTextColor").value || "#ffffff",
+      size: Number($("#customTextSize").value) || 48,
+      xRatio: 0.5,
+      yRatio: 0.25 + ((state.overlays.length % 4) * 0.14)
+    });
+    state.selectedOverlayId = id;
+    $("#customTextInput").value = "";
+    renderOverlayList();
+    renderStripCanvas();
+  });
+
+  $$(".sticker-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sticker = btn.dataset.sticker;
+      const id = `ov_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      state.overlays.push({
+        id,
+        kind: "sticker",
+        content: sticker,
+        color: "#ffffff",
+        size: 52,
+        xRatio: 0.5,
+        yRatio: 0.3 + ((state.overlays.length % 4) * 0.14)
+      });
+      state.selectedOverlayId = id;
+      renderOverlayList();
+      renderStripCanvas();
+    });
+  });
+
+  const stripCanvasEl = $("#stripCanvas");
+  stripCanvasEl.addEventListener("pointerdown", (e) => {
+    const { xRatio, yRatio } = canvasRatioFromPointer(e);
+    const hit = findHitOverlay(xRatio, yRatio);
+    if (!hit) return;
+    state.selectedOverlayId = hit.id;
+    state.draggingOverlayId = hit.id;
+    stripCanvasEl.classList.add("dragging");
+    stripCanvasEl.setPointerCapture(e.pointerId);
+    renderOverlayList();
+  });
+
+  stripCanvasEl.addEventListener("pointermove", (e) => {
+    if (!state.draggingOverlayId) return;
+    const ov = state.overlays.find((x) => x.id === state.draggingOverlayId);
+    if (!ov) return;
+    const { xRatio, yRatio } = canvasRatioFromPointer(e);
+    ov.xRatio = xRatio;
+    ov.yRatio = yRatio;
+    renderStripCanvas();
+  });
+
+  function stopOverlayDrag(e) {
+    if (!state.draggingOverlayId) return;
+    state.draggingOverlayId = null;
+    stripCanvasEl.classList.remove("dragging");
+    if (e && stripCanvasEl.hasPointerCapture && stripCanvasEl.hasPointerCapture(e.pointerId)) {
+      stripCanvasEl.releasePointerCapture(e.pointerId);
+    }
+  }
+
+  stripCanvasEl.addEventListener("pointerup", stopOverlayDrag);
+  stripCanvasEl.addEventListener("pointercancel", stopOverlayDrag);
 
   $("#togglePaidBtn").addEventListener("click", async () => {
     state.paid25 = !state.paid25;
