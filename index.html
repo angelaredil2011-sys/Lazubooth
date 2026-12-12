@@ -20,6 +20,7 @@
     --accent-hover: #1d4ed8;
     --accent-soft: rgba(37, 99, 235, 0.18);
     --ok: #22c55e;
+    --warn: #f59e0b;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -833,11 +834,76 @@
     padding: 8px;
   }
 
+  .qr-expiry-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.4);
+  }
+
+  .qr-expiry-badge.expired {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+
   .qr-link-text {
     font-size: 11px;
     color: var(--muted);
     word-break: break-all;
     max-width: 100%;
+  }
+
+  .hold-download-panel {
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hold-hint {
+    font-size: 12px;
+    font-weight: 600;
+    color: #93c5fd;
+  }
+
+  .hold-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .hold-media-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .hold-media-card.is-strip {
+    border-color: var(--accent);
+  }
+
+  .hold-media-card img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #05080f;
+    display: block;
+    -webkit-touch-callout: default;
+    user-select: none;
   }
 
   .folders-grid {
@@ -1411,6 +1477,18 @@
           <div class="canvas-stage-box">
             <canvas id="finalCanvas" width="600" height="1800"></canvas>
           </div>
+
+          <div class="hold-download-panel" id="holdDownloadPanel">
+            <div class="camera-controls" style="margin-top:0;">
+              <div>
+                <strong>Hold or Tap to Save All Session Files</strong>
+                <div class="hold-hint">Press &amp; hold any photo or strip below to save to Photos, or tap Save.</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="downloadAllBundleBtn" type="button">Download All</button>
+            </div>
+            <div class="hold-media-grid" id="holdMediaGrid"></div>
+          </div>
+
           <div class="camera-controls" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" id="backToDecorBtn" type="button">← Decor</button>
             <button class="btn btn-ghost btn-sm" id="startOverBtn" type="button">New Session</button>
@@ -1419,11 +1497,13 @@
 
         <div class="card-panel">
           <div class="qr-box">
-            <strong>Scan QR to Open</strong>
-            <span class="app-sub" id="qrCaptionText">Point your phone camera at this QR code to open the strip link.</span>
+            <strong>Session QR (24h Pass)</strong>
+            <span class="qr-expiry-badge" id="qrExpiryBadge">Expires in 24h</span>
+            <span class="app-sub" id="qrCaptionText">Scan to open this session's strip and all individual photos.</span>
             <canvas id="qrCanvas" width="196" height="196"></canvas>
             <span class="qr-link-text" id="qrLinkText"></span>
             <div class="camera-controls" style="justify-content:center; width:100%;">
+              <button class="btn btn-ghost btn-sm" id="regenQrBtn" type="button">New 24h QR</button>
               <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
               <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save QR</button>
             </div>
@@ -1461,6 +1541,7 @@
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
     const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
     const SUPABASE_CONFIG_KEY = "lazubooth_supabase_config_v1";
+    const QR_TTL_MS = 24 * 60 * 60 * 1000;
 
     const STRIP_BG_ASSETS = [
       "21.jpg", "4.jpg", "3.jpg", "2.jpg", "1.jpg",
@@ -1627,12 +1708,14 @@
     async function upsertSessionRecord(folder) {
       if (!supabaseClient || !folder) return;
       const table = state.supabase.table || "booth_sessions";
+      const expiresAt = folder.expiresAt || (Date.now() + QR_TTL_MS);
       const payload = {
         id: folder.id,
         folder_name: folder.name,
         layout_id: folder.layoutId || state.layout,
         strip_url: folder.remoteStripUrl || null,
         indiv_urls: folder.remoteIndivUrls || [],
+        expires_at: new Date(expiresAt).toISOString(),
         updated_at: new Date(folder.updatedAt || Date.now()).toISOString()
       };
       const { error } = await supabaseClient.from(table).upsert(payload, { onConflict: "id" });
@@ -1664,6 +1747,7 @@
         await upsertSessionRecord(folder);
         persistFolders();
         renderFoldersGallery();
+        renderHoldDownloadPanel();
         updateQrCode();
         if (!silent) showToast(`Synced ${folder.name} to Supabase`);
         return folder.remoteStripUrl || null;
@@ -1674,13 +1758,53 @@
       }
     }
 
-    async function pullSessionsFromSupabase() {
+    async function pullSessionsFromSupabase(specificSessionId = null, specificExpMs = null) {
       if (!supabaseClient) {
-        showToast("Enter Supabase URL & Key first");
-        return;
+        if (!specificSessionId) showToast("Enter Supabase URL & Key first");
+        return null;
       }
       const table = state.supabase.table || "booth_sessions";
       try {
+        if (specificSessionId) {
+          const { data, error } = await supabaseClient
+            .from(table)
+            .select("*")
+            .eq("id", specificSessionId)
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) return null;
+
+          const remoteIndiv = Array.isArray(data.indiv_urls) ? data.indiv_urls : [];
+          const expMs = specificExpMs || (data.expires_at ? Date.parse(data.expires_at) : (Date.now() + QR_TTL_MS));
+          const folder = {
+            id: data.id,
+            name: data.folder_name || "Session",
+            minuteKey: (data.folder_name || "0000").slice(0, 4),
+            layoutId: data.layout_id || "1",
+            indivPics: remoteIndiv.map((u, idx) => ({
+              id: `rem_${data.id}_${idx}`,
+              fileName: `${data.folder_name || data.id}_pic${idx + 1}`,
+              dataUrl: u
+            })),
+            stripDataUrl: data.strip_url || null,
+            remoteStripUrl: data.strip_url || null,
+            remoteIndivUrls: remoteIndiv,
+            expiresAt: expMs,
+            updatedAt: data.updated_at ? Date.parse(data.updated_at) : Date.now()
+          };
+
+          const existingIdx = state.folders.findIndex((f) => f.id === folder.id);
+          if (existingIdx >= 0) state.folders[existingIdx] = folder;
+          else state.folders.unshift(folder);
+          state.activeSessionFolderId = folder.id;
+          state.openedFolderId = folder.id;
+          persistFolders();
+          renderFoldersGallery();
+          renderHoldDownloadPanel();
+          updateQrCode();
+          return folder;
+        }
+
         const { data, error } = await supabaseClient
           .from(table)
           .select("*")
@@ -1691,9 +1815,11 @@
           data.forEach((row) => {
             const existing = state.folders.find((f) => f.id === row.id || f.name === row.folder_name);
             const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls : [];
+            const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
             if (existing) {
               existing.remoteStripUrl = row.strip_url || existing.remoteStripUrl || null;
               existing.remoteIndivUrls = remoteIndiv.length ? remoteIndiv : (existing.remoteIndivUrls || []);
+              existing.expiresAt = existing.expiresAt || rowExp;
               if (!existing.stripDataUrl && row.strip_url) existing.stripDataUrl = row.strip_url;
               if (!existing.indivPics.length && remoteIndiv.length) {
                 existing.indivPics = remoteIndiv.map((u, idx) => ({
@@ -1716,6 +1842,7 @@
                 stripDataUrl: row.strip_url || null,
                 remoteStripUrl: row.strip_url || null,
                 remoteIndivUrls: remoteIndiv,
+                expiresAt: rowExp,
                 updatedAt: row.updated_at ? Date.parse(row.updated_at) : Date.now()
               });
             }
@@ -1727,8 +1854,9 @@
           showToast("No sessions found in Supabase table");
         }
       } catch (err) {
-        showToast(`Pull failed: ${err.message || "check table"}`);
+        if (!specificSessionId) showToast(`Pull failed: ${err.message || "check table"}`);
       }
+      return null;
     }
 
     function persistFolders() {
@@ -1748,14 +1876,15 @@
       return { minuteKey, name: `${minuteKey}${countInMinute}` };
     }
 
-    function ensureSessionFolder() {
-      if (state.activeSessionFolderId) {
+    function ensureSessionFolder(forceNew = false) {
+      if (!forceNew && state.activeSessionFolderId) {
         const existing = state.folders.find((f) => f.id === state.activeSessionFolderId);
         if (existing) return existing;
       }
+      const now = Date.now();
       const { minuteKey, name } = nextMinuteFolderName();
       const folder = {
-        id: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `sess_${now}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         minuteKey,
         layoutId: state.layout,
@@ -1763,18 +1892,21 @@
         stripDataUrl: null,
         remoteStripUrl: null,
         remoteIndivUrls: [],
-        updatedAt: Date.now()
+        createdAt: now,
+        expiresAt: now + QR_TTL_MS,
+        updatedAt: now
       };
       state.folders.unshift(folder);
       if (state.folders.length > 40) state.folders.length = 40;
       state.activeSessionFolderId = folder.id;
       persistFolders();
       renderFoldersGallery();
+      updateQrCode();
       return folder;
     }
 
     function recordIndivInSessionFolder(dataUrl, slotIndex) {
-      const folder = ensureSessionFolder();
+      const folder = ensureSessionFolder(false);
       folder.layoutId = state.layout;
       folder.updatedAt = Date.now();
       const shotNum = (typeof slotIndex === "number" ? slotIndex : folder.indivPics.length) + 1;
@@ -1785,16 +1917,19 @@
       });
       persistFolders();
       renderFoldersGallery();
+      renderHoldDownloadPanel();
     }
 
     function saveStripToSessionFolder(stripDataUrl) {
       if (!stripDataUrl) return null;
-      const folder = ensureSessionFolder();
+      const folder = ensureSessionFolder(false);
       folder.layoutId = state.layout;
       folder.stripDataUrl = stripDataUrl;
       folder.updatedAt = Date.now();
       persistFolders();
       renderFoldersGallery();
+      renderHoldDownloadPanel();
+      updateQrCode();
       return folder;
     }
 
@@ -1825,7 +1960,7 @@
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Save strip or scan QR code." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Hold photos/strip to save or scan 24h QR." },
         gallery: { el: "#viewGallery", sub: "Gallery: Open a session folder to view indiv pics & strip." }
       };
       Object.entries(map).forEach(([key, cfg]) => {
@@ -1847,6 +1982,7 @@
         renderComposedCanvases({ syncFolder: state.shots.length > 0, uploadCloud: nextStep === "done" });
       }
       if (nextStep === "done") {
+        renderHoldDownloadPanel();
         updateQrCode();
       }
       if (nextStep === "gallery") {
@@ -2520,26 +2656,51 @@
       return composeQueue;
     }
 
-    function resolveQrTargetUrl() {
-      const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
-      if (activeFolder?.remoteStripUrl) {
-        return activeFolder.remoteStripUrl;
+    function getActiveFolderForQr() {
+      return state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0] || null;
+    }
+
+    function formatRemaining24h(expiresAt) {
+      if (!expiresAt) return "Expires in 24h";
+      const diff = expiresAt - Date.now();
+      if (diff <= 0) return "Expired (24h limit reached)";
+      const hrs = Math.floor(diff / (60 * 60 * 1000));
+      const mins = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+      return `Expires in ${hrs}h ${mins}m (24h)`;
+    }
+
+    function buildSessionQrUrl(folder) {
+      const baseHref = window.location.href || "https://lazubooth.app";
+      const cleanBase = baseHref.split("#")[0];
+      if (!folder) return cleanBase;
+      if (!folder.expiresAt) {
+        folder.expiresAt = Date.now() + QR_TTL_MS;
+        persistFolders();
       }
-      const currentHref = window.location.href || "";
-      return /^https?:\/\//i.test(currentHref) ? currentHref : "https://lazubooth.app";
+      const params = new URLSearchParams({
+        session: folder.id,
+        exp: String(folder.expiresAt),
+        v: String(folder.updatedAt || Date.now())
+      });
+      return `${cleanBase}#${params.toString()}`;
     }
 
     async function updateQrCode() {
       const qrCanvas = $("#qrCanvas");
       if (!qrCanvas) return;
-      const url = resolveQrTargetUrl();
+      const folder = getActiveFolderForQr();
+      const url = buildSessionQrUrl(folder);
       state.shareUrl = url;
       $("#qrLinkText").textContent = url;
 
-      const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
-      $("#qrCaptionText").textContent = activeFolder?.remoteStripUrl
-        ? `Scan to open uploaded strip for folder ${activeFolder.name}.`
-        : "Point your phone camera at this QR code to open the link.";
+      const isExpired = Boolean(folder && folder.expiresAt && Date.now() > folder.expiresAt);
+      const badge = $("#qrExpiryBadge");
+      badge.textContent = formatRemaining24h(folder?.expiresAt);
+      badge.classList.toggle("expired", isExpired);
+
+      $("#qrCaptionText").textContent = isExpired
+        ? "This 24-hour QR link has expired. Tap 'New 24h QR' to generate a fresh code."
+        : "Scan to open this session's strip and all individual photos (hold any image to save).";
 
       try {
         await QRCode.toCanvas(qrCanvas, url, {
@@ -2554,6 +2715,102 @@
       } catch (err) {
         console.warn("QR render error:", err);
       }
+    }
+
+    function triggerFileDownload(dataUrl, filename) {
+      if (!dataUrl) return;
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = filename;
+      link.target = "_blank";
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function renderHoldDownloadPanel() {
+      const grid = $("#holdMediaGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      const folder = getActiveFolderForQr();
+      const stripSrc = folder?.remoteStripUrl || folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
+      const prefix = folder?.name || `layout_${state.layout}`;
+
+      if (!stripSrc && (!folder || !folder.indivPics.length)) {
+        const empty = document.createElement("div");
+        empty.className = "app-sub";
+        empty.textContent = "Capture or upload shots to see your strip and individual photos here.";
+        grid.appendChild(empty);
+        return;
+      }
+
+      if (stripSrc) {
+        const card = document.createElement("div");
+        card.className = "hold-media-card is-strip";
+
+        const img = document.createElement("img");
+        img.src = stripSrc;
+        img.alt = `${prefix}_strip.png`;
+        card.appendChild(img);
+
+        const lbl = document.createElement("div");
+        lbl.className = "file-label";
+        lbl.textContent = `🎞️ ${prefix}_strip.png`;
+        card.appendChild(lbl);
+
+        const hint = document.createElement("div");
+        hint.className = "app-sub";
+        hint.textContent = "Hold image to save";
+        card.appendChild(hint);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "btn btn-primary btn-sm";
+        dlBtn.textContent = "Save Strip";
+        dlBtn.onclick = () => triggerFileDownload(stripSrc, `${prefix}_strip.png`);
+        card.appendChild(dlBtn);
+
+        grid.appendChild(card);
+      }
+
+      const indivList = folder?.indivPics?.length
+        ? folder.indivPics
+        : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
+
+      indivList.forEach((pic, idx) => {
+        const src = pic.dataUrl;
+        if (!src) return;
+        const fname = `${prefix}_pic${idx + 1}.png`;
+
+        const card = document.createElement("div");
+        card.className = "hold-media-card";
+
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = fname;
+        card.appendChild(img);
+
+        const lbl = document.createElement("div");
+        lbl.className = "file-label";
+        lbl.textContent = `📷 Indiv #${idx + 1}`;
+        card.appendChild(lbl);
+
+        const hint = document.createElement("div");
+        hint.className = "app-sub";
+        hint.textContent = "Hold image to save";
+        card.appendChild(hint);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "btn btn-ghost btn-sm";
+        dlBtn.textContent = "Save";
+        dlBtn.onclick = () => triggerFileDownload(src, fname);
+        card.appendChild(dlBtn);
+
+        grid.appendChild(card);
+      });
     }
 
     function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false) {
@@ -2678,7 +2935,7 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "Strip included" : "Strip pending"}${openedFolder.remoteStripUrl ? " · Cloud URL ready" : ""}`;
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "Strip included" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -2714,11 +2971,11 @@
 
           const sAct = document.createElement("div");
           sAct.className = "gallery-actions";
-          const sDl = document.createElement("a");
+          const sDl = document.createElement("button");
+          sDl.type = "button";
           sDl.className = "btn btn-primary btn-sm";
-          sDl.href = openedFolder.stripDataUrl;
-          sDl.download = `${openedFolder.name}_strip.png`;
           sDl.textContent = "Save Strip";
+          sDl.onclick = () => triggerFileDownload(openedFolder.stripDataUrl, `${openedFolder.name}_strip.png`);
           sAct.appendChild(sDl);
           stripTile.appendChild(sAct);
 
@@ -2742,11 +2999,11 @@
           const pAct = document.createElement("div");
           pAct.className = "gallery-actions";
 
-          const pDl = document.createElement("a");
+          const pDl = document.createElement("button");
+          pDl.type = "button";
           pDl.className = "btn btn-ghost btn-sm";
-          pDl.href = pic.dataUrl;
-          pDl.download = `${openedFolder.name}_${idx + 1}.png`;
           pDl.textContent = "Save";
+          pDl.onclick = () => triggerFileDownload(pic.dataUrl, `${openedFolder.name}_${idx + 1}.png`);
 
           const useBtn = document.createElement("button");
           useBtn.type = "button";
@@ -2857,6 +3114,47 @@
       gridBox.appendChild(grid);
     }
 
+    async function handleQrDeepLinkHash() {
+      const hash = (window.location.hash || "").replace(/^#/, "");
+      if (!hash) return;
+      const params = new URLSearchParams(hash);
+      const sessionId = params.get("session");
+      const expRaw = params.get("exp");
+      if (!sessionId) return;
+
+      const expMs = expRaw ? Number(expRaw) : null;
+      if (expMs && Date.now() > expMs) {
+        showToast("This 24-hour QR session link has expired");
+        setStep("done");
+        updateQrCode();
+        return;
+      }
+
+      let matched = state.folders.find((f) => f.id === sessionId) || null;
+      if (!matched && supabaseClient) {
+        matched = await pullSessionsFromSupabase(sessionId, expMs);
+      }
+
+      if (matched) {
+        if (expMs) matched.expiresAt = expMs;
+        state.activeSessionFolderId = matched.id;
+        state.openedFolderId = matched.id;
+        if (matched.indivPics?.length) {
+          state.shots = matched.indivPics.map((p) => p.dataUrl);
+        }
+        persistFolders();
+        renderHoldDownloadPanel();
+        renderFoldersGallery();
+        setStep("done");
+        updateQrCode();
+        showToast(`Loaded session ${matched.name} — hold any photo to save`);
+      } else {
+        setStep("done");
+        updateQrCode();
+        showToast("Connect Supabase or open on the booth device to load session");
+      }
+    }
+
     $("#toggleSupabaseBtn").addEventListener("click", () => {
       $("#supabaseDrawer").classList.toggle("open");
     });
@@ -2874,7 +3172,7 @@
       const ok = initSupabaseClient();
       if (ok) {
         showToast("Supabase connected");
-        const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId);
+        const activeFolder = getActiveFolderForQr();
         if (activeFolder && (activeFolder.stripDataUrl || activeFolder.indivPics.length)) {
           await syncSessionToSupabase(activeFolder);
         }
@@ -2883,7 +3181,7 @@
       }
     });
 
-    $("#syncGalleryFromDbBtn").addEventListener("click", pullSessionsFromSupabase);
+    $("#syncGalleryFromDbBtn").addEventListener("click", () => pullSessionsFromSupabase());
 
     $("#uploadSupabaseBtn").addEventListener("click", async () => {
       if (!supabaseClient) {
@@ -2892,12 +3190,38 @@
         return;
       }
       await renderComposedCanvases({ syncFolder: true, uploadCloud: false });
-      const folder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
+      const folder = getActiveFolderForQr();
       if (!folder) {
         showToast("Capture or upload shots first");
         return;
       }
       await syncSessionToSupabase(folder);
+    });
+
+    $("#downloadAllBundleBtn").addEventListener("click", () => {
+      const folder = getActiveFolderForQr();
+      const prefix = folder?.name || `layout_${state.layout}`;
+      const stripSrc = folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
+      let count = 0;
+
+      if (stripSrc) {
+        triggerFileDownload(stripSrc, `${prefix}_strip.png`);
+        count += 1;
+      }
+
+      const indivList = folder?.indivPics?.length
+        ? folder.indivPics
+        : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
+
+      indivList.forEach((pic, idx) => {
+        if (!pic?.dataUrl) return;
+        setTimeout(() => {
+          triggerFileDownload(pic.dataUrl, `${prefix}_pic${idx + 1}.png`);
+        }, idx * 140);
+        count += 1;
+      });
+
+      showToast(count ? `Downloading ${count} session file(s)` : "No files to download");
     });
 
     $("#clearAllFoldersBtn").addEventListener("click", () => {
@@ -2906,6 +3230,8 @@
       state.openedFolderId = null;
       persistFolders();
       renderFoldersGallery();
+      renderHoldDownloadPanel();
+      updateQrCode();
       showToast("All session folders cleared");
     });
 
@@ -2939,6 +3265,7 @@
       state.activeSessionFolderId = null;
       renderShotsGrid();
       renderComposedCanvases({ syncFolder: false });
+      renderHoldDownloadPanel();
       updateQrCode();
       showToast("Started fresh session");
     }
@@ -3070,16 +3397,25 @@
         await syncSessionToSupabase(folder, { silent: true });
       }
       const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
-      const link = document.createElement("a");
-      link.download = filename;
-      link.href = dataUrl;
-      link.click();
+      triggerFileDownload(dataUrl, filename);
       showToast(`Saved strip into folder ${folder?.name || ""}`);
+    });
+
+    $("#regenQrBtn").addEventListener("click", async () => {
+      const folder = ensureSessionFolder(false);
+      folder.expiresAt = Date.now() + QR_TTL_MS;
+      folder.updatedAt = Date.now();
+      persistFolders();
+      if (supabaseClient) {
+        await upsertSessionRecord(folder);
+      }
+      await updateQrCode();
+      showToast("Generated fresh 24-hour QR code");
     });
 
     $("#copyQrLinkBtn").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(state.shareUrl || resolveQrTargetUrl());
+        await navigator.clipboard.writeText(state.shareUrl || buildSessionQrUrl(getActiveFolderForQr()));
         showToast("Link copied");
       } catch {
         showToast("Long-press link to copy");
@@ -3088,10 +3424,8 @@
 
     $("#downloadQrBtn").addEventListener("click", async () => {
       await updateQrCode();
-      const link = document.createElement("a");
-      link.download = "lazubooth-qr.png";
-      link.href = $("#qrCanvas").toDataURL("image/png");
-      link.click();
+      const folder = getActiveFolderForQr();
+      triggerFileDownload($("#qrCanvas").toDataURL("image/png"), `${folder?.name || "lazubooth"}_24h_qr.png`);
       showToast("QR image saved");
     });
 
@@ -3172,7 +3506,9 @@
     renderShotsGrid();
     renderComposedCanvases({ syncFolder: false });
     renderFoldersGallery();
+    renderHoldDownloadPanel();
     updateQrCode();
+    handleQrDeepLinkHash();
     startArLoop();
   })();
   </script>
