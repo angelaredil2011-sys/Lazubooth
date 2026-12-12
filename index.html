@@ -1471,7 +1471,7 @@
             <strong>Final Photobooth Output</strong>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-ghost btn-sm" id="uploadSupabaseBtn" type="button">Upload to Supabase</button>
-              <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip & PNG</button>
+              <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip &amp; PNG</button>
             </div>
           </div>
           <div class="canvas-stage-box">
@@ -2309,6 +2309,19 @@
       }
     }
 
+    function detectCurrentVideoFaces(video, nowMs) {
+      if (!videoLandmarker || !state.stream || !video || video.readyState < 2 || video.videoWidth <= 0) {
+        return latestVideoFaces;
+      }
+      const ts = Math.max(lastVideoDetectMs + 1, Math.round(nowMs || performance.now()));
+      lastVideoDetectMs = ts;
+      try {
+        const res = videoLandmarker.detectForVideo(video, ts);
+        latestVideoFaces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
+      } catch {}
+      return latestVideoFaces;
+    }
+
     function startArLoop() {
       if (arRafId) cancelAnimationFrame(arRafId);
       const overlay = $("#arOverlayCanvas");
@@ -2334,26 +2347,16 @@
 
         if (state.arLens === "none") return;
 
-        if (videoLandmarker && state.stream && video.readyState >= 2 && video.videoWidth > 0) {
-          const ts = Math.round(nowMs);
-          if (ts !== lastVideoDetectMs) {
-            lastVideoDetectMs = ts;
-            try {
-              const res = videoLandmarker.detectForVideo(video, ts);
-              latestVideoFaces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
-            } catch {}
-          }
-
-          if (!latestVideoFaces.length) {
-            smoothedFaces.length = 0;
-          }
-
-          latestVideoFaces.forEach((lm, idx) => {
-            const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, 0, 0);
-            const anchors = smoothAnchors(raw, idx);
-            renderArLensOnCanvas(ctx, anchors, state.arLens, state.facingMode === "user");
-          });
+        const faces = detectCurrentVideoFaces(video, nowMs);
+        if (!faces.length) {
+          smoothedFaces.length = 0;
         }
+
+        faces.forEach((lm, idx) => {
+          const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, 0, 0);
+          const anchors = smoothAnchors(raw, idx);
+          renderArLensOnCanvas(ctx, anchors, state.arLens, state.facingMode === "user");
+        });
       };
 
       arRafId = requestAnimationFrame(tick);
@@ -2470,13 +2473,19 @@
       }
     }
 
-    function captureFrameDataUrl(shotIndex = 0) {
+    async function captureFrameDataUrl(shotIndex = 0) {
       const out = document.createElement("canvas");
       out.width = 1600;
       out.height = 1200;
       const ctx = out.getContext("2d");
       applyHighQualityContext(ctx);
       const video = $("#videoEl");
+      const fallback = $("#livePreviewCanvas");
+      const overlay = $("#arOverlayCanvas");
+
+      if (state.arLens !== "none") {
+        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
+      }
 
       if (state.stream && video.readyState >= 2) {
         const mirror = state.facingMode === "user";
@@ -2486,14 +2495,43 @@
           ctx.scale(-1, 1);
         }
         drawCover(ctx, video, 0, 0, out.width, out.height);
-        if (state.arLens !== "none" && latestVideoFaces.length && video.videoWidth > 0) {
-          latestVideoFaces.forEach((lm, idx) => {
-            const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
-            const anchors = smoothedFaces[idx] || raw;
-            renderArLensOnCanvas(ctx, anchors, state.arLens, mirror);
-          });
-        }
         ctx.restore();
+
+        if (state.arLens !== "none") {
+          let drewOverlay = false;
+          if (overlay && overlay.width > 0 && overlay.height > 0) {
+            const ovCtx = overlay.getContext("2d");
+            const px = ovCtx ? ovCtx.getImageData(0, 0, overlay.width, overlay.height).data : null;
+            const hasPixels = px ? px.some((v, idx) => idx % 4 === 3 && v > 0) : false;
+            if (hasPixels) {
+              ctx.save();
+              if (mirror) {
+                ctx.translate(out.width, 0);
+                ctx.scale(-1, 1);
+              }
+              drawCover(ctx, overlay, 0, 0, out.width, out.height);
+              ctx.restore();
+              drewOverlay = true;
+            }
+          }
+
+          if (!drewOverlay) {
+            const faces = detectCurrentVideoFaces(video, performance.now());
+            ctx.save();
+            if (mirror) {
+              ctx.translate(out.width, 0);
+              ctx.scale(-1, 1);
+            }
+            faces.forEach((lm, idx) => {
+              const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
+              const anchors = smoothedFaces[idx] || raw;
+              renderArLensOnCanvas(ctx, anchors, state.arLens, mirror);
+            });
+            ctx.restore();
+          }
+        }
+      } else if (fallback && fallback.style.display !== "none" && fallback.width > 0) {
+        drawCover(ctx, fallback, 0, 0, out.width, out.height);
       } else {
         ctx.fillStyle = "#1e293b";
         ctx.fillRect(0, 0, out.width, out.height);
@@ -2841,7 +2879,7 @@
       await runCountdown(3);
       triggerFlash();
       const idx = targetSlot !== null ? targetSlot : Math.min(state.shots.length, spec.shots - 1);
-      const dataUrl = captureFrameDataUrl(idx);
+      const dataUrl = await captureFrameDataUrl(idx);
       state.busy = false;
       recordShot(dataUrl, targetSlot, targetSlot === null);
     }
@@ -2859,7 +2897,7 @@
         state.busy = true;
         await runCountdown(3);
         triggerFlash();
-        const dataUrl = captureFrameDataUrl(i);
+        const dataUrl = await captureFrameDataUrl(i);
         state.busy = false;
         recordShot(dataUrl, null, false);
       }
