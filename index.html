@@ -1013,12 +1013,7 @@
         <h1 class="app-title">Lazubooth</h1>
         <p class="app-sub" id="stepSubtitle">Cover Page: Welcome to Lazubooth.</p>
       </div>
-      <div class="stepper" role="navigation" aria-label="Booth steps">
-        <button class="step-pill active" data-step="cover" type="button">Cover</button>
-        <button class="step-pill" data-step="layout" type="button">1. Layout</button>
-        <button class="step-pill" data-step="camera" type="button">2. Camera (<span id="shotProgress">0/3</span>)</button>
-        <button class="step-pill" data-step="decor" type="button">3. Decor</button>
-        <button class="step-pill" data-step="done" type="button">4. Done & QR</button>
+      <div class="stepper" role="navigation" aria-label="Gallery navigation">
         <button class="step-pill" data-step="gallery" type="button">Gallery (<span id="folderCountPill">0</span>)</button>
       </div>
     </div>
@@ -1556,7 +1551,6 @@
       const spec = getActiveLayoutSpec();
       $("#selectedLayoutSummary").textContent = `Selected: #${spec.id} · ${spec.title}`;
       $("#cameraLayoutBadge").textContent = `Layout #${spec.id} · ${spec.title}`;
-      $("#shotProgress").textContent = `${Math.min(state.shots.length, spec.shots)}/${spec.shots}`;
       $("#shotCountLabel").textContent = `${Math.min(state.shots.length, spec.shots)} / ${spec.shots}`;
       $("#folderCountPill").textContent = String(state.folders.length);
     }
