@@ -1161,6 +1161,10 @@
         <input id="sbBucketInput" class="text-input" type="text" placeholder="Bucket (e.g. lazubooth)" />
         <input id="sbTableInput" class="text-input" type="text" placeholder="Table (e.g. booth_sessions)" />
       </div>
+      <label class="toggle-row" style="margin-top:2px;">
+        <input id="sbAutoSyncToggle" type="checkbox" checked />
+        <span>Auto-sync captured/uploaded photos &amp; strips to gallery across devices</span>
+      </label>
     </div>
 
     <!-- COVER PAGE -->
@@ -1170,7 +1174,7 @@
         <div class="cover-scrim">
           <span class="cover-kicker">Lazubooth · Photobooth</span>
           <h2 class="cover-heading">Snap, Decorate &amp; Save</h2>
-          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and save each session's individual photos and strip in one folder.</p>
+          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and auto-save each session's individual photos and strip in the gallery.</p>
           <div class="cover-actions">
             <button class="btn btn-primary" id="enterBoothBtn" type="button">Start Booth →</button>
             <button class="btn btn-ghost" id="coverToGalleryBtn" type="button">Open Gallery</button>
@@ -1431,12 +1435,13 @@
           </div>
 
           <div class="field-group">
+            <input id="topTextInput" class="text-input" type="text" maxlength="42" placeholder="Optional top text (adds top space)..." />
             <label class="toggle-row">
               <input id="showLazuboothToggle" type="checkbox" checked />
               <span>Include "lazubooth" at bottom</span>
             </label>
             <input id="bottomTextInput" class="text-input" type="text" maxlength="42" placeholder="Add bottom note or date..." />
-            <select id="bottomFontSelect" class="select-input" aria-label="Bottom text font">
+            <select id="bottomFontSelect" class="select-input" aria-label="Text font">
               <option value="serif">Classic Serif (Playfair Display)</option>
               <option value="italic">Editorial Italic (Cormorant Garamond)</option>
               <option value="sans">Clean Sans</option>
@@ -1482,7 +1487,7 @@
             <div class="camera-controls" style="margin-top:0;">
               <div>
                 <strong>Hold or Tap to Save All Session Files</strong>
-                <div class="hold-hint">Press &amp; hold any photo or strip below to save to Photos, or tap Save.</div>
+                <div class="hold-hint">Auto-saved in Gallery · Hold any image or tap Save to download.</div>
               </div>
               <button class="btn btn-ghost btn-sm" id="downloadAllBundleBtn" type="button">Download All</button>
             </div>
@@ -1517,10 +1522,13 @@
       <div class="card-panel">
         <div class="camera-controls" style="margin-top:0;">
           <div>
-            <strong>Session Folders</strong>
-            <p class="app-sub">Each session gets one folder named <code>HHMM</code> + count (e.g., <code>11592</code>) holding its indiv pics and strip.</p>
+            <strong>Session Gallery</strong>
+            <p class="app-sub">Photos &amp; strips auto-save in folders named <code>HHMM</code> + count (e.g., <code>11592</code>) across sessions and devices.</p>
           </div>
-          <button class="btn btn-ghost btn-sm" id="clearAllFoldersBtn" type="button">Clear All Folders</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="galleryHomeBtn" type="button">← Home</button>
+            <button class="btn btn-ghost btn-sm" id="clearAllFoldersBtn" type="button">Clear All Folders</button>
+          </div>
         </div>
 
         <div id="openedFolderContainer"></div>
@@ -1600,6 +1608,7 @@
     let activeBgImg = null;
     let composeQueue = Promise.resolve();
     let supabaseClient = null;
+    let autoSyncTimer = null;
 
     function loadSupabaseConfig() {
       try {
@@ -1610,11 +1619,12 @@
             url: (parsed.url || "").trim(),
             anonKey: (parsed.anonKey || "").trim(),
             bucket: (parsed.bucket || "lazubooth").trim(),
-            table: (parsed.table || "booth_sessions").trim()
+            table: (parsed.table || "booth_sessions").trim(),
+            autoSync: parsed.autoSync !== false
           };
         }
       } catch {}
-      return { url: "", anonKey: "", bucket: "lazubooth", table: "booth_sessions" };
+      return { url: "", anonKey: "", bucket: "lazubooth", table: "booth_sessions", autoSync: true };
     }
 
     function loadFoldersFromStorage() {
@@ -1628,12 +1638,15 @@
       return [];
     }
 
+    const initialFolders = loadFoldersFromStorage();
+
     const state = {
       step: "cover",
       layout: "1",
       stripBg: "",
       theme: "classic",
       showLazubooth: true,
+      topText: "",
       bottomText: "",
       bottomFont: "serif",
       arLens: "none",
@@ -1649,9 +1662,9 @@
       facingMode: "user",
       busy: false,
       shareUrl: "",
-      activeSessionFolderId: null,
-      openedFolderId: null,
-      folders: loadFoldersFromStorage(),
+      activeSessionFolderId: initialFolders[0]?.id || null,
+      openedFolderId: initialFolders[0]?.id || null,
+      folders: initialFolders,
       supabase: loadSupabaseConfig()
     };
 
@@ -1659,13 +1672,13 @@
     const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
     function initSupabaseClient() {
-      const { url, anonKey, bucket, table } = state.supabase;
+      const { url, anonKey, bucket, table, autoSync } = state.supabase;
       const statusEl = $("#supabaseStatusText");
       const btnEl = $("#toggleSupabaseBtn");
       if (url && anonKey) {
         try {
           supabaseClient = createClient(url, anonKey);
-          statusEl.textContent = `Connected · Bucket "${bucket}" · Table "${table}"`;
+          statusEl.textContent = `Connected · Bucket "${bucket}" · Table "${table}"${autoSync ? " · Auto-sync ON" : ""}`;
           statusEl.classList.add("connected");
           btnEl.textContent = "Supabase ✓";
           return true;
@@ -1674,7 +1687,7 @@
         }
       }
       supabaseClient = null;
-      statusEl.textContent = "Not connected (local storage active)";
+      statusEl.textContent = "Not connected (device gallery storage active)";
       statusEl.classList.remove("connected");
       btnEl.textContent = "Supabase";
       return false;
@@ -1695,6 +1708,7 @@
 
     async function uploadDataUrlToStorage(dataUrl, objectPath) {
       if (!supabaseClient || !dataUrl) return null;
+      if (!dataUrl.startsWith("data:")) return dataUrl;
       const bucket = state.supabase.bucket || "lazubooth";
       const blob = dataUrlToBlob(dataUrl);
       const { error } = await supabaseClient.storage
@@ -1749,13 +1763,21 @@
         renderFoldersGallery();
         renderHoldDownloadPanel();
         updateQrCode();
-        if (!silent) showToast(`Synced ${folder.name} to Supabase`);
+        if (!silent) showToast(`Synced ${folder.name} to Gallery cloud`);
         return folder.remoteStripUrl || null;
       } catch (err) {
         console.warn("Supabase upload failed:", err);
         if (!silent) showToast(`Supabase error: ${err.message || "check bucket policy"}`);
         return null;
       }
+    }
+
+    function scheduleAutoGallerySync(folder) {
+      if (!supabaseClient || !state.supabase.autoSync || !folder) return;
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        syncSessionToSupabase(folder, { silent: true });
+      }, 350);
     }
 
     async function pullSessionsFromSupabase(specificSessionId = null, specificExpMs = null) {
@@ -1847,9 +1869,13 @@
               });
             }
           });
+          if (!state.activeSessionFolderId && state.folders[0]) {
+            state.activeSessionFolderId = state.folders[0].id;
+            state.openedFolderId = state.folders[0].id;
+          }
           persistFolders();
           renderFoldersGallery();
-          showToast(`Pulled ${data.length} session(s) from Supabase`);
+          showToast(`Pulled ${data.length} session(s) into Gallery`);
         } else {
           showToast("No sessions found in Supabase table");
         }
@@ -1863,7 +1889,14 @@
       try {
         localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
       } catch (err) {
-        console.warn("Storage quota reached, keeping in-memory folders:", err);
+        console.warn("Storage quota reached, trimming oldest folders to keep gallery saved:", err);
+        while (state.folders.length > 1) {
+          state.folders.pop();
+          try {
+            localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
+            break;
+          } catch {}
+        }
       }
     }
 
@@ -1879,7 +1912,10 @@
     function ensureSessionFolder(forceNew = false) {
       if (!forceNew && state.activeSessionFolderId) {
         const existing = state.folders.find((f) => f.id === state.activeSessionFolderId);
-        if (existing) return existing;
+        if (existing) {
+          state.openedFolderId = existing.id;
+          return existing;
+        }
       }
       const now = Date.now();
       const { minuteKey, name } = nextMinuteFolderName();
@@ -1899,6 +1935,7 @@
       state.folders.unshift(folder);
       if (state.folders.length > 40) state.folders.length = 40;
       state.activeSessionFolderId = folder.id;
+      state.openedFolderId = folder.id;
       persistFolders();
       renderFoldersGallery();
       updateQrCode();
@@ -1918,6 +1955,8 @@
       persistFolders();
       renderFoldersGallery();
       renderHoldDownloadPanel();
+      scheduleAutoGallerySync(folder);
+      return folder;
     }
 
     function saveStripToSessionFolder(stripDataUrl) {
@@ -1930,6 +1969,7 @@
       renderFoldersGallery();
       renderHoldDownloadPanel();
       updateQrCode();
+      scheduleAutoGallerySync(folder);
       return folder;
     }
 
@@ -1959,9 +1999,9 @@
         cover: { el: "#viewCover", sub: "Cover Page: Welcome to Lazubooth." },
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
-        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Hold photos/strip to save or scan 24h QR." },
-        gallery: { el: "#viewGallery", sub: "Gallery: Open a session folder to view indiv pics & strip." }
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, top/bottom text & stickers." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Auto-saved in Gallery · Hold images or scan 24h QR." },
+        gallery: { el: "#viewGallery", sub: "Gallery: Auto-saved session folders, indiv pics & strips." }
       };
       Object.entries(map).forEach(([key, cfg]) => {
         $(cfg.el).classList.toggle("active", key === nextStep);
@@ -1986,6 +2026,9 @@
         updateQrCode();
       }
       if (nextStep === "gallery") {
+        if (!state.openedFolderId && state.folders[0]) {
+          state.openedFolderId = state.folders[0].id;
+        }
         renderFoldersGallery();
       }
     }
@@ -2569,12 +2612,14 @@
     }
 
     function computeLayoutSlots(spec) {
+      const hasTopText = Boolean(state.topText && state.topText.trim());
+      const topBandH = hasTopText ? Math.round(spec.height * 0.068) : 0;
       const padX = Math.round(spec.width * 0.055);
-      const padTop = Math.round(spec.height * 0.032);
-      const padBottom = Math.round(spec.height * 0.032);
+      const padTop = Math.round(spec.height * 0.028) + topBandH;
+      const padBottom = Math.round(spec.height * 0.046);
       const gap = Math.round(Math.min(spec.width, spec.height) * 0.022);
       const usableW = spec.width - padX * 2;
-      const usableH = spec.height - padTop - padBottom;
+      const usableH = Math.max(120, spec.height - padTop - padBottom);
 
       const slots = [];
       if (spec.id === "1" || spec.id === "2") {
@@ -2602,7 +2647,7 @@
         slots.push({ x: padX, y: padTop, w: usableW, h: usableH });
       }
 
-      return { slots, padX, padBottom, usableW };
+      return { slots, padX, padTop, padBottom, topBandH, usableW };
     }
 
     function fitTextToWidth(ctx, text, maxWidth, startPx, minPx = 11) {
@@ -2632,7 +2677,21 @@
         drawCover(ctx, activeBgImg, 0, 0, canvas.width, canvas.height);
       }
 
-      const { slots, padBottom, usableW } = computeLayoutSlots(spec);
+      const { slots, padBottom, topBandH, usableW } = computeLayoutSlots(spec);
+      const italicPrefix = state.bottomFont === "italic" ? "italic " : "";
+      const innerMaxW = usableW - 24;
+
+      const customTopText = (state.topText || "").trim();
+      if (customTopText && topBandH > 0) {
+        const topBaseSize = Math.max(14, Math.round(topBandH * 0.56));
+        const topPx = fitTextToWidth(ctx, customTopText, innerMaxW, topBaseSize, 12);
+        ctx.fillStyle = pal.textColor;
+        ctx.font = `${italicPrefix}700 ${topPx}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(customTopText, canvas.width / 2, topBandH * 0.58);
+      }
+
       slots.forEach((s, idx) => {
         ctx.fillStyle = pal.slotBg;
         ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -2646,10 +2705,8 @@
       const combined = brandText && customText ? `${brandText} · ${customText}` : (brandText || customText);
 
       if (combined) {
-        const innerMaxW = usableW - 24;
-        const baseSize = Math.max(14, Math.round(padBottom * 0.55));
+        const baseSize = Math.max(14, Math.round(padBottom * 0.52));
         const px = fitTextToWidth(ctx, combined, innerMaxW, baseSize, 12);
-        const italicPrefix = state.bottomFont === "italic" ? "italic " : "";
         ctx.fillStyle = pal.textColor;
         ctx.font = `${italicPrefix}700 ${px}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
         ctx.textAlign = "center";
@@ -2800,7 +2857,7 @@
 
         const hint = document.createElement("div");
         hint.className = "app-sub";
-        hint.textContent = "Hold image to save";
+        hint.textContent = "Auto-saved · Hold to save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -2837,7 +2894,7 @@
 
         const hint = document.createElement("div");
         hint.className = "app-sub";
-        hint.textContent = "Hold image to save";
+        hint.textContent = "Auto-saved · Hold to save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -2860,9 +2917,10 @@
       } else if (state.shots.length < spec.shots) {
         state.shots.push(dataUrl);
       }
-      recordIndivInSessionFolder(dataUrl, slotIdx);
+      const folder = recordIndivInSessionFolder(dataUrl, slotIdx);
       renderComposedCanvases({ syncFolder: true });
       renderShotsGrid();
+      showToast(`Auto-saved to Gallery (${folder.name})`);
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
         setStep("decor");
@@ -2954,7 +3012,7 @@
         state.openedFolderId = null;
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "No session folders yet. Take or upload pictures to create a folder named like 11591, 11592.";
+        empty.textContent = "No session folders yet. Take or upload pictures to auto-save a folder named like 11591, 11592.";
         gridBox.appendChild(empty);
         return;
       }
@@ -2973,7 +3031,7 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "Strip included" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "Strip auto-saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -3197,12 +3255,27 @@
       $("#supabaseDrawer").classList.toggle("open");
     });
 
+    $("#sbAutoSyncToggle").addEventListener("change", (e) => {
+      state.supabase.autoSync = Boolean(e.target.checked);
+      try {
+        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(state.supabase));
+      } catch {}
+      initSupabaseClient();
+      if (state.supabase.autoSync && supabaseClient) {
+        const activeFolder = getActiveFolderForQr();
+        if (activeFolder && (activeFolder.stripDataUrl || activeFolder.indivPics.length)) {
+          scheduleAutoGallerySync(activeFolder);
+        }
+      }
+    });
+
     $("#saveSupabaseBtn").addEventListener("click", async () => {
       state.supabase = {
         url: ($("#sbUrlInput").value || "").trim().replace(/\/+$/, ""),
         anonKey: ($("#sbKeyInput").value || "").trim(),
         bucket: ($("#sbBucketInput").value || "lazubooth").trim() || "lazubooth",
-        table: ($("#sbTableInput").value || "booth_sessions").trim() || "booth_sessions"
+        table: ($("#sbTableInput").value || "booth_sessions").trim() || "booth_sessions",
+        autoSync: Boolean($("#sbAutoSyncToggle").checked)
       };
       try {
         localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(state.supabase));
@@ -3261,6 +3334,8 @@
 
       showToast(count ? `Downloading ${count} session file(s)` : "No files to download");
     });
+
+    $("#galleryHomeBtn").addEventListener("click", () => setStep("cover"));
 
     $("#clearAllFoldersBtn").addEventListener("click", () => {
       state.folders = [];
@@ -3330,6 +3405,15 @@
           saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
         }
       });
+    });
+
+    $("#topTextInput").addEventListener("input", (e) => {
+      state.topText = e.target.value || "";
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
     });
 
     $("#showLazuboothToggle").addEventListener("change", (e) => {
@@ -3436,7 +3520,7 @@
       }
       const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
       triggerFileDownload(dataUrl, filename);
-      showToast(`Saved strip into folder ${folder?.name || ""}`);
+      showToast(`Saved strip into gallery folder ${folder?.name || ""}`);
     });
 
     $("#regenQrBtn").addEventListener("click", async () => {
@@ -3537,7 +3621,11 @@
     $("#sbKeyInput").value = state.supabase.anonKey;
     $("#sbBucketInput").value = state.supabase.bucket;
     $("#sbTableInput").value = state.supabase.table;
-    initSupabaseClient();
+    $("#sbAutoSyncToggle").checked = state.supabase.autoSync;
+    const sbReady = initSupabaseClient();
+    if (sbReady && state.supabase.autoSync) {
+      pullSessionsFromSupabase().catch(() => {});
+    }
 
     syncTuneUi();
     syncLayoutLabels();
