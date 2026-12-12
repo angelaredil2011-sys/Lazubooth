@@ -172,6 +172,7 @@
     font-size: clamp(36px, 6vw, 60px);
     font-weight: 800;
     letter-spacing: 0.03em;
+    color: #ffffff;
   }
 
   .home-actions {
@@ -186,7 +187,7 @@
     padding: 0 24px;
     border-radius: 12px;
     border: 1px solid rgba(248, 250, 252, 0.18);
-    background: rgba(17, 24, 39, 0.75);
+    background: rgba(17, 24, 39, 0.82);
     color: var(--ink);
     font-size: 16px;
     font-weight: 600;
@@ -199,7 +200,7 @@
   .home-btn-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #ffffff;
+    color: #ffffff !important;
   }
 
   .home-btn-primary:hover {
@@ -225,8 +226,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 18px;
+    gap: 10px;
+    padding: 10px 16px;
     border-bottom: 1px solid var(--line);
     background: var(--panel);
     flex-wrap: wrap;
@@ -237,8 +238,9 @@
     align-items: center;
     gap: 8px;
     font-weight: 700;
-    font-size: 17px;
+    font-size: 16px;
     letter-spacing: 0.02em;
+    color: var(--ink);
     background: transparent;
     border: 0;
     padding: 4px 6px;
@@ -323,6 +325,7 @@
     text-decoration: none;
     position: relative;
     overflow: hidden;
+    white-space: nowrap;
   }
 
   .btn:hover {
@@ -334,14 +337,14 @@
   }
 
   .btn:disabled {
-    opacity: 0.45;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 
   .btn-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #ffffff;
+    color: #ffffff !important;
   }
 
   .btn-primary:hover {
@@ -350,8 +353,9 @@
   }
 
   .btn-ghost {
-    background: transparent;
+    background: var(--panel);
     border-color: var(--line);
+    color: var(--ink);
   }
 
   .btn-danger {
@@ -361,9 +365,9 @@
   }
 
   .btn-sm {
-    min-height: 38px;
+    min-height: 36px;
     padding: 0 11px;
-    font-size: 13px;
+    font-size: 12.5px;
     white-space: nowrap;
   }
 
@@ -402,6 +406,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    color: #ffffff;
   }
 
   .main {
@@ -409,7 +414,7 @@
     width: 100%;
     max-width: 1440px;
     margin: 0 auto;
-    padding: 22px;
+    padding: 20px;
   }
 
   .view {
@@ -425,7 +430,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
   }
 
@@ -645,7 +650,7 @@
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
-    background: rgba(9, 13, 22, 0.78);
+    background: rgba(9, 13, 22, 0.8);
     border: 1px solid rgba(148, 163, 184, 0.35);
     color: var(--ink);
     pointer-events: none;
@@ -749,6 +754,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .camera-main-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
   .shots-panel {
@@ -1236,6 +1248,7 @@
     }
 
     .topbar {
+      position: relative;
       padding: 8px 10px;
       gap: 6px;
     }
@@ -1280,8 +1293,8 @@
     }
 
     .stage-wrap {
-      aspect-ratio: 1 / 1;
-      max-height: 52dvh;
+      aspect-ratio: 4 / 3;
+      max-height: 46dvh;
     }
 
     .pricing-hero-banner {
@@ -1342,19 +1355,19 @@
       gap: 8px;
     }
 
-    .camera-controls > .top-actions {
+    .camera-main-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       width: 100%;
     }
 
-    .camera-controls > .top-actions > .btn:first-child {
+    #snapBtn {
       grid-column: 1 / -1;
       min-height: 48px;
     }
 
-    .camera-controls > #toggleCameraBtn {
+    #toggleCameraBtn {
       width: 100%;
     }
 
@@ -1603,8 +1616,8 @@
           </div>
 
           <div class="camera-controls">
-            <div class="top-actions">
-              <button class="btn btn-primary" id="snapBtn" type="button">Take Shot</button>
+            <div class="camera-main-actions">
+              <button class="btn btn-primary" id="snapBtn" type="button">📸 Take Shot</button>
               <button class="btn" id="autoSeqBtn" type="button">Auto Capture All</button>
               <label class="btn btn-ghost" for="fileUploadInput">Upload Photo</label>
               <input id="fileUploadInput" type="file" accept="image/*" multiple hidden />
