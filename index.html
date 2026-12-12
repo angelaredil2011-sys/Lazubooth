@@ -44,56 +44,6 @@
     flex-direction: column;
   }
 
-  /* Guest Download Screen (via 24h QR) */
-  .guest-portal {
-    display: none;
-    flex: 1;
-    width: 100%;
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 24px 18px 40px;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .guest-portal.active {
-    display: flex;
-  }
-
-  .guest-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .guest-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-  }
-
-  .guest-photo-card {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .guest-photo-card img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 6px;
-    display: block;
-  }
-
   /* Homescreen */
   .home-screen {
     position: relative;
@@ -961,33 +911,29 @@
     color: #93c5fd;
   }
 
-  .qr-box {
+  .drive-box {
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 14px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
   }
 
-  .qr-frame {
-    width: 156px;
-    height: 156px;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 8px;
+  .drive-icon-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 28px;
     flex-shrink: 0;
-  }
-
-  #qrCodeCanvas {
-    width: 140px;
-    height: 140px;
-    display: block;
   }
 
   .paid-pill {
@@ -1120,17 +1066,6 @@
 </style>
 </head>
 <body>
-
-<!-- GUEST 24-HOUR QR DOWNLOAD PORTAL -->
-<main class="guest-portal" id="guestPortal">
-  <div class="section-head" style="margin-bottom:4px;">
-    <div>
-      <h1 class="section-title">LAZUBOOTH</h1>
-      <p class="section-sub" id="guestPortalSub">Free digital copy · Loading your photos...</p>
-    </div>
-  </div>
-  <div id="guestPortalBody"></div>
-</main>
 
 <!-- HOMESCREEN -->
 <section class="home-screen" id="homeScreen">
@@ -1427,16 +1362,18 @@
             <button class="btn btn-sm" id="copyReqCodeBtn" type="button">Copy Code</button>
           </div>
 
-          <div class="qr-box">
-            <div class="qr-frame">
-              <canvas id="qrCodeCanvas" width="140" height="140"></canvas>
-            </div>
-            <div style="flex:1 1 200px;">
-              <strong>Free Digital Copy — Scan QR to Download Strip &amp; Pics</strong>
-              <p class="section-sub" id="qrExpiryNote" style="margin-top:4px;">Link expires in 24 hours.</p>
-              <div class="top-actions" style="margin-top:10px;">
-                <button class="btn btn-sm" id="copyGuestLinkBtn" type="button">Copy Link</button>
+          <div class="drive-box">
+            <div style="display:flex; align-items:center; gap:14px; flex:1 1 240px;">
+              <div class="drive-icon-badge" aria-hidden="true">📁</div>
+              <div>
+                <strong>Google Drive Folder: lazubooth</strong>
+                <p class="section-sub" id="driveStatusNote" style="margin-top:4px;">Ready to add strip &amp; individual photos to the lazubooth folder.</p>
               </div>
+            </div>
+            <div class="top-actions">
+              <button class="btn btn-primary btn-sm" id="uploadToDriveBtn" type="button">Upload to Drive Folder</button>
+              <a class="btn btn-sm" id="openDriveFolderBtn" href="https://drive.google.com/drive/folders/1r-hCEBfg_rTq9pOQHCh2S5mvwm60t7iC?usp=drive_link" target="_blank" rel="noopener noreferrer">Open Drive Folder</a>
+              <button class="btn btn-ghost btn-sm" id="copyDriveLinkBtn" type="button">Copy Folder Link</button>
             </div>
           </div>
 
@@ -1491,13 +1428,13 @@
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import QRCode from "https://esm.sh/qrcode@1.5.4";
 
 (() => {
   const VAULT_PIN = "1234";
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
-  const QR_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+  const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1r-hCEBfg_rTq9pOQHCh2S5mvwm60t7iC?usp=drive_link";
+  const DRIVE_UPLOAD_ENDPOINT = ""; // Optional Apps Script Web App URL configured for the lazubooth Drive folder
 
   const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
@@ -1574,6 +1511,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     requestCode: null,
     codeRequested: false,
     paid: false,
+    driveUploaded: false,
     stream: null,
     facingMode: "user",
     busy: false,
@@ -1588,7 +1526,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
   function requiredShots() {
@@ -1602,38 +1540,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
   function generateRequestCode() {
     const digits = Math.floor(1000 + Math.random() * 9000);
     return `LAZU-${digits}`;
-  }
-
-  function buildGuestShareUrl(sessionId) {
-    const url = new URL(window.location.href);
-    url.search = "";
-    url.hash = "";
-    url.searchParams.set("guest", sessionId);
-    return url.toString();
-  }
-
-  async function renderLocalQrCanvas(canvas, text) {
-    if (!canvas || !text) return;
-    try {
-      await QRCode.toCanvas(canvas, text, {
-        width: 140,
-        margin: 2,
-        errorCorrectionLevel: "M",
-        color: {
-          dark: "#090d16",
-          light: "#ffffff"
-        }
-      });
-    } catch (err) {
-      console.error("QR code render error:", err);
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#090d16";
-      ctx.font = "600 12px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("QR Error", canvas.width / 2, canvas.height / 2);
-    }
   }
 
   function applyHighQualityContext(ctx) {
@@ -1700,24 +1606,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       .update({ paid_25: Boolean(paid) })
       .eq("id", id);
     if (error) throw error;
-  }
-
-  async function fetchRemoteAlbumById(id) {
-    const { data, error } = await supabase
-      .from(VAULT_TABLE)
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-    if (error || !data) return null;
-    return {
-      id: data.id,
-      createdAt: Number(data.created_at),
-      layout: data.layout,
-      bgId: data.bg_id,
-      stripDataUrl: data.strip_url,
-      photos: Array.isArray(data.photo_urls) ? data.photo_urls : [],
-      paid: Boolean(data.paid_25)
-    };
   }
 
   async function fetchRemoteAlbums() {
@@ -1872,7 +1760,8 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
           ...r,
           stripDataUrl: r.stripDataUrl || cached?.stripDataUrl || "",
           photos: (r.photos && r.photos.length) ? r.photos : (cached?.photos || []),
-          requestCode: cached?.requestCode || r.requestCode || null
+          requestCode: cached?.requestCode || r.requestCode || null,
+          driveUploaded: Boolean(cached?.driveUploaded)
         };
       });
       for (const item of merged) {
@@ -1887,113 +1776,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
   async function refreshVaultCount() {
     const { items } = await getMergedAlbums();
     $("#vaultCount").textContent = String(items.length);
-  }
-
-  async function handleGuestQrLanding(guestId) {
-    $("#homeScreen").classList.add("hidden");
-    $("#boothShell").classList.remove("active");
-    $("#guestPortal").classList.add("active");
-
-    let record = null;
-    try {
-      record = await fetchRemoteAlbumById(guestId);
-    } catch {}
-
-    if (!record) {
-      const locals = await getLocalAlbums();
-      record = locals.find((x) => x.id === guestId) || null;
-    }
-
-    const body = $("#guestPortalBody");
-    if (!record) {
-      $("#guestPortalSub").textContent = "Session not found or link expired.";
-      body.innerHTML = `<div class="guest-card"><p class="section-sub">This download link is unavailable or has expired after 24 hours.</p></div>`;
-      return;
-    }
-
-    const expiresAt = Number(record.createdAt) + QR_TTL_MS;
-    const remainingMs = expiresAt - Date.now();
-    if (remainingMs <= 0) {
-      $("#guestPortalSub").textContent = "Link Expired (24-hour limit reached)";
-      body.innerHTML = `
-        <div class="guest-card">
-          <strong>This QR link has expired.</strong>
-          <p class="section-sub">Guest download links are active for 24 hours after capture.</p>
-        </div>
-      `;
-      return;
-    }
-
-    const hrsLeft = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
-    $("#guestPortalSub").textContent = `Free digital copy · Expires in ~${hrsLeft} hour${hrsLeft === 1 ? "" : "s"} · All payments will go to the lazu class funds.`;
-
-    const card = document.createElement("div");
-    card.className = "guest-card";
-
-    const stripImg = document.createElement("img");
-    stripImg.src = record.stripDataUrl;
-    stripImg.alt = "Your Lazubooth Strip";
-    stripImg.style.width = "100%";
-    stripImg.style.maxHeight = "520px";
-    stripImg.style.objectFit = "contain";
-    stripImg.style.borderRadius = "10px";
-
-    const actionRow = document.createElement("div");
-    actionRow.className = "mobile-save-bar";
-
-    const saveStripBtn = document.createElement("button");
-    saveStripBtn.type = "button";
-    saveStripBtn.className = "btn btn-primary";
-    saveStripBtn.textContent = "Save Strip to Photos";
-    saveStripBtn.onclick = () => saveSingleImageSmart(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
-
-    const dlAllBtn = document.createElement("button");
-    dlAllBtn.type = "button";
-    dlAllBtn.className = "btn btn-primary";
-    dlAllBtn.textContent = "Save All Images";
-    dlAllBtn.onclick = () => downloadAllImages(record.stripDataUrl, record.photos || [], `lazubooth-${record.id}`);
-
-    const dlFileBtn = document.createElement("button");
-    dlFileBtn.type = "button";
-    dlFileBtn.className = "btn";
-    dlFileBtn.textContent = "Download File";
-    dlFileBtn.onclick = () => triggerFileDownload(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
-
-    actionRow.appendChild(saveStripBtn);
-    actionRow.appendChild(dlAllBtn);
-    actionRow.appendChild(dlFileBtn);
-
-    const photosHeading = document.createElement("strong");
-    photosHeading.textContent = "Individual Photos (Tap to Save)";
-
-    const grid = document.createElement("div");
-    grid.className = "guest-grid";
-    (record.photos || []).forEach((src, i) => {
-      const pCard = document.createElement("div");
-      pCard.className = "guest-photo-card";
-
-      const pImg = document.createElement("img");
-      pImg.src = src;
-      pImg.alt = `Photo ${i + 1}`;
-      pImg.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
-
-      const pBtn = document.createElement("button");
-      pBtn.type = "button";
-      pBtn.className = "btn btn-sm";
-      pBtn.textContent = `Save #${i + 1}`;
-      pBtn.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
-
-      pCard.appendChild(pImg);
-      pCard.appendChild(pBtn);
-      grid.appendChild(pCard);
-    });
-
-    card.appendChild(stripImg);
-    card.appendChild(actionRow);
-    card.appendChild(photosHeading);
-    card.appendChild(grid);
-    body.innerHTML = "";
-    body.appendChild(card);
   }
 
   async function startCamera() {
@@ -2490,6 +2272,70 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     });
   }
 
+  async function uploadSessionToDriveFolder(sessionId, stripSrc, photos = []) {
+    if (!DRIVE_UPLOAD_ENDPOINT) {
+      $("#driveStatusNote").textContent = "Set DRIVE_UPLOAD_ENDPOINT to add files automatically into the lazubooth Drive folder, or open the folder directly.";
+      showToast("Opening lazubooth Drive folder");
+      window.open(DRIVE_FOLDER_URL, "_blank", "noopener,noreferrer");
+      return false;
+    }
+
+    $("#uploadToDriveBtn").disabled = true;
+    $("#driveStatusNote").textContent = "Uploading strip and individual photos to lazubooth Drive folder...";
+
+    try {
+      const files = [];
+      if (stripSrc) {
+        files.push({
+          name: `${sessionId || Date.now()}-strip.png`,
+          dataUrl: stripSrc
+        });
+      }
+      (photos || []).forEach((pSrc, idx) => {
+        if (pSrc) {
+          files.push({
+            name: `${sessionId || Date.now()}-pic-${idx + 1}.png`,
+            dataUrl: pSrc
+          });
+        }
+      });
+
+      const res = await fetch(DRIVE_UPLOAD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          folderUrl: DRIVE_FOLDER_URL,
+          sessionId,
+          files
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`Upload failed (${res.status})`);
+      }
+
+      state.driveUploaded = true;
+      $("#driveStatusNote").textContent = `Uploaded ${files.length} image${files.length === 1 ? "" : "s"} to lazubooth Drive folder.`;
+      if (sessionId) {
+        const localItems = await getLocalAlbums();
+        const found = localItems.find((x) => x.id === sessionId);
+        if (found) {
+          found.driveUploaded = true;
+          await putLocalAlbum(found);
+        }
+      }
+      showToast("Added to lazubooth Drive folder");
+      return true;
+    } catch (err) {
+      console.error("Drive upload error:", err);
+      $("#driveStatusNote").textContent = "Upload could not complete. Open the lazubooth Drive folder to view or add files.";
+      showToast("Drive upload failed");
+      return false;
+    } finally {
+      $("#uploadToDriveBtn").disabled = false;
+    }
+  }
+
   async function finishAndSave() {
     const stripDataUrl = await renderStripCanvas();
     const photosSnapshot = [...state.shots];
@@ -2508,14 +2354,15 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       stripDataUrl,
       photos: photosSnapshot,
       paid: state.paid,
-      requestCode
+      requestCode,
+      driveUploaded: state.driveUploaded
     };
 
     await putLocalAlbum(localRecord);
 
     $("#finalStripImg").src = stripDataUrl;
     renderDonePics(photosSnapshot);
-    await updateDoneSectionUI();
+    updateDoneSectionUI();
     setStep(4);
 
     syncAlbumToSupabase(localRecord)
@@ -2525,7 +2372,8 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
             ...remoteRecord,
             stripDataUrl: remoteRecord.stripDataUrl || stripDataUrl,
             photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot,
-            requestCode
+            requestCode,
+            driveUploaded: state.driveUploaded
           };
           await putLocalAlbum(merged);
           await refreshVaultCount();
@@ -2566,7 +2414,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     });
   }
 
-  async function updateDoneSectionUI() {
+  function updateDoneSectionUI() {
     const price = layoutPrice(state.layout);
     $("#copyOfferTitle").textContent = `want a physical copy? for ₱${price} only`;
     $("#togglePaidBtn").textContent = state.paid ? `Unmark ₱${price} Paid` : `Mark ₱${price} Paid`;
@@ -2577,12 +2425,14 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
     $("#reqCodeText").textContent = state.requestCode || "LAZU-0000";
     $("#reqCodeBanner").classList.toggle("show", state.codeRequested);
+    $("#openDriveFolderBtn").href = DRIVE_FOLDER_URL;
 
-    if (state.currentSessionId) {
-      const guestUrl = buildGuestShareUrl(state.currentSessionId);
-      await renderLocalQrCanvas($("#qrCodeCanvas"), guestUrl);
-      const expDate = new Date((state.currentCreatedAt || Date.now()) + QR_TTL_MS);
-      $("#qrExpiryNote").textContent = `Free digital copy · Expires in 24 hours (${expDate.toLocaleString()}).`;
+    if (state.driveUploaded) {
+      $("#driveStatusNote").textContent = "Uploaded to the lazubooth Google Drive folder.";
+    } else if (!DRIVE_UPLOAD_ENDPOINT) {
+      $("#driveStatusNote").textContent = "Ready to open the lazubooth Google Drive folder (connect DRIVE_UPLOAD_ENDPOINT for automatic upload).";
+    } else {
+      $("#driveStatusNote").textContent = "Ready to upload strip & individual photos to the lazubooth Drive folder.";
     }
   }
 
@@ -2723,11 +2573,11 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       dlAll.textContent = "Save All";
       dlAll.onclick = () => downloadAllImages(item.stripDataUrl, item.photos || [], `lazubooth-${item.id}`);
 
-      const dlFile = document.createElement("button");
-      dlFile.type = "button";
-      dlFile.className = "btn btn-ghost btn-sm";
-      dlFile.textContent = "File";
-      dlFile.onclick = () => triggerFileDownload(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
+      const driveBtn = document.createElement("button");
+      driveBtn.type = "button";
+      driveBtn.className = "btn btn-ghost btn-sm";
+      driveBtn.textContent = "Drive Folder";
+      driveBtn.onclick = () => uploadSessionToDriveFolder(item.id, item.stripDataUrl, item.photos || []);
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
@@ -2742,7 +2592,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
       actions.appendChild(saveStripBtn);
       actions.appendChild(dlAll);
-      actions.appendChild(dlFile);
+      actions.appendChild(driveBtn);
       actions.appendChild(delBtn);
 
       right.appendChild(photosDiv);
@@ -2766,14 +2616,8 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     state.requestCode = null;
     state.codeRequested = false;
     state.paid = false;
+    state.driveUploaded = false;
     setStep(1);
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const guestSessionParam = params.get("guest");
-  if (guestSessionParam) {
-    handleGuestQrLanding(guestSessionParam);
-    return;
   }
 
   $("#homeStartBtn").addEventListener("click", () => enterBooth(1));
@@ -2954,7 +2798,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
   $("#togglePaidBtn").addEventListener("click", async () => {
     const price = layoutPrice(state.layout);
     state.paid = !state.paid;
-    await updateDoneSectionUI();
+    updateDoneSectionUI();
     if (state.currentSessionId) {
       const localItems = await getLocalAlbums();
       const found = localItems.find((x) => x.id === state.currentSessionId);
@@ -2974,7 +2818,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       state.requestCode = generateRequestCode();
     }
     state.codeRequested = true;
-    await updateDoneSectionUI();
+    updateDoneSectionUI();
     if (state.currentSessionId) {
       const localItems = await getLocalAlbums();
       const found = localItems.find((x) => x.id === state.currentSessionId);
@@ -2996,14 +2840,20 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     }
   });
 
-  $("#copyGuestLinkBtn").addEventListener("click", async () => {
-    if (!state.currentSessionId) return;
-    const link = buildGuestShareUrl(state.currentSessionId);
+  $("#uploadToDriveBtn").addEventListener("click", async () => {
+    await uploadSessionToDriveFolder(
+      state.currentSessionId,
+      $("#finalStripImg").src,
+      state.shots
+    );
+  });
+
+  $("#copyDriveLinkBtn").addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(link);
-      showToast("24-hour download link copied");
+      await navigator.clipboard.writeText(DRIVE_FOLDER_URL);
+      showToast("Drive folder link copied");
     } catch {
-      showToast(link);
+      showToast(DRIVE_FOLDER_URL);
     }
   });
 
