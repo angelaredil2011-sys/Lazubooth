@@ -417,7 +417,7 @@
     <div class="camera-header">
       <div>
         <h1 class="camera-title">Camera (<span id="shotProgress">0 / 3</span>)</h1>
-        <p class="camera-sub">Live camera preview with face-tracking AR lenses.</p>
+        <p class="camera-sub">Live camera preview with face-tracking filters.</p>
       </div>
       <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Clear Shots</button>
     </div>
@@ -438,13 +438,12 @@
           <div class="flash-overlay" id="flashOverlay"></div>
         </div>
 
-        <div class="ar-lens-bar" id="arLensBar" role="tablist" aria-label="Face-tracking AR lenses">
+        <div class="ar-lens-bar" id="arLensBar" role="tablist" aria-label="Face-tracking filters">
           <button class="lens-chip active" data-lens="none" type="button">✨ Normal</button>
-          <button class="lens-chip" data-lens="bunny" type="button">🐰 Bunny Ears</button>
-          <button class="lens-chip" data-lens="blush" type="button">🌸 Rosy Blush</button>
-          <button class="lens-chip" data-lens="shades" type="button">🕶️ Party Shades</button>
-          <button class="lens-chip" data-lens="crown" type="button">👑 Lazurite Crown</button>
-          <button class="lens-chip" data-lens="sparkles" type="button">💫 Sparkle Halo</button>
+          <button class="lens-chip" data-lens="dog" type="button">🐶 Puppy</button>
+          <button class="lens-chip" data-lens="cat" type="button">🐱 Kitty</button>
+          <button class="lens-chip" data-lens="shades" type="button">🕶️ Shades</button>
+          <button class="lens-chip" data-lens="blush" type="button">💖 Blush</button>
         </div>
 
         <div class="camera-controls">
@@ -474,6 +473,15 @@
     const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
     const MAX_SHOTS = 3;
+
+    const FILTER_ASSETS = {
+      dog: "1f.jpg",
+      cat: "2f.jpg",
+      shades: "3f.jpg",
+      blush: "4f.jpg"
+    };
+
+    const keyedFilterCache = new Map();
 
     let videoLandmarker = null;
     let imageLandmarker = null;
@@ -538,6 +546,53 @@
         sy = (sh - sHeight) / 2;
       }
       ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
+    }
+
+    async function loadKeyedFilterCanvas(lensKey) {
+      const src = FILTER_ASSETS[lensKey];
+      if (!src) return null;
+      if (keyedFilterCache.has(lensKey)) {
+        return keyedFilterCache.get(lensKey);
+      }
+
+      const img = await loadPhotoImg(src);
+      if (!img) return null;
+
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+
+      try {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        // Softly key out near-white background pixels while preserving colored/dark filter elements
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const minCh = Math.min(r, g, b);
+          const maxCh = Math.max(r, g, b);
+          const saturation = maxCh - minCh;
+
+          if (minCh > 236 && saturation < 22) {
+            data[i + 3] = 0;
+          } else if (minCh > 205 && saturation < 28) {
+            const t = (minCh - 205) / 31;
+            data[i + 3] = Math.round(data[i + 3] * (1 - t));
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } catch {
+        // Fallback if tainted canvas blocks getImageData
+      }
+
+      keyedFilterCache.set(lensKey, canvas);
+      return canvas;
     }
 
     async function ensureFaceLandmarkers() {
@@ -614,6 +669,7 @@
       const leftEyeOuter = toCanvasPt(33);
       const rightEyeOuter = toCanvasPt(263);
       const noseBridge = toCanvasPt(168);
+      const noseTip = toCanvasPt(1);
       const chin = toCanvasPt(152);
       const forehead = toCanvasPt(10);
       const leftCheek = toCanvasPt(50);
@@ -625,157 +681,53 @@
       const angle = Math.atan2(eyeDy, eyeDx);
       const faceHeight = Math.max(eyeDist * 1.35, Math.hypot(chin.x - forehead.x, chin.y - forehead.y));
 
-      return { eyeDist, faceHeight, angle, noseBridge, forehead, leftCheek, rightCheek };
+      return { eyeDist, faceHeight, angle, noseBridge, noseTip, chin, forehead, leftCheek, rightCheek };
     }
 
-    function renderArLensOnCanvas(ctx, anchors, lens, timeSec = 0) {
-      if (!lens || lens === "none" || !anchors) return;
-      const { eyeDist, faceHeight, angle, noseBridge, forehead, leftCheek, rightCheek } = anchors;
-
+    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle) {
+      if (!sprite) return;
       ctx.save();
       applyHighQualityContext(ctx);
-
-      if (lens === "bunny") {
-        const topX = forehead.x + Math.sin(angle) * (faceHeight * 0.14);
-        const topY = forehead.y - Math.cos(angle) * (faceHeight * 0.14);
-        const earW = eyeDist * 0.34;
-        const earH = eyeDist * 1.12;
-        const spreadX = Math.cos(angle) * (eyeDist * 0.36);
-        const spreadY = Math.sin(angle) * (eyeDist * 0.36);
-
-        [-1, 1].forEach((side) => {
-          ctx.save();
-          ctx.translate(topX + spreadX * side, topY + spreadY * side);
-          ctx.rotate(angle + side * 0.18);
-
-          ctx.fillStyle = "#f8fafc";
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = Math.max(2, earW * 0.08);
-          ctx.beginPath();
-          ctx.ellipse(0, -earH * 0.45, earW * 0.5, earH * 0.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = "#f472b6";
-          ctx.beginPath();
-          ctx.ellipse(0, -earH * 0.45, earW * 0.25, earH * 0.36, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-      } else if (lens === "blush") {
-        const rx = Math.max(12, eyeDist * 0.26);
-        const ry = Math.max(7, eyeDist * 0.14);
-        [leftCheek, rightCheek].forEach((pt) => {
-          ctx.save();
-          ctx.translate(pt.x, pt.y);
-          ctx.rotate(angle);
-          const grad = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-          grad.addColorStop(0, "rgba(244, 63, 94, 0.52)");
-          grad.addColorStop(0.6, "rgba(251, 113, 133, 0.28)");
-          grad.addColorStop(1, "rgba(251, 113, 133, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-      } else if (lens === "shades") {
-        const lensW = eyeDist * 0.56;
-        const lensH = eyeDist * 0.36;
-        const offsetX = eyeDist * 0.52;
-
-        ctx.save();
-        ctx.translate(noseBridge.x, noseBridge.y);
-        ctx.rotate(angle);
-
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = Math.max(4, eyeDist * 0.07);
-        ctx.beginPath();
-        ctx.moveTo(-offsetX + lensW * 0.45, -lensH * 0.1);
-        ctx.lineTo(offsetX - lensW * 0.45, -lensH * 0.1);
-        ctx.stroke();
-
-        [-1, 1].forEach((side) => {
-          const lx = side * offsetX - lensW / 2;
-          const ly = -lensH * 0.45;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = Math.max(3, eyeDist * 0.045);
-          ctx.beginPath();
-          ctx.roundRect(lx, ly, lensW, lensH, Math.max(6, lensH * 0.25));
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-          ctx.lineWidth = Math.max(2, lensW * 0.05);
-          ctx.beginPath();
-          ctx.moveTo(lx + lensW * 0.22, ly + lensH * 0.8);
-          ctx.lineTo(lx + lensW * 0.55, ly + lensH * 0.2);
-          ctx.stroke();
-        });
-
-        ctx.restore();
-      } else if (lens === "crown") {
-        const crownY = forehead.y - Math.cos(angle) * (faceHeight * 0.16);
-        const crownX = forehead.x + Math.sin(angle) * (faceHeight * 0.16);
-        const w = eyeDist * 1.15;
-        const h = eyeDist * 0.65;
-
-        ctx.save();
-        ctx.translate(crownX, crownY);
-        ctx.rotate(angle);
-
-        ctx.fillStyle = "#facc15";
-        ctx.strokeStyle = "#ca8a04";
-        ctx.lineWidth = Math.max(3, w * 0.03);
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.5, 0);
-        ctx.lineTo(-w * 0.55, -h * 0.75);
-        ctx.lineTo(-w * 0.22, -h * 0.32);
-        ctx.lineTo(0, -h);
-        ctx.lineTo(w * 0.22, -h * 0.32);
-        ctx.lineTo(w * 0.55, -h * 0.75);
-        ctx.lineTo(w * 0.5, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath();
-        ctx.arc(0, -h * 0.25, Math.max(5, w * 0.08), 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      } else if (lens === "sparkles") {
-        const count = 8;
-        const rx = eyeDist * 1.15;
-        const ry = faceHeight * 0.72;
-        for (let i = 0; i < count; i += 1) {
-          const theta = (i / count) * Math.PI * 2 + timeSec * 1.1;
-          const sx = noseBridge.x + Math.cos(theta) * rx;
-          const sy = noseBridge.y + Math.sin(theta) * ry;
-          const pulse = 0.75 + 0.35 * Math.sin(timeSec * 4 + i);
-          const r = Math.max(6, eyeDist * 0.11 * pulse);
-
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.fillStyle = i % 2 === 0 ? "#60a5fa" : "#fde047";
-          ctx.beginPath();
-          for (let p = 0; p < 8; p += 1) {
-            const rad = p % 2 === 0 ? r : r * 0.32;
-            const a = (p * Math.PI) / 4;
-            const px = Math.cos(a) * rad;
-            const py = Math.sin(a) * rad;
-            if (p === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.drawImage(sprite, -width / 2, -height / 2, width, height);
       ctx.restore();
+    }
+
+    function renderArLensOnCanvas(ctx, anchors, lens) {
+      if (!lens || lens === "none" || !anchors) return;
+      const sprite = keyedFilterCache.get(lens);
+      if (!sprite) return;
+
+      const { eyeDist, faceHeight, angle, noseBridge, noseTip, forehead, leftCheek, rightCheek } = anchors;
+
+      if (lens === "dog") {
+        // 1f.jpg spans ears at top and dog nose near lower face; anchor around upper-mid face
+        const w = eyeDist * 3.1;
+        const h = faceHeight * 1.78;
+        const cx = (forehead.x + noseTip.x) * 0.5;
+        const cy = (forehead.y + noseTip.y) * 0.52;
+        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle);
+      } else if (lens === "cat") {
+        // 2f.jpg spans kitty ears at top and whiskers/nose across mid/lower face
+        const w = eyeDist * 3.05;
+        const h = faceHeight * 1.72;
+        const cx = (forehead.x + noseTip.x) * 0.5;
+        const cy = (forehead.y + noseTip.y) * 0.52;
+        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle);
+      } else if (lens === "shades") {
+        // 3f.jpg pixel shades sit across the eye/bridge line
+        const w = eyeDist * 2.55;
+        const h = w * (sprite.height / Math.max(1, sprite.width));
+        drawOrientedSprite(ctx, sprite, noseBridge.x, noseBridge.y, w, h, angle);
+      } else if (lens === "blush") {
+        // 4f.jpg blush & hearts span left and right cheeks
+        const cheekMidX = (leftCheek.x + rightCheek.x) * 0.5;
+        const cheekMidY = (leftCheek.y + rightCheek.y) * 0.5;
+        const w = Math.max(eyeDist * 2.45, Math.hypot(rightCheek.x - leftCheek.x) * 1.9);
+        const h = w * (sprite.height / Math.max(1, sprite.width));
+        drawOrientedSprite(ctx, sprite, cheekMidX, cheekMidY, w, h, angle);
+      }
     }
 
     function startArLoop() {
@@ -813,7 +765,7 @@
 
           latestVideoFaces.forEach((lm) => {
             const anchors = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens, nowMs / 1000);
+            renderArLensOnCanvas(ctx, anchors, state.arLens);
           });
         }
       };
@@ -833,7 +785,7 @@
 
     async function applyActiveLensToImageDataUrl(dataUrl) {
       if (!state.arLens || state.arLens === "none" || !dataUrl) return dataUrl;
-      await ensureFaceLandmarkers();
+      await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       const img = await loadPhotoImg(dataUrl);
       if (!img) return dataUrl;
 
@@ -850,7 +802,7 @@
           const faces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
           faces.forEach((lm) => {
             const anchors = extractFaceAnchors(lm, img.naturalWidth, img.naturalHeight, canvas.width, canvas.height, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens, performance.now() / 1000);
+            renderArLensOnCanvas(ctx, anchors, state.arLens);
           });
         } catch (err) {
           console.warn("Image AR detection skipped:", err);
@@ -950,7 +902,7 @@
         if (state.arLens !== "none" && latestVideoFaces.length && video.videoWidth > 0) {
           latestVideoFaces.forEach((lm) => {
             const anchors = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens, performance.now() / 1000);
+            renderArLensOnCanvas(ctx, anchors, state.arLens);
           });
         }
         ctx.restore();
@@ -1001,7 +953,9 @@
 
     async function takeSingleShot(targetSlot = null) {
       if (state.busy) return;
-      if (state.arLens !== "none") await ensureFaceLandmarkers();
+      if (state.arLens !== "none") {
+        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
+      }
       state.busy = true;
       await runCountdown(3);
       triggerFlash();
@@ -1013,7 +967,9 @@
 
     async function takeAllShots() {
       if (state.busy) return;
-      if (state.arLens !== "none") await ensureFaceLandmarkers();
+      if (state.arLens !== "none") {
+        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
+      }
       state.shots = [];
       renderShotsGrid();
       for (let i = 0; i < MAX_SHOTS; i += 1) {
@@ -1068,7 +1024,9 @@
         $$(".lens-chip").forEach((c) => c.classList.remove("active"));
         chip.classList.add("active");
         state.arLens = chip.dataset.lens || "none";
-        if (state.arLens !== "none") await ensureFaceLandmarkers();
+        if (state.arLens !== "none") {
+          await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
+        }
       });
     });
 
@@ -1097,6 +1055,10 @@
         reader.readAsDataURL(file);
       });
       e.target.value = "";
+    });
+
+    Object.keys(FILTER_ASSETS).forEach((k) => {
+      loadKeyedFilterCanvas(k).catch(() => {});
     });
 
     renderShotsGrid();
