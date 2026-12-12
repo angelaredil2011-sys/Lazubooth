@@ -235,7 +235,7 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-weight: 700;
     font-size: 17px;
     letter-spacing: 0.02em;
@@ -243,6 +243,7 @@
     border: 0;
     padding: 4px 6px;
     cursor: pointer;
+    white-space: nowrap;
   }
 
   .brand-dot {
@@ -250,6 +251,7 @@
     height: 10px;
     border-radius: 999px;
     background: var(--accent);
+    flex-shrink: 0;
   }
 
   .steps {
@@ -272,6 +274,7 @@
     align-items: center;
     gap: 6px;
     cursor: pointer;
+    white-space: nowrap;
   }
 
   .step-pill.active {
@@ -358,9 +361,10 @@
   }
 
   .btn-sm {
-    min-height: 40px;
-    padding: 0 12px;
+    min-height: 38px;
+    padding: 0 11px;
     font-size: 13px;
+    white-space: nowrap;
   }
 
   .btn-lg {
@@ -420,8 +424,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 18px;
     flex-wrap: wrap;
   }
 
@@ -601,7 +605,7 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
-    padding: 14px;
+    padding: 12px;
   }
 
   .stage-wrap {
@@ -609,7 +613,7 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     background: #05080f;
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
     border: 1px solid var(--line);
   }
@@ -641,7 +645,7 @@
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
-    background: rgba(9, 13, 22, 0.72);
+    background: rgba(9, 13, 22, 0.78);
     border: 1px solid rgba(148, 163, 184, 0.35);
     color: var(--ink);
     pointer-events: none;
@@ -657,12 +661,30 @@
     color: #fde047;
   }
 
+  .camera-placeholder-msg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.45), rgba(9, 13, 22, 0.92));
+  }
+
+  .camera-placeholder-msg.show {
+    display: flex;
+  }
+
   .ar-lens-bar {
     display: flex;
     gap: 8px;
     overflow-x: auto;
     padding: 10px 2px 4px;
-    margin-top: 8px;
+    margin-top: 6px;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -1210,17 +1232,21 @@
 
   @media (max-width: 600px) {
     .main {
-      padding: 12px;
+      padding: 10px 12px 18px;
     }
 
     .topbar {
       padding: 8px 10px;
-      gap: 8px;
+      gap: 6px;
     }
 
     .brand {
-      font-size: 15px;
+      font-size: 14px;
       padding: 2px 4px;
+    }
+
+    .top-actions {
+      gap: 6px;
     }
 
     .steps {
@@ -1229,27 +1255,33 @@
       flex-wrap: nowrap;
       overflow-x: auto;
       padding-bottom: 2px;
+      gap: 5px;
       -webkit-overflow-scrolling: touch;
     }
 
     .step-pill {
       flex: 0 0 auto;
-      min-height: 34px;
+      min-height: 32px;
       padding: 0 10px;
       font-size: 12px;
     }
 
     .section-head {
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .section-title {
-      font-size: 20px;
+      font-size: 19px;
     }
 
     .section-sub {
-      font-size: 13px;
+      font-size: 12.5px;
+    }
+
+    .stage-wrap {
+      aspect-ratio: 1 / 1;
+      max-height: 52dvh;
     }
 
     .pricing-hero-banner {
@@ -1307,6 +1339,7 @@
     .camera-controls {
       flex-direction: column;
       align-items: stretch;
+      gap: 8px;
     }
 
     .camera-controls > .top-actions {
@@ -1314,6 +1347,11 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       width: 100%;
+    }
+
+    .camera-controls > .top-actions > .btn:first-child {
+      grid-column: 1 / -1;
+      min-height: 48px;
     }
 
     .camera-controls > #toggleCameraBtn {
@@ -1530,12 +1568,12 @@
     <section class="view" id="view-2">
       <div class="section-head">
         <div>
-          <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 3</span>)</h2>
+          <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 2</span>)</h2>
           <p class="section-sub">Pick a face-tracking AR lens below — lenses follow your face live and save onto your pics &amp; strip.</p>
         </div>
         <div class="top-actions">
-          <button class="btn btn-ghost" id="backToLayoutBtn" type="button">Back</button>
-          <button class="btn btn-primary" id="toDesignBtn" type="button" disabled>Next: Design Strip</button>
+          <button class="btn btn-ghost btn-sm" id="backToLayoutBtn" type="button">Back</button>
+          <button class="btn btn-primary btn-sm" id="toDesignBtn" type="button" disabled>Next: Design Strip</button>
         </div>
       </div>
 
@@ -1546,6 +1584,11 @@
             <canvas id="livePreviewCanvas" class="mirrored" style="display:none;"></canvas>
             <canvas id="arOverlayCanvas" class="mirrored"></canvas>
             <div class="ar-status-pill" id="arStatusPill">Face AR: Starting...</div>
+            <div class="camera-placeholder-msg" id="cameraPlaceholderMsg">
+              <strong id="cameraPlaceholderTitle">Starting camera...</strong>
+              <span class="section-sub" id="cameraPlaceholderSub" style="margin:0;">Allow camera permission or upload a photo below.</span>
+              <button class="btn btn-sm btn-primary" id="retryCameraBtn" type="button">Enable Camera</button>
+            </div>
             <div class="countdown-badge" id="countdownBadge">3</div>
             <div class="flash-overlay" id="flashOverlay"></div>
           </div>
@@ -1890,6 +1933,14 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     pill.textContent = text;
     pill.classList.remove("ready", "warn");
     if (variant) pill.classList.add(variant);
+  }
+
+  function setCameraPlaceholder(show, title = "", sub = "") {
+    const box = $("#cameraPlaceholderMsg");
+    if (!box) return;
+    box.classList.toggle("show", Boolean(show));
+    if (title) $("#cameraPlaceholderTitle").textContent = title;
+    if (sub) $("#cameraPlaceholderSub").textContent = sub;
   }
 
   async function ensureFaceLandmarkers() {
@@ -2346,11 +2397,6 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     return new File([blob], filename, { type: blob.type || "image/png" });
   }
 
-  /**
-   * Binds both quick-tap (onTap) and press-and-hold (onHold, default 650ms) to a button.
-   * Holding fills the progress bar and triggers onHold (e.g., downloading all folder files).
-   * Quick tapping triggers onTap (e.g., opening the folder modal).
-   */
   function bindHoldFolderButton(btn, { onTap, onHold, holdMs = 650 }) {
     let holdTimer = null;
     let heldFired = false;
@@ -2934,12 +2980,18 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     stopCamera();
     const video = $("#videoEl");
     const fallback = $("#livePreviewCanvas");
+    video.classList.toggle("mirrored", state.facingMode === "user");
+    fallback.classList.toggle("mirrored", state.facingMode === "user");
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       video.style.display = "none";
       fallback.style.display = "block";
-      drawFallbackPreview();
+      drawFallbackPreview("Camera API Unavailable");
+      setCameraPlaceholder(true, "Camera unavailable", "Use Upload Photo below to add pictures.");
       return;
     }
+
+    setCameraPlaceholder(true, "Starting camera...", "Tap Allow if your browser asks for camera access.");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -2953,10 +3005,24 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
       video.srcObject = stream;
       video.style.display = "block";
       fallback.style.display = "none";
-    } catch {
+      video.onloadedmetadata = () => {
+        video.play().catch(() => {});
+        setCameraPlaceholder(false);
+      };
+      if (video.readyState >= 2) {
+        video.play().catch(() => {});
+        setCameraPlaceholder(false);
+      }
+    } catch (err) {
+      console.warn("Camera start error:", err);
       video.style.display = "none";
       fallback.style.display = "block";
-      drawFallbackPreview();
+      drawFallbackPreview("Camera Permission Needed");
+      setCameraPlaceholder(
+        true,
+        "Camera access blocked or busy",
+        "Check browser site permissions or tap Enable Camera / Upload Photo."
+      );
     }
   }
 
@@ -2990,9 +3056,12 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     const video = $("#videoEl");
 
     if (state.stream && video.readyState >= 2) {
+      const mirror = state.facingMode === "user";
       ctx.save();
-      ctx.translate(out.width, 0);
-      ctx.scale(-1, 1);
+      if (mirror) {
+        ctx.translate(out.width, 0);
+        ctx.scale(-1, 1);
+      }
       drawCover(ctx, video, 0, 0, out.width, out.height);
       if (state.arLens !== "none" && latestVideoFaces.length && video.videoWidth > 0) {
         latestVideoFaces.forEach((lm) => {
@@ -3784,6 +3853,7 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
 
   $("#snapBtn").addEventListener("click", () => takeSingleShot(null));
   $("#autoSeqBtn").addEventListener("click", takeAllShots);
+  $("#retryCameraBtn").addEventListener("click", () => startCamera());
   $("#toggleCameraBtn").addEventListener("click", () => {
     state.facingMode = state.facingMode === "user" ? "environment" : "user";
     startCamera();
