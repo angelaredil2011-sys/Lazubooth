@@ -281,12 +281,19 @@
     font-size: 13px;
   }
 
+  .btn-lg {
+    min-height: 52px;
+    padding: 0 24px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+
   .main {
     flex: 1;
     width: 100%;
-    max-width: 1240px;
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 18px;
+    padding: 22px;
   }
 
   .view {
@@ -301,52 +308,63 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 14px;
+    margin-bottom: 20px;
     flex-wrap: wrap;
   }
 
   .section-title {
     margin: 0;
-    font-size: 20px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 800;
   }
 
   .section-sub {
     margin: 4px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
   }
 
+  /* Larger Layout Selection Grid */
   .layout-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
   }
 
   .layout-card {
     background: var(--panel);
     border: 2px solid var(--line);
-    border-radius: 14px;
-    padding: 16px;
+    border-radius: 18px;
+    padding: 22px;
     text-align: left;
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
+    transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
+  }
+
+  .layout-card:hover {
+    border-color: var(--line-strong);
+  }
+
+  .layout-card:active {
+    transform: scale(0.99);
   }
 
   .layout-card.selected {
     border-color: var(--accent);
     background: var(--panel-2);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
   .layout-thumb {
-    height: 168px;
-    border-radius: 8px;
+    height: 236px;
+    border-radius: 12px;
     background: var(--bg);
     border: 1px solid var(--line);
-    padding: 12px;
+    padding: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -354,75 +372,76 @@
 
   .mini-frame {
     background: #0f172a;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    padding: 6px 6px 20px;
+    border: 2px solid var(--line-strong);
+    border-radius: 6px;
+    padding: 8px 8px 28px;
     display: grid;
-    gap: 5px;
+    gap: 7px;
     position: relative;
   }
 
   .mini-frame::after {
     content: attr(data-num);
     position: absolute;
-    bottom: 2px;
+    bottom: 4px;
     left: 0;
     right: 0;
     text-align: center;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 800;
     color: var(--ink);
   }
 
   .mini-frame.opt1 {
-    width: 56px;
-    height: 142px;
+    width: 78px;
+    height: 198px;
     grid-template-columns: 1fr;
     grid-template-rows: repeat(3, 1fr);
   }
 
   .mini-frame.opt2 {
-    width: 56px;
-    height: 142px;
+    width: 78px;
+    height: 198px;
     grid-template-columns: 1fr;
     grid-template-rows: repeat(4, 1fr);
   }
 
   .mini-frame.opt3 {
-    width: 96px;
-    height: 142px;
+    width: 134px;
+    height: 198px;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: repeat(3, 1fr);
-    column-gap: 7px;
+    column-gap: 9px;
   }
 
   .mini-frame.opt4 {
-    width: 96px;
-    height: 142px;
+    width: 134px;
+    height: 198px;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
   }
 
   .mini-frame.opt5 {
-    width: 142px;
-    height: 96px;
+    width: 198px;
+    height: 134px;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
   }
 
   .mini-slot {
     background: #334155;
-    border-radius: 2px;
+    border-radius: 3px;
   }
 
   .card-name {
-    font-size: 16px;
+    font-size: 19px;
     font-weight: 700;
   }
 
   .card-meta {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
+    margin-top: 2px;
   }
 
   .capture-layout {
@@ -723,13 +742,13 @@
   }
 
   .sticker-btn {
-    min-height: 38px;
-    min-width: 42px;
+    min-height: 42px;
+    min-width: 46px;
     padding: 0 10px;
     border-radius: 8px;
     border: 1px solid var(--line-strong);
     background: var(--panel);
-    font-size: 18px;
+    font-size: 20px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -738,6 +757,7 @@
 
   .sticker-btn:hover {
     border-color: var(--accent);
+    background: var(--panel-2);
   }
 
   .overlay-list {
@@ -1010,7 +1030,7 @@
           <h2 class="section-title">Choose Layout</h2>
           <p class="section-sub">Pick layout 1–5 first, then take your pictures.</p>
         </div>
-        <button class="btn btn-primary" id="toCaptureBtn" type="button">Next: Take Pics</button>
+        <button class="btn btn-primary btn-lg" id="toCaptureBtn" type="button">Next: Take Pics</button>
       </div>
 
       <div class="layout-grid" id="layoutGrid">
@@ -1129,7 +1149,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Design Your Strip</h2>
-          <p class="section-sub">Pick a background, set the bottom label, or add custom text and stickers.</p>
+          <p class="section-sub">Pick a background, set the bottom label, or add custom text and Lazurite Year-End Party stickers.</p>
         </div>
         <div class="top-actions">
           <button class="btn btn-ghost" id="backToCaptureBtn" type="button">Retake Pics</button>
@@ -1167,7 +1187,7 @@
           <div class="decor-box">
             <strong>Custom Text</strong>
             <div class="decor-row">
-              <input class="text-input" id="customTextInput" type="text" maxlength="40" placeholder="Type custom text..." />
+              <input class="text-input" id="customTextInput" type="text" maxlength="40" placeholder="e.g. Lazurite 2026 ✨" />
               <input class="color-input" id="customTextColor" type="color" value="#ffffff" title="Text color" />
               <select class="text-input" id="customTextSize" style="flex:0 0 110px;">
                 <option value="34">Small</option>
@@ -1177,16 +1197,24 @@
               <button class="btn btn-sm btn-primary" id="addCustomTextBtn" type="button">Add Text</button>
             </div>
 
-            <strong style="margin-top:4px;">Stickers</strong>
+            <strong style="margin-top:4px;">Lazurite Year-End Party Stickers</strong>
             <div class="decor-row" id="stickerPalette">
-              <button class="sticker-btn" data-sticker="✨" type="button">✨</button>
-              <button class="sticker-btn" data-sticker="💖" type="button">💖</button>
-              <button class="sticker-btn" data-sticker="⭐" type="button">⭐</button>
-              <button class="sticker-btn" data-sticker="🔥" type="button">🔥</button>
-              <button class="sticker-btn" data-sticker="🎀" type="button">🎀</button>
-              <button class="sticker-btn" data-sticker="😎" type="button">😎</button>
-              <button class="sticker-btn" data-sticker="🌸" type="button">🌸</button>
-              <button class="sticker-btn" data-sticker="🖤" type="button">🖤</button>
+              <button class="sticker-btn" data-sticker="💎" type="button" title="Lazurite Gem">💎</button>
+              <button class="sticker-btn" data-sticker="💙" type="button" title="Lazurite Blue Heart">💙</button>
+              <button class="sticker-btn" data-sticker="🪩" type="button" title="Disco Ball">🪩</button>
+              <button class="sticker-btn" data-sticker="🥂" type="button" title="Year-End Toast">🥂</button>
+              <button class="sticker-btn" data-sticker="🎉" type="button" title="Party Popper">🎉</button>
+              <button class="sticker-btn" data-sticker="🎊" type="button" title="Confetti Ball">🎊</button>
+              <button class="sticker-btn" data-sticker="✨" type="button" title="Sparkles">✨</button>
+              <button class="sticker-btn" data-sticker="🎆" type="button" title="Fireworks">🎆</button>
+              <button class="sticker-btn" data-sticker="🎇" type="button" title="Sparkler">🎇</button>
+              <button class="sticker-btn" data-sticker="👑" type="button" title="Crown">👑</button>
+              <button class="sticker-btn" data-sticker="🥳" type="button" title="Party Face">🥳</button>
+              <button class="sticker-btn" data-sticker="🎶" type="button" title="Party Music">🎶</button>
+              <button class="sticker-btn" data-sticker="📸" type="button" title="Camera Flash">📸</button>
+              <button class="sticker-btn" data-sticker="🌟" type="button" title="Glowing Star">🌟</button>
+              <button class="sticker-btn" data-sticker="❄️" type="button" title="Year-End Frost">❄️</button>
+              <button class="sticker-btn" data-sticker="🔥" type="button" title="Lit">🔥</button>
             </div>
 
             <div class="overlay-list" id="overlayList"></div>
@@ -1318,7 +1346,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     { id: "24", label: "Design 24", src: "24.jpg" }
   ];
 
-  // Layout options 1-5 from catalogue
   const LAYOUT_COUNTS = {
     opt1: 3, // 2x6 3 Shots
     opt2: 4, // 2x6 4 Shots
@@ -1990,6 +2017,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderOverlayList();
       };
 
+      const controls = document.createElement("div");
+      controls.className = "top-actions";
+
+      const smallerBtn = document.createElement("button");
+      smallerBtn.type = "button";
+      smallerBtn.className = "btn btn-ghost btn-sm";
+      smallerBtn.textContent = "-";
+      smallerBtn.title = "Smaller";
+      smallerBtn.onclick = () => {
+        ov.size = Math.max(22, (ov.size || 48) - 8);
+        renderStripCanvas();
+      };
+
+      const biggerBtn = document.createElement("button");
+      biggerBtn.type = "button";
+      biggerBtn.className = "btn btn-ghost btn-sm";
+      biggerBtn.textContent = "+";
+      biggerBtn.title = "Larger";
+      biggerBtn.onclick = () => {
+        ov.size = Math.min(130, (ov.size || 48) + 8);
+        renderStripCanvas();
+      };
+
       const del = document.createElement("button");
       del.type = "button";
       del.className = "btn btn-danger btn-sm";
@@ -2001,8 +2051,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderStripCanvas();
       };
 
+      controls.appendChild(smallerBtn);
+      controls.appendChild(biggerBtn);
+      controls.appendChild(del);
+
       chip.appendChild(title);
-      chip.appendChild(del);
+      chip.appendChild(controls);
       list.appendChild(chip);
     });
   }
@@ -2398,7 +2452,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         kind: "sticker",
         content: sticker,
         color: "#ffffff",
-        size: 52,
+        size: 56,
         xRatio: 0.5,
         yRatio: 0.3 + ((state.overlays.length % 4) * 0.14)
       });
