@@ -1429,6 +1429,7 @@
 
           <div class="top-actions">
             <button class="btn btn-primary" id="downloadStripBtn" type="button">Download Strip PNG</button>
+            <button class="btn btn-primary" id="downloadAllImagesBtn" type="button">Download All Images</button>
             <button class="btn" id="shareStripBtn" type="button">Share Strip</button>
           </div>
 
@@ -1924,11 +1925,23 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     stripImg.style.objectFit = "contain";
     stripImg.style.borderRadius = "10px";
 
+    const actionRow = document.createElement("div");
+    actionRow.className = "top-actions";
+
     const dlStripBtn = document.createElement("button");
     dlStripBtn.type = "button";
     dlStripBtn.className = "btn btn-primary";
-    dlStripBtn.textContent = "Download Strip PNG (Free Digital Copy)";
-    dlStripBtn.onclick = () => shareDataUrl(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
+    dlStripBtn.textContent = "Download Strip PNG";
+    dlStripBtn.onclick = () => triggerFileDownload(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
+
+    const dlAllBtn = document.createElement("button");
+    dlAllBtn.type = "button";
+    dlAllBtn.className = "btn btn-primary";
+    dlAllBtn.textContent = "Download All Images";
+    dlAllBtn.onclick = () => downloadAllImages(record.stripDataUrl, record.photos || [], `lazubooth-${record.id}`);
+
+    actionRow.appendChild(dlStripBtn);
+    actionRow.appendChild(dlAllBtn);
 
     const photosHeading = document.createElement("strong");
     photosHeading.textContent = "Individual Photos (Free Digital Copy)";
@@ -1947,7 +1960,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       pBtn.type = "button";
       pBtn.className = "btn btn-sm";
       pBtn.textContent = `Download #${i + 1}`;
-      pBtn.onclick = () => shareDataUrl(src, `lazubooth-pic-${i + 1}.png`);
+      pBtn.onclick = () => triggerFileDownload(src, `lazubooth-pic-${i + 1}.png`);
 
       pCard.appendChild(pImg);
       pCard.appendChild(pBtn);
@@ -1955,7 +1968,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     });
 
     card.appendChild(stripImg);
-    card.appendChild(dlStripBtn);
+    card.appendChild(actionRow);
     card.appendChild(photosHeading);
     card.appendChild(grid);
     body.innerHTML = "";
@@ -2552,6 +2565,33 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     }
   }
 
+  function triggerFileDownload(src, filename) {
+    if (!src) return;
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  async function downloadAllImages(stripSrc, photos = [], prefix = "lazubooth") {
+    const queue = [];
+    if (stripSrc) queue.push({ src: stripSrc, name: `${prefix}-strip.png` });
+    (photos || []).forEach((pSrc, idx) => {
+      if (pSrc) queue.push({ src: pSrc, name: `${prefix}-pic-${idx + 1}.png` });
+    });
+    if (!queue.length) {
+      showToast("No images to download");
+      return;
+    }
+    showToast(`Downloading ${queue.length} image${queue.length === 1 ? "" : "s"}...`);
+    for (let i = 0; i < queue.length; i += 1) {
+      triggerFileDownload(queue[i].src, queue[i].name);
+      await new Promise((r) => setTimeout(r, 320));
+    }
+  }
+
   async function shareDataUrl(dataUrl, filename) {
     try {
       const res = await fetch(dataUrl);
@@ -2562,10 +2602,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
         return;
       }
     } catch {}
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = filename;
-    a.click();
+    triggerFileDownload(dataUrl, filename);
   }
 
   async function openVaultFlow() {
@@ -2641,6 +2678,12 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       dlStrip.className = "btn btn-primary btn-sm";
       dlStrip.textContent = "Download Strip";
 
+      const dlAll = document.createElement("button");
+      dlAll.type = "button";
+      dlAll.className = "btn btn-sm";
+      dlAll.textContent = "Download All";
+      dlAll.onclick = () => downloadAllImages(item.stripDataUrl, item.photos || [], `lazubooth-${item.id}`);
+
       const shareBtn = document.createElement("button");
       shareBtn.type = "button";
       shareBtn.className = "btn btn-sm";
@@ -2659,6 +2702,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       };
 
       actions.appendChild(dlStrip);
+      actions.appendChild(dlAll);
       actions.appendChild(shareBtn);
       actions.appendChild(delBtn);
 
@@ -2925,10 +2969,15 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
   });
 
   $("#downloadStripBtn").addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = $("#finalStripImg").src;
-    a.download = `lazubooth-${state.currentSessionId || Date.now()}.png`;
-    a.click();
+    triggerFileDownload($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
+  });
+
+  $("#downloadAllImagesBtn").addEventListener("click", async () => {
+    await downloadAllImages(
+      $("#finalStripImg").src,
+      state.shots,
+      `lazubooth-${state.currentSessionId || Date.now()}`
+    );
   });
 
   $("#shareStripBtn").addEventListener("click", () => {
