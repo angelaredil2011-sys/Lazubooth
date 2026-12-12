@@ -680,19 +680,20 @@
     display: flex;
     gap: 8px;
     margin-top: 10px;
+    flex-wrap: wrap;
   }
 
   .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
     gap: 10px;
     margin-top: 12px;
   }
 
-  .gallery-item {
+  .folder-card {
     background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -700,25 +701,35 @@
     min-width: 0;
   }
 
-  .gallery-item img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 6px;
-    background: #05080f;
-    display: block;
-  }
-
-  .gallery-name {
+  .folder-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     font-size: 12px;
     font-weight: 800;
     color: var(--ink);
-    word-break: break-all;
+  }
+
+  .folder-meta {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .folder-card img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 7px;
+    background: #05080f;
+    display: block;
   }
 
   .gallery-actions {
     display: flex;
     gap: 6px;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 
@@ -1064,14 +1075,14 @@
         <div class="camera-controls" style="margin-top:0;">
           <div>
             <strong>Gallery Folders</strong>
-            <p class="app-sub">Named by time + count in that minute (e.g., <code>11592</code> = 2nd pic at 11:59).</p>
+            <p class="app-sub">Every picture taken gets its own folder named by time + count (e.g., <code>11592</code> = 2nd pic at 11:59).</p>
           </div>
           <button class="btn btn-ghost btn-sm" id="clearGalleryFolderBtn" type="button">Clear Folder</button>
         </div>
 
         <div class="gallery-tabs" role="tablist" aria-label="Gallery folders">
-          <button class="layout-chip active" data-folder="indiv" type="button">📁 Indiv Pics (<span id="indivCount">0</span>)</button>
-          <button class="layout-chip" data-folder="strips" type="button">📁 Strips (<span id="stripsCount">0</span>)</button>
+          <button class="lens-chip active" data-folder="indiv" type="button">📂 Indiv Folders (<span id="indivCount">0</span>)</button>
+          <button class="lens-chip" data-folder="strips" type="button">📂 Strips (<span id="stripsCount">0</span>)</button>
         </div>
 
         <div id="galleryListContainer"></div>
@@ -1242,7 +1253,7 @@
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
         done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." },
-        gallery: { el: "#viewGallery", sub: "Gallery: Browse Indiv Pics and Strips by time + count." }
+        gallery: { el: "#viewGallery", sub: "Gallery: Each picture gets its own folder named by time + count." }
       };
       Object.entries(map).forEach(([key, cfg]) => {
         $(cfg.el).classList.toggle("active", key === nextStep);
@@ -2030,7 +2041,7 @@
       $("#indivCount").textContent = String(state.gallery.indiv.length);
       $("#stripsCount").textContent = String(state.gallery.strips.length);
 
-      $$("#viewGallery .gallery-tabs .layout-chip").forEach((chip) => {
+      $$("#viewGallery .gallery-tabs .lens-chip").forEach((chip) => {
         chip.classList.toggle("active", chip.dataset.folder === state.galleryFolder);
       });
 
@@ -2042,8 +2053,8 @@
         const empty = document.createElement("div");
         empty.className = "empty-state";
         empty.textContent = state.galleryFolder === "indiv"
-          ? "No individual pics saved yet. Take or upload a shot to see items named like 11591, 11592."
-          : "No strips saved yet. Save your finished layout to see strips named by time + count.";
+          ? "No individual picture folders yet. Take or upload a picture to create a folder named like 11591, 11592."
+          : "No strips saved yet. Save your finished layout to see strip folders named by time + count.";
         container.appendChild(empty);
         return;
       }
@@ -2052,18 +2063,24 @@
       grid.className = "gallery-grid";
 
       list.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "gallery-item";
+        const folder = document.createElement("div");
+        folder.className = "folder-card";
+
+        const header = document.createElement("div");
+        header.className = "folder-header";
+        const title = document.createElement("span");
+        title.textContent = `📁 ${item.name}`;
+        const meta = document.createElement("span");
+        meta.className = "folder-meta";
+        meta.textContent = state.galleryFolder === "indiv" ? "1 pic" : "Strip";
+        header.appendChild(title);
+        header.appendChild(meta);
+        folder.appendChild(header);
 
         const img = document.createElement("img");
         img.src = item.dataUrl;
         img.alt = item.name;
-        card.appendChild(img);
-
-        const title = document.createElement("div");
-        title.className = "gallery-name";
-        title.textContent = item.name;
-        card.appendChild(title);
+        folder.appendChild(img);
 
         const actions = document.createElement("div");
         actions.className = "gallery-actions";
@@ -2073,6 +2090,24 @@
         dlBtn.href = item.dataUrl;
         dlBtn.download = `${item.name}.png`;
         dlBtn.textContent = "Save";
+
+        if (state.galleryFolder === "indiv") {
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.className = "btn btn-ghost btn-sm";
+          useBtn.textContent = "Use";
+          useBtn.onclick = () => {
+            const spec = getActiveLayoutSpec();
+            if (state.shots.length >= spec.shots) {
+              state.shots[spec.shots - 1] = item.dataUrl;
+            } else {
+              state.shots.push(item.dataUrl);
+            }
+            renderShotsGrid();
+            showToast(`Added ${item.name} to current layout`);
+          };
+          actions.appendChild(useBtn);
+        }
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -2086,14 +2121,14 @@
 
         actions.appendChild(dlBtn);
         actions.appendChild(delBtn);
-        card.appendChild(actions);
-        grid.appendChild(card);
+        folder.appendChild(actions);
+        grid.appendChild(folder);
       });
 
       container.appendChild(grid);
     }
 
-    $$("#viewGallery .gallery-tabs .layout-chip").forEach((chip) => {
+    $$("#viewGallery .gallery-tabs .lens-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         state.galleryFolder = chip.dataset.folder || "indiv";
         renderGallery();
