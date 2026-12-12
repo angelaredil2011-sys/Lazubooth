@@ -44,6 +44,56 @@
     flex-direction: column;
   }
 
+  /* Gallery-Only QR Portal */
+  .gallery-portal {
+    display: none;
+    flex: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .gallery-portal.active {
+    display: flex;
+  }
+
+  .gallery-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .gallery-photo-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gallery-photo-card img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+  }
+
   /* Homescreen */
   .home-screen {
     position: relative;
@@ -561,13 +611,15 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .shots-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-top: 10px;
   }
 
   .shot-tile {
@@ -607,6 +659,39 @@
     gap: 6px;
     font-size: 12px;
     color: var(--muted);
+  }
+
+  .post-shot-qr-card {
+    display: none;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .post-shot-qr-card.show {
+    display: flex;
+  }
+
+  .qr-frame {
+    width: 148px;
+    height: 148px;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .qr-canvas-el {
+    width: 132px;
+    height: 132px;
+    display: block;
   }
 
   .design-layout {
@@ -979,31 +1064,13 @@
     padding: 18px;
   }
 
-  .pin-box {
-    max-width: 340px;
-    text-align: center;
-  }
-
-  .pin-input {
-    width: 100%;
-    min-height: 46px;
-    margin: 12px 0;
-    padding: 0 12px;
-    border-radius: 10px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    font-size: 18px;
-    text-align: center;
-    letter-spacing: 0.25em;
-  }
-
-  .vault-list {
+  .gallery-list {
     display: grid;
     gap: 14px;
     margin-top: 14px;
   }
 
-  .vault-item {
+  .gallery-item {
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -1015,12 +1082,12 @@
   }
 
   @media (max-width: 640px) {
-    .vault-item {
+    .gallery-item {
       grid-template-columns: 1fr;
     }
   }
 
-  .vault-strip-thumb {
+  .gallery-strip-thumb {
     width: 100%;
     max-height: 220px;
     object-fit: contain;
@@ -1028,14 +1095,14 @@
     background: var(--panel);
   }
 
-  .vault-photos-row {
+  .gallery-photos-row {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
     margin: 10px 0;
   }
 
-  .vault-photo-thumb {
+  .gallery-photo-thumb {
     width: 72px;
     aspect-ratio: 4 / 3;
     object-fit: cover;
@@ -1067,6 +1134,17 @@
 </head>
 <body>
 
+<!-- GALLERY-ONLY QR VIEW (SCANNED GUESTS) -->
+<main class="gallery-portal" id="galleryPortal">
+  <div class="section-head" style="margin-bottom:4px;">
+    <div>
+      <h1 class="section-title">LAZUBOOTH GALLERY</h1>
+      <p class="section-sub" id="galleryPortalSub">Guest photo gallery · Download all your pictures at once.</p>
+    </div>
+  </div>
+  <div id="galleryPortalBody"></div>
+</main>
+
 <!-- HOMESCREEN -->
 <section class="home-screen" id="homeScreen">
   <div class="home-bg-wrap">
@@ -1077,7 +1155,7 @@
     <h1 class="home-title">LAZUBOOTH</h1>
     <div class="home-actions">
       <button class="home-btn home-btn-primary" id="homeStartBtn" type="button">Start</button>
-      <button class="home-btn" id="homeVaultBtn" type="button">Vault</button>
+      <button class="home-btn" id="homeGalleryBtn" type="button">Gallery</button>
     </div>
   </div>
 </section>
@@ -1098,7 +1176,7 @@
     </nav>
 
     <div class="top-actions">
-      <button class="btn btn-ghost btn-sm" id="openVaultBtn" type="button">Vault (<span id="vaultCount">0</span>)</button>
+      <button class="btn btn-ghost btn-sm" id="openGalleryBtn" type="button">Gallery (<span id="galleryCount">0</span>)</button>
       <button class="btn btn-ghost btn-sm" id="newSessionBtn" type="button">Reset</button>
     </div>
   </header>
@@ -1204,7 +1282,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 3</span>)</h2>
-          <p class="section-sub">Capture all shots to move on to strip design.</p>
+          <p class="section-sub">Scan the QR code after each picture to open your gallery and download all pics at once.</p>
         </div>
         <div class="top-actions">
           <button class="btn btn-ghost" id="backToLayoutBtn" type="button">Back</button>
@@ -1235,6 +1313,20 @@
         <div class="shots-panel">
           <strong>Captured Photos</strong>
           <div class="shots-grid" id="shotsGrid"></div>
+
+          <div class="post-shot-qr-card" id="postShotQrCard">
+            <div class="qr-frame">
+              <canvas class="qr-canvas-el" id="afterShotQrCanvas" width="132" height="132"></canvas>
+            </div>
+            <div style="flex:1 1 180px;">
+              <strong id="afterShotQrTitle">Gallery QR Ready</strong>
+              <p class="section-sub" id="afterShotQrSub" style="margin-top:4px;">Scan to open this session's gallery only and download all pics at once.</p>
+              <div class="top-actions" style="margin-top:10px;">
+                <a class="btn btn-primary btn-sm" id="openAfterShotGalleryLink" href="#" target="_blank" rel="noopener noreferrer">Open Gallery View</a>
+                <button class="btn btn-ghost btn-sm" id="copyAfterShotQrLinkBtn" type="button">Copy Link</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1385,7 +1477,7 @@
 
           <div>
             <strong>Individual Pics (Tap to Save)</strong>
-            <div class="vault-photos-row" id="doneIndividualPics"></div>
+            <div class="gallery-photos-row" id="doneIndividualPics"></div>
           </div>
         </div>
       </div>
@@ -1393,34 +1485,21 @@
   </main>
 </div>
 
-<!-- PIN MODAL -->
-<div class="modal-backdrop" id="pinModal">
-  <div class="modal-box pin-box">
-    <h3 style="margin:0 0 6px;">Locked Album Vault</h3>
-    <p class="section-sub">Enter PIN to view strips and individual photos.</p>
-    <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" />
-    <div class="top-actions" style="justify-content:center;">
-      <button class="btn btn-ghost" id="closePinBtn" type="button">Cancel</button>
-      <button class="btn btn-primary" id="submitPinBtn" type="button">Unlock</button>
-    </div>
-  </div>
-</div>
-
-<!-- VAULT MODAL -->
-<div class="modal-backdrop" id="vaultModal">
+<!-- GALLERY MODAL (NO PASSWORD) -->
+<div class="modal-backdrop" id="galleryModal">
   <div class="modal-box">
     <div class="section-head" style="margin-bottom:8px;">
       <div>
-        <h3 style="margin:0;">Shared Album Vault</h3>
-        <p class="section-sub" id="vaultSyncStatus">Synced across devices via Supabase + local cache.</p>
+        <h3 style="margin:0;">Gallery</h3>
+        <p class="section-sub" id="gallerySyncStatus">Synced across devices via Supabase + local cache.</p>
       </div>
       <div class="top-actions">
-        <button class="btn btn-sm" id="syncVaultBtn" type="button">Sync</button>
-        <button class="btn btn-danger btn-sm" id="clearVaultBtn" type="button">Clear All</button>
-        <button class="btn btn-ghost btn-sm" id="closeVaultBtn" type="button">Close</button>
+        <button class="btn btn-sm" id="syncGalleryBtn" type="button">Sync</button>
+        <button class="btn btn-danger btn-sm" id="clearGalleryBtn" type="button">Clear All</button>
+        <button class="btn btn-ghost btn-sm" id="closeGalleryBtn" type="button">Close</button>
       </div>
     </div>
-    <div class="vault-list" id="vaultList"></div>
+    <div class="gallery-list" id="galleryList"></div>
   </div>
 </div>
 
@@ -1428,9 +1507,9 @@
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import QRCode from "https://esm.sh/qrcode@1.5.4";
 
 (() => {
-  const VAULT_PIN = "1234";
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
   const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1r-hCEBfg_rTq9pOQHCh2S5mvwm60t7iC?usp=drive_link";
@@ -1514,8 +1593,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     driveUploaded: false,
     stream: null,
     facingMode: "user",
-    busy: false,
-    vaultUnlocked: false
+    busy: false
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -1540,6 +1618,31 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   function generateRequestCode() {
     const digits = Math.floor(1000 + Math.random() * 9000);
     return `LAZU-${digits}`;
+  }
+
+  function buildGuestGalleryUrl(sessionId) {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("gallery", sessionId);
+    return url.toString();
+  }
+
+  async function renderQrCanvas(canvas, text, size = 132) {
+    if (!canvas || !text) return;
+    try {
+      await QRCode.toCanvas(canvas, text, {
+        width: size,
+        margin: 2,
+        errorCorrectionLevel: "M",
+        color: {
+          dark: "#090d16",
+          light: "#ffffff"
+        }
+      });
+    } catch (err) {
+      console.error("QR render failed:", err);
+    }
   }
 
   function applyHighQualityContext(ctx) {
@@ -1570,7 +1673,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   }
 
   async function syncAlbumToSupabase(record) {
-    const stripUrl = await uploadAssetIfDataUrl(record.stripDataUrl, `${record.id}/strip.png`);
+    const stripUrl = record.stripDataUrl
+      ? await uploadAssetIfDataUrl(record.stripDataUrl, `${record.id}/strip.png`)
+      : "";
     const photoUrls = await Promise.all(
       (record.photos || []).map((p, idx) =>
         uploadAssetIfDataUrl(p, `${record.id}/pic-${idx + 1}.png`)
@@ -1582,7 +1687,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       created_at: Number(record.createdAt),
       layout: record.layout,
       bg_id: record.bgId || null,
-      strip_url: stripUrl || record.stripDataUrl,
+      strip_url: stripUrl || record.stripDataUrl || "",
       photo_urls: photoUrls.length ? photoUrls : (record.photos || []),
       paid_25: Boolean(record.paid)
     };
@@ -1606,6 +1711,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       .update({ paid_25: Boolean(paid) })
       .eq("id", id);
     if (error) throw error;
+  }
+
+  async function fetchRemoteAlbumById(id) {
+    const { data, error } = await supabase
+      .from(VAULT_TABLE)
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: data.id,
+      createdAt: Number(data.created_at),
+      layout: data.layout,
+      bgId: data.bg_id,
+      stripDataUrl: data.strip_url,
+      photos: Array.isArray(data.photo_urls) ? data.photo_urls : [],
+      paid: Boolean(data.paid_25)
+    };
   }
 
   async function fetchRemoteAlbums() {
@@ -1671,6 +1794,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     if (stepNum === 2 && !state.onHome) {
       startCamera();
       renderShotsGrid();
+      refreshAfterShotQr();
     } else {
       stopCamera();
     }
@@ -1773,9 +1897,144 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
   }
 
-  async function refreshVaultCount() {
+  async function refreshGalleryCount() {
     const { items } = await getMergedAlbums();
-    $("#vaultCount").textContent = String(items.length);
+    $("#galleryCount").textContent = String(items.length);
+  }
+
+  async function persistCurrentShotsSnapshot() {
+    if (!state.shots.length) return;
+    if (!state.currentSessionId) {
+      state.currentSessionId = `lb_${Date.now()}`;
+    }
+    if (!state.currentCreatedAt) {
+      state.currentCreatedAt = Date.now();
+    }
+
+    const photosSnapshot = [...state.shots];
+    const existingLocals = await getLocalAlbums();
+    const existing = existingLocals.find((x) => x.id === state.currentSessionId);
+
+    const record = {
+      id: state.currentSessionId,
+      createdAt: state.currentCreatedAt,
+      layout: state.layout,
+      bgId: state.bgId,
+      stripDataUrl: existing?.stripDataUrl || "",
+      photos: photosSnapshot,
+      paid: state.paid,
+      requestCode: state.requestCode,
+      driveUploaded: state.driveUploaded
+    };
+
+    await putLocalAlbum(record);
+    await refreshGalleryCount();
+
+    syncAlbumToSupabase(record)
+      .then(async (remoteRecord) => {
+        if (remoteRecord) {
+          const merged = {
+            ...remoteRecord,
+            stripDataUrl: remoteRecord.stripDataUrl || existing?.stripDataUrl || "",
+            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot,
+            requestCode: state.requestCode,
+            driveUploaded: state.driveUploaded
+          };
+          await putLocalAlbum(merged);
+          await refreshGalleryCount();
+        }
+      })
+      .catch((err) => {
+        console.error("Supabase photo sync error:", err);
+      });
+  }
+
+  async function refreshAfterShotQr() {
+    const card = $("#postShotQrCard");
+    if (!state.shots.length || !state.currentSessionId) {
+      card.classList.remove("show");
+      return;
+    }
+    const galleryUrl = buildGuestGalleryUrl(state.currentSessionId);
+    $("#afterShotQrTitle").textContent = `Gallery QR (${state.shots.length} pic${state.shots.length === 1 ? "" : "s"})`;
+    $("#afterShotQrSub").textContent = "Scan to open this session's gallery only and download all pics at once.";
+    $("#openAfterShotGalleryLink").href = galleryUrl;
+    card.classList.add("show");
+    await renderQrCanvas($("#afterShotQrCanvas"), galleryUrl, 132);
+  }
+
+  async function handleGuestGalleryLanding(galleryId) {
+    $("#homeScreen").classList.add("hidden");
+    $("#boothShell").classList.remove("active");
+    $("#galleryPortal").classList.add("active");
+
+    let record = null;
+    try {
+      record = await fetchRemoteAlbumById(galleryId);
+    } catch {}
+
+    if (!record) {
+      const locals = await getLocalAlbums();
+      record = locals.find((x) => x.id === galleryId) || null;
+    }
+
+    const body = $("#galleryPortalBody");
+    const photos = Array.isArray(record?.photos) ? record.photos : [];
+    if (!record || !photos.length) {
+      $("#galleryPortalSub").textContent = "Gallery session not found.";
+      body.innerHTML = `<div class="gallery-card"><p class="section-sub">No pictures were found for this gallery link.</p></div>`;
+      return;
+    }
+
+    $("#galleryPortalSub").textContent = `Gallery-only view · ${photos.length} picture${photos.length === 1 ? "" : "s"} ready to download at once.`;
+
+    const card = document.createElement("div");
+    card.className = "gallery-card";
+
+    const actionRow = document.createElement("div");
+    actionRow.className = "mobile-save-bar";
+
+    const dlAllBtn = document.createElement("button");
+    dlAllBtn.type = "button";
+    dlAllBtn.className = "btn btn-primary";
+    dlAllBtn.textContent = "Download All Pics at Once";
+    dlAllBtn.onclick = () => downloadPhotosBatch(photos, `lazubooth-${record.id}`);
+
+    const savePhotosBtn = document.createElement("button");
+    savePhotosBtn.type = "button";
+    savePhotosBtn.className = "btn";
+    savePhotosBtn.textContent = "Save All to Photos";
+    savePhotosBtn.onclick = () => downloadPhotosBatch(photos, `lazubooth-${record.id}`);
+
+    actionRow.appendChild(dlAllBtn);
+    actionRow.appendChild(savePhotosBtn);
+
+    const grid = document.createElement("div");
+    grid.className = "gallery-grid";
+    photos.forEach((src, i) => {
+      const pCard = document.createElement("div");
+      pCard.className = "gallery-photo-card";
+
+      const pImg = document.createElement("img");
+      pImg.src = src;
+      pImg.alt = `Picture ${i + 1}`;
+      pImg.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
+
+      const pBtn = document.createElement("button");
+      pBtn.type = "button";
+      pBtn.className = "btn btn-sm";
+      pBtn.textContent = `Save Pic #${i + 1}`;
+      pBtn.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
+
+      pCard.appendChild(pImg);
+      pCard.appendChild(pBtn);
+      grid.appendChild(pCard);
+    });
+
+    card.appendChild(actionRow);
+    card.appendChild(grid);
+    body.innerHTML = "";
+    body.appendChild(card);
   }
 
   async function startCamera() {
@@ -1879,6 +2138,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     });
   }
 
+  async function recordShotAndUpdateQr(dataUrl, targetSlot = null) {
+    if (targetSlot !== null && targetSlot < state.shots.length) {
+      state.shots[targetSlot] = dataUrl;
+    } else if (state.shots.length < requiredShots()) {
+      state.shots.push(dataUrl);
+    }
+    renderShotsGrid();
+    await persistCurrentShotsSnapshot();
+    await refreshAfterShotQr();
+  }
+
   async function takeSingleShot(targetSlot = null) {
     if (state.busy) return;
     state.busy = true;
@@ -1886,13 +2156,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     triggerFlash();
     const idx = targetSlot !== null ? targetSlot : state.shots.length;
     const dataUrl = captureFrameDataUrl(idx);
-    if (targetSlot !== null && targetSlot < state.shots.length) {
-      state.shots[targetSlot] = dataUrl;
-    } else if (state.shots.length < requiredShots()) {
-      state.shots.push(dataUrl);
-    }
     state.busy = false;
-    renderShotsGrid();
+    await recordShotAndUpdateQr(dataUrl, targetSlot);
   }
 
   async function takeAllShots() {
@@ -1900,13 +2165,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const need = requiredShots();
     state.shots = [];
     renderShotsGrid();
+    $("#postShotQrCard").classList.remove("show");
     for (let i = 0; i < need; i += 1) {
       state.busy = true;
       await runCountdown(3);
       triggerFlash();
-      state.shots.push(captureFrameDataUrl(i));
+      const dataUrl = captureFrameDataUrl(i);
       state.busy = false;
-      renderShotsGrid();
+      await recordShotAndUpdateQr(dataUrl, null);
     }
   }
 
@@ -2376,14 +2642,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
             driveUploaded: state.driveUploaded
           };
           await putLocalAlbum(merged);
-          await refreshVaultCount();
+          await refreshGalleryCount();
         }
       })
       .catch((err) => {
         console.error("Supabase sync error:", err);
       });
 
-    await refreshVaultCount();
+    await refreshGalleryCount();
     showToast("Strip Ready & Saved");
   }
 
@@ -2399,7 +2665,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const img = document.createElement("img");
       img.src = src;
       img.alt = `Photo ${i + 1}`;
-      img.className = "vault-photo-thumb";
+      img.className = "gallery-photo-thumb";
       img.onclick = () => saveSingleImageSmart(src, `lazubooth-photo-${i + 1}.png`);
 
       const dl = document.createElement("button");
@@ -2466,6 +2732,33 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     triggerFileDownload(dataUrl, filename);
   }
 
+  async function downloadPhotosBatch(photos = [], prefix = "lazubooth") {
+    const entries = (photos || [])
+      .filter(Boolean)
+      .map((pSrc, idx) => ({ src: pSrc, name: `${prefix}-pic-${idx + 1}.png` }));
+
+    if (!entries.length) {
+      showToast("No pictures to download");
+      return;
+    }
+
+    try {
+      const files = await Promise.all(entries.map((e) => srcToFile(e.src, e.name)));
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files, title: "Lazubooth Gallery Pics" });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    showToast(`Downloading ${entries.length} pic${entries.length === 1 ? "" : "s"}...`);
+    for (let i = 0; i < entries.length; i += 1) {
+      triggerFileDownload(entries[i].src, entries[i].name);
+      await new Promise((r) => setTimeout(r, 320));
+    }
+  }
+
   async function downloadAllImages(stripSrc, photos = [], prefix = "lazubooth") {
     const entries = [];
     if (stripSrc) entries.push({ src: stripSrc, name: `${prefix}-strip.png` });
@@ -2494,26 +2787,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
   }
 
-  async function openVaultFlow() {
-    if (state.vaultUnlocked) {
-      await renderVaultModal();
-      $("#vaultModal").classList.add("open");
-      return;
-    }
-    $("#pinInput").value = "";
-    $("#pinModal").classList.add("open");
-    $("#pinInput").focus();
-  }
-
-  async function renderVaultModal() {
+  async function renderGalleryModal() {
     const { items, source } = await getMergedAlbums();
-    $("#vaultCount").textContent = String(items.length);
-    $("#vaultSyncStatus").textContent =
+    $("#galleryCount").textContent = String(items.length);
+    $("#gallerySyncStatus").textContent =
       source === "supabase"
         ? "Synced with Supabase across devices · All payments will go to the lazu class funds."
-        : "Showing cached device vault (offline or check table/bucket policies).";
+        : "Showing cached device gallery (offline or check table/bucket policies).";
 
-    const list = $("#vaultList");
+    const list = $("#galleryList");
     list.innerHTML = "";
 
     if (!items.length) {
@@ -2523,13 +2805,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     items.forEach((item) => {
       const row = document.createElement("div");
-      row.className = "vault-item";
+      row.className = "gallery-item";
       const itemPrice = layoutPrice(item.layout);
 
       const stripImg = document.createElement("img");
-      stripImg.src = item.stripDataUrl;
+      stripImg.src = item.stripDataUrl || (item.photos && item.photos[0]) || "al.jpg";
       stripImg.alt = "Saved strip";
-      stripImg.className = "vault-strip-thumb";
+      stripImg.className = "gallery-strip-thumb";
 
       const right = document.createElement("div");
       const dateStr = new Date(item.createdAt).toLocaleString();
@@ -2547,12 +2829,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       `;
 
       const photosDiv = document.createElement("div");
-      photosDiv.className = "vault-photos-row";
+      photosDiv.className = "gallery-photos-row";
       (item.photos || []).forEach((pSrc, idx) => {
         const pImg = document.createElement("img");
         pImg.src = pSrc;
         pImg.alt = `Photo ${idx + 1}`;
-        pImg.className = "vault-photo-thumb";
+        pImg.className = "gallery-photo-thumb";
         pImg.onclick = () => saveSingleImageSmart(pSrc, `lazubooth-${item.id}-pic-${idx + 1}.png`);
         pImg.title = "Tap to save photo";
         photosDiv.appendChild(pImg);
@@ -2561,17 +2843,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const actions = document.createElement("div");
       actions.className = "top-actions";
 
-      const saveStripBtn = document.createElement("button");
-      saveStripBtn.type = "button";
-      saveStripBtn.className = "btn btn-primary btn-sm";
-      saveStripBtn.textContent = "Save Strip";
-      saveStripBtn.onclick = () => saveSingleImageSmart(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
-
       const dlAll = document.createElement("button");
       dlAll.type = "button";
-      dlAll.className = "btn btn-sm";
-      dlAll.textContent = "Save All";
-      dlAll.onclick = () => downloadAllImages(item.stripDataUrl, item.photos || [], `lazubooth-${item.id}`);
+      dlAll.className = "btn btn-primary btn-sm";
+      dlAll.textContent = "Download All Pics";
+      dlAll.onclick = () => downloadPhotosBatch(item.photos || [], `lazubooth-${item.id}`);
+
+      if (item.stripDataUrl) {
+        const saveStripBtn = document.createElement("button");
+        saveStripBtn.type = "button";
+        saveStripBtn.className = "btn btn-sm";
+        saveStripBtn.textContent = "Save Strip";
+        saveStripBtn.onclick = () => saveSingleImageSmart(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
+        actions.appendChild(saveStripBtn);
+      }
 
       const driveBtn = document.createElement("button");
       driveBtn.type = "button";
@@ -2586,11 +2871,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       delBtn.onclick = async () => {
         await deleteLocalAlbum(item.id);
         try { await deleteRemoteAlbum(item.id); } catch {}
-        await refreshVaultCount();
-        renderVaultModal();
+        await refreshGalleryCount();
+        renderGalleryModal();
       };
 
-      actions.appendChild(saveStripBtn);
       actions.appendChild(dlAll);
       actions.appendChild(driveBtn);
       actions.appendChild(delBtn);
@@ -2617,11 +2901,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     state.codeRequested = false;
     state.paid = false;
     state.driveUploaded = false;
+    $("#postShotQrCard").classList.remove("show");
     setStep(1);
   }
 
+  const params = new URLSearchParams(window.location.search);
+  const guestGalleryParam = params.get("gallery");
+  if (guestGalleryParam) {
+    handleGuestGalleryLanding(guestGalleryParam);
+    return;
+  }
+
   $("#homeStartBtn").addEventListener("click", () => enterBooth(1));
-  $("#homeVaultBtn").addEventListener("click", openVaultFlow);
+  $("#homeGalleryBtn").addEventListener("click", async () => {
+    await renderGalleryModal();
+    $("#galleryModal").classList.add("open");
+  });
   $("#brandHomeBtn").addEventListener("click", enterHome);
 
   $$(".layout-card").forEach((card) => {
@@ -2665,15 +2960,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     startCamera();
   });
 
+  $("#copyAfterShotQrLinkBtn").addEventListener("click", async () => {
+    if (!state.currentSessionId) return;
+    const link = buildGuestGalleryUrl(state.currentSessionId);
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Gallery QR link copied");
+    } catch {
+      showToast(link);
+    }
+  });
+
   $("#fileUploadInput").addEventListener("change", (e) => {
     const files = Array.from(e.target.files || []);
     const need = requiredShots();
     files.forEach((file) => {
       if (state.shots.length >= need) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        state.shots.push(reader.result);
-        renderShotsGrid();
+      reader.onload = async () => {
+        await recordShotAndUpdateQr(reader.result, null);
       };
       reader.readAsDataURL(file);
     });
@@ -2873,34 +3178,26 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     );
   });
 
-  $("#openVaultBtn").addEventListener("click", openVaultFlow);
-  $("#closePinBtn").addEventListener("click", () => $("#pinModal").classList.remove("open"));
-  $("#submitPinBtn").addEventListener("click", async () => {
-    if ($("#pinInput").value.trim() === VAULT_PIN) {
-      state.vaultUnlocked = true;
-      $("#pinModal").classList.remove("open");
-      await renderVaultModal();
-      $("#vaultModal").classList.add("open");
-    } else {
-      showToast("Wrong PIN");
-    }
+  $("#openGalleryBtn").addEventListener("click", async () => {
+    await renderGalleryModal();
+    $("#galleryModal").classList.add("open");
   });
 
-  $("#syncVaultBtn").addEventListener("click", async () => {
-    await renderVaultModal();
-    showToast("Vault synced");
+  $("#syncGalleryBtn").addEventListener("click", async () => {
+    await renderGalleryModal();
+    showToast("Gallery synced");
   });
 
-  $("#closeVaultBtn").addEventListener("click", () => $("#vaultModal").classList.remove("open"));
-  $("#clearVaultBtn").addEventListener("click", async () => {
+  $("#closeGalleryBtn").addEventListener("click", () => $("#galleryModal").classList.remove("open"));
+  $("#clearGalleryBtn").addEventListener("click", async () => {
     await clearLocalAlbums();
     try { await clearRemoteAlbums(); } catch {}
-    await refreshVaultCount();
-    renderVaultModal();
+    await refreshGalleryCount();
+    renderGalleryModal();
   });
 
   bgDesigns.forEach((b) => getBgImage(b.id));
-  refreshVaultCount();
+  refreshGalleryCount();
 })();
 </script>
 </body>
