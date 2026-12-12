@@ -296,6 +296,38 @@
   }
 
   @media (max-width: 600px) {
+    .main {
+      padding: 14px;
+    }
+
+    .topbar {
+      padding: 10px 12px;
+    }
+
+    .layout-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .layout-card {
+      padding: 14px;
+      border-radius: 14px;
+      gap: 10px;
+    }
+
+    .layout-thumb {
+      height: 168px;
+      padding: 10px;
+    }
+
+    .card-name {
+      font-size: 15px;
+    }
+
+    .card-meta {
+      font-size: 12px;
+    }
+
     .mobile-save-bar .btn {
       flex: 1 1 150px;
       min-height: 48px;
@@ -457,7 +489,7 @@
   /* Larger Layout Selection Grid */
   .layout-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 18px;
   }
 
@@ -555,6 +587,14 @@
     height: 134px;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
+  }
+
+  .mini-frame.opt6 {
+    width: 96px;
+    height: 198px;
+    border-radius: 14px;
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, 1fr);
   }
 
   .mini-slot {
@@ -1368,6 +1408,21 @@
             <div class="card-meta">1 shot · Landscape 4x6</div>
           </div>
         </button>
+
+        <button class="layout-card" data-layout="opt6" type="button">
+          <div class="layout-thumb">
+            <div class="mini-frame opt6" data-num="6">
+              <div class="mini-slot"></div>
+              <div class="mini-slot"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card-name-row">
+              <span class="card-name">6. Phone Vertical 2-Shot</span>
+            </div>
+            <div class="card-meta">2 shots · Tall phone format</div>
+          </div>
+        </button>
       </div>
     </section>
 
@@ -1664,7 +1719,8 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     opt2: 4, // 2x6 4 Shots
     opt3: 6, // 4x6 Double Strip
     opt4: 1, // 4x6 Single Shot
-    opt5: 1  // 4x6 Landscape 1 Shot
+    opt5: 1, // 4x6 Landscape 1 Shot
+    opt6: 2  // Phone Vertical 2-Shot
   };
 
   const LAYOUT_PRICES = {
@@ -1672,7 +1728,8 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     opt2: 25,
     opt3: 35,
     opt4: 35,
-    opt5: 35
+    opt5: 35,
+    opt6: 25
   };
 
   const bgDesigns = [...INITIAL_BG_DESIGNS];
@@ -1687,10 +1744,12 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
   let lastVideoDetectMs = -1;
   let activeFolderRecord = null;
 
+  const isPhoneViewport = () => window.matchMedia && window.matchMedia("(max-width: 600px)").matches;
+
   const state = {
     onHome: true,
     step: 1,
-    layout: "opt1",
+    layout: isPhoneViewport() ? "opt6" : "opt1",
     arLens: "none",
     shots: [],
     finalStripUrl: "",
@@ -2412,10 +2471,17 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     if (error) throw error;
   }
 
+  function syncLayoutSelectionUi() {
+    $$(".layout-card").forEach((c) => {
+      c.classList.toggle("selected", c.dataset.layout === state.layout);
+    });
+  }
+
   function enterBooth(targetStep = 1) {
     state.onHome = false;
     $("#homeScreen").classList.add("hidden");
     $("#boothShell").classList.add("active");
+    syncLayoutSelectionUi();
     setStep(targetStep);
   }
 
@@ -3066,6 +3132,9 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     } else if (state.layout === "opt5") {
       canvas.width = 2400;
       canvas.height = 1600;
+    } else if (state.layout === "opt6") {
+      canvas.width = 900;
+      canvas.height = 1800;
     } else {
       canvas.width = 1200;
       canvas.height = 3600;
@@ -3137,6 +3206,17 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
       const padTop = 76;
       const usableH = canvas.height - padTop - footerH;
       drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
+    } else if (state.layout === "opt6") {
+      const padX = 64;
+      const padTop = 72;
+      const gap = 36;
+      const usableH = canvas.height - padTop - footerH - gap;
+      const slotW = canvas.width - padX * 2;
+      const slotH = usableH / 2;
+      for (let i = 0; i < 2; i += 1) {
+        const y = padTop + i * (slotH + gap);
+        if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
+      }
     }
 
     drawBottomBrand(ctx, canvas.width, canvas.height, footerH);
@@ -3489,7 +3569,6 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
       const actions = document.createElement("div");
       actions.className = "top-actions";
 
-      // "Open Folder 12323" — tap to open folder, press & hold to download all
       const openFolderBtn = createOpenFolderButton(item, "btn-sm");
       actions.appendChild(openFolderBtn);
 
@@ -3527,6 +3606,8 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
   function resetSession() {
     state.shots = [];
     state.finalStripUrl = "";
+    state.layout = isPhoneViewport() ? "opt6" : "opt1";
+    syncLayoutSelectionUi();
     state.arLens = "none";
     $$(".lens-chip").forEach((c) => c.classList.toggle("active", c.dataset.lens === "none"));
     state.overlays = [];
@@ -3558,9 +3639,8 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
 
   $$(".layout-card").forEach((card) => {
     card.addEventListener("click", () => {
-      $$(".layout-card").forEach((c) => c.classList.remove("selected"));
-      card.classList.add("selected");
       state.layout = card.dataset.layout;
+      syncLayoutSelectionUi();
       if (state.shots.length > requiredShots()) {
         state.shots = state.shots.slice(0, requiredShots());
       }
@@ -3806,6 +3886,7 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
     renderGalleryModal();
   });
 
+  syncLayoutSelectionUi();
   bgDesigns.forEach((b) => getBgImage(b.id));
   refreshGalleryCount();
 })();
