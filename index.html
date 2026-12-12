@@ -375,6 +375,19 @@
     color: var(--muted);
   }
 
+  .pricing-hero-banner {
+    margin: 14px 0 22px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    font-size: clamp(16px, 2.2vw, 21px);
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
   /* Larger Layout Selection Grid */
   .layout-grid {
     display: grid;
@@ -493,17 +506,6 @@
   .card-name {
     font-size: 19px;
     font-weight: 700;
-  }
-
-  .price-tag {
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent);
-    color: #93c5fd;
-    font-size: 13px;
-    font-weight: 800;
-    white-space: nowrap;
   }
 
   .card-meta {
@@ -875,25 +877,26 @@
   }
 
   .class-fund-banner {
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--accent);
     background: var(--bg);
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 14px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: 17px;
+    font-weight: 800;
   }
 
   .free-badge {
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: 999px;
     background: rgba(22, 163, 74, 0.16);
     border: 1px solid var(--ok);
     color: #86efac;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 800;
   }
 
@@ -910,13 +913,13 @@
   }
 
   .copy-offer-title {
-    font-size: 16px;
-    font-weight: 700;
+    font-size: 18px;
+    font-weight: 800;
     margin: 0 0 4px;
   }
 
   .copy-offer-sub {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
     margin: 0;
   }
@@ -1158,9 +1161,13 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Choose Layout</h2>
-          <p class="section-sub">Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</p>
+          <p class="section-sub">Select your layout first — print prices are shown after.</p>
         </div>
         <button class="btn btn-primary btn-lg" id="toCaptureBtn" type="button">Next: Take Pics</button>
+      </div>
+
+      <div class="pricing-hero-banner">
+        Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.
       </div>
 
       <div class="layout-grid" id="layoutGrid">
@@ -1175,7 +1182,6 @@
           <div>
             <div class="card-name-row">
               <span class="card-name">1. 2x6 3 Shots</span>
-              <span class="price-tag">₱25</span>
             </div>
             <div class="card-meta">3 shots · Vertical strip</div>
           </div>
@@ -1193,7 +1199,6 @@
           <div>
             <div class="card-name-row">
               <span class="card-name">2. 2x6 4 Shots</span>
-              <span class="price-tag">₱25</span>
             </div>
             <div class="card-meta">4 shots · Vertical strip</div>
           </div>
@@ -1213,7 +1218,6 @@
           <div>
             <div class="card-name-row">
               <span class="card-name">3. 4x6 Double Strip</span>
-              <span class="price-tag">₱35</span>
             </div>
             <div class="card-meta">6 shots · Two 3-shot strips</div>
           </div>
@@ -1228,7 +1232,6 @@
           <div>
             <div class="card-name-row">
               <span class="card-name">4. 4x6 Single Shot</span>
-              <span class="price-tag">₱35</span>
             </div>
             <div class="card-meta">1 shot · Portrait 4x6</div>
           </div>
@@ -1243,7 +1246,6 @@
           <div>
             <div class="card-name-row">
               <span class="card-name">5. 4x6 Landscape 1 Shot</span>
-              <span class="price-tag">₱35</span>
             </div>
             <div class="card-meta">1 shot · Landscape 4x6</div>
           </div>
@@ -1377,7 +1379,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Strip Ready</h2>
-          <p class="section-sub">Free digital copy · All payments will go to the lazu class funds.</p>
+          <p class="section-sub">Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</p>
         </div>
         <button class="btn" id="startOverBtn" type="button">New Guest</button>
       </div>
@@ -1390,17 +1392,17 @@
         <div class="done-card">
           <div class="class-fund-banner">
             <span class="free-badge">FREE DIGITAL COPY</span>
-            <span style="color:var(--muted);">all payments will go to the lazu class funds</span>
+            <span>Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</span>
           </div>
 
           <div class="copy-offer">
             <div>
-              <p class="copy-offer-title" id="copyOfferTitle">want a physical copy? for 25 only</p>
+              <p class="copy-offer-title" id="copyOfferTitle">want a physical copy? for ₱25 only</p>
               <p class="copy-offer-sub">All payments will go to the lazu class funds. Tap Requested Code and show it at the booth counter.</p>
             </div>
             <div class="top-actions">
               <span class="paid-pill" id="paidStatusPill">UNPAID</span>
-              <button class="btn btn-sm" id="togglePaidBtn" type="button">Mark 25 Paid</button>
+              <button class="btn btn-sm" id="togglePaidBtn" type="button">Mark ₱25 Paid</button>
               <button class="btn btn-primary btn-sm" id="requestCodeBtn" type="button">Requested Code</button>
             </div>
           </div>
@@ -2544,7 +2546,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     await putLocalAlbum(localRecord);
 
-    // Always render strip and individual pics immediately on Done screen
     $("#finalStripImg").src = stripDataUrl;
     renderDonePics(photosSnapshot);
     updateDoneSectionUI();
@@ -2600,11 +2601,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   function updateDoneSectionUI() {
     const price = layoutPrice(state.layout);
-    $("#copyOfferTitle").textContent = `want a physical copy? for ${price} only`;
-    $("#togglePaidBtn").textContent = state.paid ? `Unmark ${price} Paid` : `Mark ${price} Paid`;
+    $("#copyOfferTitle").textContent = `want a physical copy? for ₱${price} only`;
+    $("#togglePaidBtn").textContent = state.paid ? `Unmark ₱${price} Paid` : `Mark ₱${price} Paid`;
 
     const pill = $("#paidStatusPill");
-    pill.textContent = state.paid ? `${price} PAID` : "UNPAID";
+    pill.textContent = state.paid ? `₱${price} PAID` : "UNPAID";
     pill.classList.toggle("is-paid", state.paid);
 
     $("#reqCodeText").textContent = state.requestCode || "LAZU-0000";
@@ -2681,7 +2682,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           <strong>${dateStr}</strong>
           <div class="top-actions">
             ${codeBadge}
-            <span class="paid-pill ${item.paid ? "is-paid" : ""}">${item.paid ? `${itemPrice} PAID` : "UNPAID"}</span>
+            <span class="paid-pill ${item.paid ? "is-paid" : ""}">${item.paid ? `₱${itemPrice} PAID` : "UNPAID"}</span>
           </div>
         </div>
       `;
@@ -2949,7 +2950,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         await patchPaidInSupabase(state.currentSessionId, state.paid);
       } catch {}
     }
-    showToast(state.paid ? `Marked ${price} Paid` : "Marked Unpaid");
+    showToast(state.paid ? `Marked ₱${price} Paid` : "Marked Unpaid");
   });
 
   $("#requestCodeBtn").addEventListener("click", async () => {
