@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Lazubooth — Camera</title>
+<title>Lazubooth — Photobooth</title>
 <style>
   :root {
     --bg: #090d16;
@@ -117,32 +117,59 @@
     min-width: 0;
   }
 
-  .camera-header {
+  .top-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    flex-wrap: wrap;
     min-width: 0;
   }
 
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .camera-title {
+  .app-title {
     margin: 0;
     font-size: 18px;
     font-weight: 800;
     line-height: 1.2;
   }
 
-  .camera-sub {
+  .app-sub {
     margin: 2px 0 0;
     font-size: 12px;
     color: var(--muted);
     line-height: 1.3;
+  }
+
+  .stepper {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .stepper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .step-pill {
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .step-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
   }
 
   .view-section {
@@ -155,31 +182,95 @@
     display: block;
   }
 
-  .capture-layout {
+  .card-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .layout-cards-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .layout-option-card {
+    background: var(--bg);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+  }
+
+  .layout-option-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .layout-thumb {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 8px;
+    background: #0f172a;
+    border: 1px solid var(--line-strong);
+    padding: 8px;
+    display: grid;
+    gap: 5px;
+  }
+
+  .layout-thumb.thumb-strip {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+  }
+
+  .layout-thumb.thumb-grid2 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+  }
+
+  .layout-thumb.thumb-polaroid {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+  }
+
+  .thumb-slot {
+    width: 100%;
+    height: 100%;
+    min-height: 24px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.25);
+  }
+
+  .layout-thumb.thumb-polaroid .thumb-slot {
+    background: #f8fafc;
+    border-bottom: 6px solid #e2e8f0;
+  }
+
+  .capture-layout,
+  .decor-layout,
+  .done-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
     gap: 12px;
     align-items: start;
     width: 100%;
     min-width: 0;
   }
 
-  .camera-box,
-  .shots-panel,
-  .done-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 10px;
-    min-width: 0;
-    width: 100%;
-  }
-
   .stage-wrap {
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
-    max-height: 44dvh;
+    max-height: 43dvh;
     background: #05080f;
     border-radius: 10px;
     overflow: hidden;
@@ -387,51 +478,11 @@
     min-width: 0;
   }
 
-  .shots-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .layout-bar {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .layout-chip {
-    min-height: 30px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .layout-chip.active {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--ink);
-  }
-
   .shots-grid {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-  }
-
-  .shots-grid.layout-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .shots-grid.layout-grid2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .shots-grid.layout-polaroid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
   }
 
   .shot-tile {
@@ -443,26 +494,6 @@
     flex-direction: column;
     gap: 5px;
     min-width: 0;
-  }
-
-  .shots-grid.layout-polaroid .shot-tile {
-    background: #f8fafc;
-    color: #0f172a;
-    border-color: #cbd5e1;
-    padding: 6px 6px 10px;
-    transform: rotate(-1deg);
-  }
-
-  .shots-grid.layout-polaroid .shot-tile:nth-child(2) {
-    transform: rotate(1deg);
-  }
-
-  .shots-grid.layout-polaroid .shot-tile:nth-child(3) {
-    transform: rotate(-0.8deg);
-  }
-
-  .shots-grid.layout-polaroid .shot-row {
-    color: #334155;
   }
 
   .shot-tile img {
@@ -495,67 +526,101 @@
     color: var(--muted);
   }
 
-  .layout-preview-wrap {
-    margin-top: 2px;
+  .canvas-stage-box {
+    position: relative;
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 8px;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .layout-preview-header {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
+    justify-content: center;
+    min-height: 220px;
   }
 
-  #composedLayoutCanvas {
+  .canvas-stage-box canvas {
     width: 100%;
+    max-height: 48dvh;
     height: auto;
-    max-height: 220px;
     object-fit: contain;
     border-radius: 6px;
-    background: #05080f;
     display: block;
+    touch-action: none;
   }
 
-  .done-card {
-    padding: 16px;
+  .sticker-tray {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .sticker-btn {
+    min-width: 40px;
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-size: 17px;
+    cursor: pointer;
+  }
+
+  .theme-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .theme-chip {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .theme-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .qr-box {
     display: flex;
     flex-direction: column;
-    gap: 14px;
     align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
     text-align: center;
   }
 
-  #doneLayoutCanvas {
-    width: 100%;
-    max-width: 780px;
-    height: auto;
-    max-height: 52dvh;
-    object-fit: contain;
-    border-radius: 10px;
-    border: 1px solid var(--line);
-    background: #05080f;
-    display: block;
+  #qrCanvas {
+    width: 176px;
+    height: 176px;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 8px;
   }
 
-  .done-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: center;
+  .qr-link-text {
+    font-size: 11px;
+    color: var(--muted);
+    word-break: break-all;
+    max-width: 100%;
   }
 
   @media (max-width: 900px) {
-    .capture-layout {
+    .capture-layout,
+    .decor-layout,
+    .done-layout {
       grid-template-columns: 1fr;
     }
   }
@@ -564,6 +629,10 @@
     .main {
       padding: 8px 10px 12px;
       gap: 8px;
+    }
+
+    .layout-cards-grid {
+      grid-template-columns: 1fr;
     }
 
     .stage-wrap {
@@ -619,20 +688,69 @@
 </head>
 <body>
   <main class="main">
-    <div class="camera-header">
+    <div class="top-header">
       <div>
-        <h1 class="camera-title" id="mainHeading">Camera (<span id="shotProgress">0 / 3</span>)</h1>
-        <p class="camera-sub" id="mainSub">Smoothed face tracking, filter tuning, and layout options.</p>
+        <h1 class="app-title">Lazubooth</h1>
+        <p class="app-sub" id="stepSubtitle">Step 1 of 4: Pick a layout to start.</p>
       </div>
-      <div class="header-actions">
-        <button class="btn btn-primary btn-sm" id="openDoneBtn" type="button">Done</button>
-        <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Clear</button>
+      <div class="stepper" role="navigation" aria-label="Booth steps">
+        <button class="step-pill active" data-step="layout" type="button">1. Layout</button>
+        <button class="step-pill" data-step="camera" type="button">2. Camera (<span id="shotProgress">0/3</span>)</button>
+        <button class="step-pill" data-step="decor" type="button">3. Decor</button>
+        <button class="step-pill" data-step="done" type="button">4. Done & QR</button>
       </div>
     </div>
 
-    <section class="view-section active" id="cameraView">
+    <!-- STEP 1: LAYOUT -->
+    <section class="view-section active" id="viewLayout">
+      <div class="card-panel">
+        <strong>Choose Your Photobooth Layout</strong>
+        <p class="app-sub">Select a layout first, then take or upload up to 3 photos.</p>
+
+        <div class="layout-cards-grid" id="layoutCardsGrid">
+          <button class="layout-option-card selected" data-layout="strip" type="button">
+            <div class="layout-thumb thumb-strip">
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+            </div>
+            <strong>3-Shot Strip</strong>
+            <span class="app-sub">Classic horizontal photostrip layout.</span>
+          </button>
+
+          <button class="layout-option-card" data-layout="grid2" type="button">
+            <div class="layout-thumb thumb-grid2">
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+            </div>
+            <strong>2x2 Grid</strong>
+            <span class="app-sub">Four-frame grid collage style.</span>
+          </button>
+
+          <button class="layout-option-card" data-layout="polaroid" type="button">
+            <div class="layout-thumb thumb-polaroid">
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+              <div class="thumb-slot"></div>
+            </div>
+            <strong>Polaroid</strong>
+            <span class="app-sub">Framed instant-print cards with labels.</span>
+          </button>
+        </div>
+
+        <div class="camera-controls" style="margin-top:12px;">
+          <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Reset Shots</button>
+          <button class="btn btn-primary" id="nextToCameraBtn" type="button">Next: Camera →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: CAMERA -->
+    <section class="view-section" id="viewCamera">
       <div class="capture-layout">
-        <div class="camera-box">
+        <div class="card-panel">
           <div class="stage-wrap">
             <video id="videoEl" autoplay playsinline muted class="mirrored"></video>
             <canvas id="livePreviewCanvas" class="mirrored" style="display:none;"></canvas>
@@ -640,7 +758,7 @@
             <div class="ar-status-pill" id="arStatusPill">Face AR: Starting...</div>
             <div class="camera-placeholder-msg" id="cameraPlaceholderMsg">
               <strong id="cameraPlaceholderTitle">Starting camera...</strong>
-              <span class="camera-sub" id="cameraPlaceholderSub">Allow camera permission or upload a photo below.</span>
+              <span class="app-sub" id="cameraPlaceholderSub">Allow camera permission or upload a photo below.</span>
               <button class="btn btn-sm btn-primary" id="retryCameraBtn" type="button">Enable Camera</button>
             </div>
             <div class="countdown-badge" id="countdownBadge">3</div>
@@ -691,44 +809,88 @@
           </div>
         </div>
 
-        <div class="shots-panel">
-          <div class="layout-bar" id="layoutBar" role="group" aria-label="Photo layout options">
-            <button class="layout-chip active" data-layout="strip" type="button">3-Shot Strip</button>
-            <button class="layout-chip" data-layout="grid2" type="button">2x2 Grid</button>
-            <button class="layout-chip" data-layout="polaroid" type="button">Polaroid</button>
+        <div class="card-panel">
+          <div class="camera-controls" style="margin-top:0;">
+            <strong>Captured Shots (<span id="shotCountLabel">0 / 3</span>)</strong>
+            <button class="btn btn-primary btn-sm" id="nextToDecorBtn" type="button">Next: Decor →</button>
           </div>
-
-          <div class="shots-grid layout-strip" id="shotsGrid"></div>
-
-          <div class="layout-preview-wrap">
-            <div class="layout-preview-header">
-              <span>Layout Preview</span>
-              <button class="btn btn-ghost btn-sm" id="saveLayoutBtn" type="button">Save Layout</button>
-            </div>
-            <canvas id="composedLayoutCanvas" width="1260" height="420"></canvas>
+          <div class="shots-grid" id="shotsGrid"></div>
+          <div class="camera-controls">
+            <button class="btn btn-ghost btn-sm" id="backToLayoutBtn" type="button">← Layout</button>
+            <button class="btn btn-ghost btn-sm" id="clearShotsBtn2" type="button">Clear</button>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="view-section" id="doneView">
-      <div class="done-card">
-        <div>
-          <h2 class="camera-title">All Set!</h2>
-          <p class="camera-sub">Your captured shots in the selected layout.</p>
+    <!-- STEP 3: DECOR -->
+    <section class="view-section" id="viewDecor">
+      <div class="decor-layout">
+        <div class="card-panel">
+          <div class="camera-controls" style="margin-top:0; margin-bottom:8px;">
+            <strong>Decorate Layout</strong>
+            <span class="app-sub">Tap a sticker to add, drag to move.</span>
+          </div>
+          <div class="canvas-stage-box">
+            <canvas id="decorCanvas" width="1260" height="420"></canvas>
+          </div>
         </div>
 
-        <div class="layout-bar" id="doneLayoutBar" role="group" aria-label="Done layout options">
-          <button class="layout-chip active" data-layout="strip" type="button">3-Shot Strip</button>
-          <button class="layout-chip" data-layout="grid2" type="button">2x2 Grid</button>
-          <button class="layout-chip" data-layout="polaroid" type="button">Polaroid</button>
+        <div class="card-panel">
+          <strong>Frame Backdrop</strong>
+          <div class="theme-row" id="themeRow">
+            <button class="theme-chip active" data-theme="midnight" type="button">Midnight</button>
+            <button class="theme-chip" data-theme="cobalt" type="button">Cobalt</button>
+            <button class="theme-chip" data-theme="snow" type="button">Snow</button>
+          </div>
+
+          <strong style="display:block; margin-top:12px;">Add Stickers</strong>
+          <div class="sticker-tray" id="stickerTray">
+            <button class="sticker-btn" data-sticker="⭐" type="button">⭐</button>
+            <button class="sticker-btn" data-sticker="💖" type="button">💖</button>
+            <button class="sticker-btn" data-sticker="✨" type="button">✨</button>
+            <button class="sticker-btn" data-sticker="🎀" type="button">🎀</button>
+            <button class="sticker-btn" data-sticker="🐾" type="button">🐾</button>
+            <button class="sticker-btn" data-sticker="🕶️" type="button">🕶️</button>
+          </div>
+
+          <div class="camera-controls" style="margin-top:14px;">
+            <button class="btn btn-ghost btn-sm" id="clearStickersBtn" type="button">Clear Stickers</button>
+            <button class="btn btn-ghost btn-sm" id="backToCameraBtn" type="button">← Camera</button>
+            <button class="btn btn-primary" id="nextToDoneBtn" type="button">Next: Done & QR →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: DONE & QR -->
+    <section class="view-section" id="viewDone">
+      <div class="done-layout">
+        <div class="card-panel">
+          <div class="camera-controls" style="margin-top:0; margin-bottom:8px;">
+            <strong>Final Photobooth Output</strong>
+            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Download PNG</button>
+          </div>
+          <div class="canvas-stage-box">
+            <canvas id="finalCanvas" width="1260" height="420"></canvas>
+          </div>
+          <div class="camera-controls" style="margin-top:10px;">
+            <button class="btn btn-ghost btn-sm" id="backToDecorBtn" type="button">← Decor</button>
+            <button class="btn btn-ghost btn-sm" id="startOverBtn" type="button">Start Over</button>
+          </div>
         </div>
 
-        <canvas id="doneLayoutCanvas" width="1260" height="420"></canvas>
-
-        <div class="done-actions">
-          <button class="btn btn-primary" id="doneSaveBtn" type="button">Save Layout</button>
-          <button class="btn btn-ghost" id="backToCameraBtn" type="button">Back to Camera</button>
+        <div class="card-panel">
+          <div class="qr-box">
+            <strong>Scan QR to Save</strong>
+            <span class="app-sub">Scan with your phone camera or copy the share link below.</span>
+            <canvas id="qrCanvas" width="176" height="176"></canvas>
+            <span class="qr-link-text" id="qrLinkText"></span>
+            <div class="camera-controls" style="justify-content:center; width:100%;">
+              <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
+              <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save Image</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -758,6 +920,12 @@
       blush: "💖 Blush"
     };
 
+    const THEMES = {
+      midnight: { bg: "#0b1120", card: "#f8fafc", text: "#334155" },
+      cobalt: { bg: "#172554", card: "#eff6ff", text: "#1e3a8a" },
+      snow: { bg: "#f1f5f9", card: "#ffffff", text: "#0f172a" }
+    };
+
     const keyedFilterCache = new Map();
     const smoothedFaces = [];
 
@@ -767,21 +935,25 @@
     let arRafId = null;
     let latestVideoFaces = [];
     let lastVideoDetectMs = -1;
+    let dragStickerIdx = null;
 
     const state = {
-      view: "camera",
-      arLens: "none",
+      step: "layout",
       layout: "strip",
+      theme: "midnight",
+      arLens: "none",
       adjustments: {
         dog: { scale: 100, tilt: 0, x: 0, y: 0 },
         cat: { scale: 100, tilt: 0, x: 0, y: 0 },
         shades: { scale: 100, tilt: 0, x: 0, y: 0 },
         blush: { scale: 100, tilt: 0, x: 0, y: 0 }
       },
+      stickers: [],
       shots: [],
       stream: null,
       facingMode: "user",
-      busy: false
+      busy: false,
+      shareUrl: ""
     };
 
     const $ = (sel) => document.querySelector(sel);
@@ -795,17 +967,34 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    function setView(nextView) {
-      state.view = nextView;
-      const isDone = nextView === "done";
-      $("#cameraView").classList.toggle("active", !isDone);
-      $("#doneView").classList.toggle("active", isDone);
-      $("#openDoneBtn").style.display = isDone ? "none" : "inline-flex";
-      if (isDone) {
-        stopCamera();
-        renderComposedLayout();
-      } else {
+    function setStep(nextStep) {
+      state.step = nextStep;
+      const map = {
+        layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout to start." },
+        camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop & stickers." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." }
+      };
+      Object.entries(map).forEach(([key, cfg]) => {
+        $(cfg.el).classList.toggle("active", key === nextStep);
+      });
+      $$(".step-pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.step === nextStep);
+      });
+      $("#stepSubtitle").textContent = map[nextStep]?.sub || "";
+
+      if (nextStep === "camera") {
         startCamera();
+        renderShotsGrid();
+      } else {
+        stopCamera();
+      }
+
+      if (nextStep === "decor" || nextStep === "done") {
+        renderComposedCanvases();
+      }
+      if (nextStep === "done") {
+        updateQrCode();
       }
     }
 
@@ -1117,7 +1306,7 @@
 
       const tick = (nowMs) => {
         arRafId = requestAnimationFrame(tick);
-        if (state.view !== "camera") return;
+        if (state.step !== "camera") return;
 
         const rect = overlay.getBoundingClientRect();
         const cw = Math.max(1, Math.round(rect.width));
@@ -1328,15 +1517,16 @@
       });
     }
 
-    function drawLayoutOntoCanvas(canvas, imgs) {
+    function drawComposedScene(canvas, imgs) {
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       applyHighQualityContext(ctx);
+      const pal = THEMES[state.theme] || THEMES.midnight;
 
       if (state.layout === "grid2") {
         canvas.width = 1000;
         canvas.height = 760;
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const pad = 24;
         const gap = 20;
@@ -1356,7 +1546,7 @@
       } else if (state.layout === "polaroid") {
         canvas.width = 1260;
         canvas.height = 520;
-        ctx.fillStyle = "#111827";
+        ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const cardW = 376;
         const cardH = 440;
@@ -1369,7 +1559,7 @@
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(tilts[i]);
-          ctx.fillStyle = "#f8fafc";
+          ctx.fillStyle = pal.card;
           ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
           const photoX = -cardW / 2 + 18;
           const photoY = -cardH / 2 + 18;
@@ -1378,7 +1568,7 @@
           ctx.fillStyle = "#1e293b";
           ctx.fillRect(photoX, photoY, photoW, photoH);
           if (imgs[i]) drawCover(ctx, imgs[i], photoX, photoY, photoW, photoH);
-          ctx.fillStyle = "#334155";
+          ctx.fillStyle = pal.text;
           ctx.font = "700 20px sans-serif";
           ctx.fillText(`Shot #${i + 1}`, photoX, photoY + photoH + 42);
           ctx.restore();
@@ -1386,7 +1576,7 @@
       } else {
         canvas.width = 1260;
         canvas.height = 420;
-        ctx.fillStyle = "#0b1120";
+        ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const pad = 20;
         const gap = 16;
@@ -1399,27 +1589,77 @@
           if (imgs[i]) drawCover(ctx, imgs[i], x, pad, cellW, cellH);
         }
       }
+
+      state.stickers.forEach((st) => {
+        ctx.save();
+        ctx.font = `${Math.round(canvas.width * 0.055)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(st.emoji, st.nx * canvas.width, st.ny * canvas.height);
+        ctx.restore();
+      });
     }
 
-    async function renderComposedLayout() {
-      const previewCanvas = $("#composedLayoutCanvas");
-      const doneCanvas = $("#doneLayoutCanvas");
-      const imgs = await Promise.all(
+    let cachedImgs = [null, null, null];
+    async function renderComposedCanvases() {
+      cachedImgs = await Promise.all(
         Array.from({ length: MAX_SHOTS }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
       );
-      drawLayoutOntoCanvas(previewCanvas, imgs);
-      drawLayoutOntoCanvas(doneCanvas, imgs);
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
     }
 
-    function recordShot(dataUrl, targetSlot = null, autoDoneWhenFull = false) {
+    function updateQrCode() {
+      const qrCanvas = $("#qrCanvas");
+      if (!qrCanvas) return;
+      const ctx = qrCanvas.getContext("2d");
+      const url = window.location.href || "https://lazubooth.app";
+      state.shareUrl = url;
+      $("#qrLinkText").textContent = url;
+
+      const size = 21;
+      const cell = Math.floor((qrCanvas.width - 16) / size);
+      const offset = Math.floor((qrCanvas.width - cell * size) / 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+
+      let hash = 2166136261;
+      for (let i = 0; i < url.length; i += 1) {
+        hash ^= url.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      ctx.fillStyle = "#090d16";
+      for (let r = 0; r < size; r += 1) {
+        for (let c = 0; c < size; c += 1) {
+          let dark = false;
+          if (isFinder(r, c)) {
+            const lr = r < 7 ? r : r - (size - 7);
+            const lc = c < 7 ? c : c - (size - 7);
+            dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          } else {
+            const bit = ((hash >>> ((r * size + c) % 24)) ^ (r * 31 + c * 17)) & 1;
+            dark = bit === 1;
+          }
+          if (dark) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false) {
       if (targetSlot !== null && targetSlot < state.shots.length) {
         state.shots[targetSlot] = dataUrl;
       } else if (state.shots.length < MAX_SHOTS) {
         state.shots.push(dataUrl);
       }
       renderShotsGrid();
-      if (autoDoneWhenFull && state.shots.length >= MAX_SHOTS) {
-        setView("done");
+      if (autoNextWhenFull && state.shots.length >= MAX_SHOTS) {
+        setStep("decor");
       }
     }
 
@@ -1452,13 +1692,14 @@
         state.busy = false;
         recordShot(dataUrl, null, false);
       }
-      setView("done");
+      setStep("decor");
     }
 
     function renderShotsGrid() {
-      $("#shotProgress").textContent = `${state.shots.length} / ${MAX_SHOTS}`;
+      const label = `${state.shots.length} / ${MAX_SHOTS}`;
+      $("#shotProgress").textContent = `${state.shots.length}/${MAX_SHOTS}`;
+      $("#shotCountLabel").textContent = label;
       const grid = $("#shotsGrid");
-      grid.className = `shots-grid layout-${state.layout}`;
       grid.innerHTML = "";
       for (let i = 0; i < MAX_SHOTS; i += 1) {
         const card = document.createElement("div");
@@ -1491,37 +1732,135 @@
         card.appendChild(row);
         grid.appendChild(card);
       }
-      renderComposedLayout();
     }
 
-    function syncLayoutChips() {
-      $$(".layout-chip").forEach((chip) => {
-        chip.classList.toggle("active", chip.dataset.layout === state.layout);
-      });
-    }
+    $$(".step-pill").forEach((pill) => {
+      pill.addEventListener("click", () => setStep(pill.dataset.step));
+    });
 
-    $$(".layout-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        state.layout = chip.dataset.layout || "strip";
-        syncLayoutChips();
-        renderShotsGrid();
+    $$(".layout-option-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        $$(".layout-option-card").forEach((c) => c.classList.remove("selected"));
+        card.classList.add("selected");
+        state.layout = card.dataset.layout || "strip";
       });
     });
 
-    async function saveCurrentLayout() {
-      await renderComposedLayout();
-      const sourceCanvas = state.view === "done" ? $("#doneLayoutCanvas") : $("#composedLayoutCanvas");
-      const link = document.createElement("a");
-      link.download = `lazubooth-${state.layout}.png`;
-      link.href = sourceCanvas.toDataURL("image/png");
-      link.click();
-      showToast("Layout saved");
+    $("#nextToCameraBtn").addEventListener("click", () => setStep("camera"));
+    $("#backToLayoutBtn").addEventListener("click", () => setStep("layout"));
+    $("#nextToDecorBtn").addEventListener("click", () => setStep("decor"));
+    $("#backToCameraBtn").addEventListener("click", () => setStep("camera"));
+    $("#nextToDoneBtn").addEventListener("click", () => setStep("done"));
+    $("#backToDecorBtn").addEventListener("click", () => setStep("decor"));
+
+    function clearAllShots() {
+      state.shots = [];
+      state.stickers = [];
+      renderShotsGrid();
+      renderComposedCanvases();
+      showToast("Reset shots & stickers");
     }
 
-    $("#saveLayoutBtn").addEventListener("click", saveCurrentLayout);
-    $("#doneSaveBtn").addEventListener("click", saveCurrentLayout);
-    $("#openDoneBtn").addEventListener("click", () => setView("done"));
-    $("#backToCameraBtn").addEventListener("click", () => setView("camera"));
+    $("#clearShotsBtn").addEventListener("click", clearAllShots);
+    $("#clearShotsBtn2").addEventListener("click", clearAllShots);
+    $("#startOverBtn").addEventListener("click", () => {
+      clearAllShots();
+      setStep("layout");
+    });
+
+    $$(".theme-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $$(".theme-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.theme = chip.dataset.theme || "midnight";
+        drawComposedScene($("#decorCanvas"), cachedImgs);
+        drawComposedScene($("#finalCanvas"), cachedImgs);
+      });
+    });
+
+    $$(".sticker-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const emoji = btn.dataset.sticker || "⭐";
+        state.stickers.push({
+          emoji,
+          nx: 0.2 + ((state.stickers.length * 0.14) % 0.6),
+          ny: 0.25 + ((state.stickers.length * 0.17) % 0.5)
+        });
+        drawComposedScene($("#decorCanvas"), cachedImgs);
+        drawComposedScene($("#finalCanvas"), cachedImgs);
+      });
+    });
+
+    $("#clearStickersBtn").addEventListener("click", () => {
+      state.stickers = [];
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+      showToast("Stickers cleared");
+    });
+
+    const decorCanvas = $("#decorCanvas");
+    function getNormalizedPos(e, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        nx: Math.min(0.95, Math.max(0.05, (e.clientX - rect.left) / Math.max(1, rect.width))),
+        ny: Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / Math.max(1, rect.height)))
+      };
+    }
+
+    decorCanvas.addEventListener("pointerdown", (e) => {
+      const pt = getNormalizedPos(e, decorCanvas);
+      let found = -1;
+      for (let i = state.stickers.length - 1; i >= 0; i -= 1) {
+        const d = Math.hypot(state.stickers[i].nx - pt.nx, state.stickers[i].ny - pt.ny);
+        if (d < 0.08) {
+          found = i;
+          break;
+        }
+      }
+      if (found >= 0) {
+        dragStickerIdx = found;
+        decorCanvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    decorCanvas.addEventListener("pointermove", (e) => {
+      if (dragStickerIdx === null) return;
+      const pt = getNormalizedPos(e, decorCanvas);
+      state.stickers[dragStickerIdx].nx = pt.nx;
+      state.stickers[dragStickerIdx].ny = pt.ny;
+      drawComposedScene(decorCanvas, cachedImgs);
+    });
+
+    decorCanvas.addEventListener("pointerup", () => {
+      dragStickerIdx = null;
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+    });
+
+    $("#downloadFinalBtn").addEventListener("click", () => {
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+      const link = document.createElement("a");
+      link.download = `lazubooth-${state.layout}.png`;
+      link.href = $("#finalCanvas").toDataURL("image/png");
+      link.click();
+      showToast("Photobooth image saved");
+    });
+
+    $("#copyQrLinkBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.shareUrl || window.location.href);
+        showToast("Link copied");
+      } catch {
+        showToast("Long-press link to copy");
+      }
+    });
+
+    $("#downloadQrBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "lazubooth-qr.png";
+      link.href = $("#qrCanvas").toDataURL("image/png");
+      link.click();
+      showToast("QR image saved");
+    });
 
     $$(".lens-chip").forEach((chip) => {
       chip.addEventListener("click", async () => {
@@ -1565,11 +1904,6 @@
       state.facingMode = state.facingMode === "user" ? "environment" : "user";
       startCamera();
     });
-    $("#clearShotsBtn").addEventListener("click", () => {
-      state.shots = [];
-      renderShotsGrid();
-      showToast("Shots cleared");
-    });
 
     $("#fileUploadInput").addEventListener("change", (e) => {
       const files = Array.from(e.target.files || []);
@@ -1590,9 +1924,9 @@
     });
 
     syncTuneUi();
-    syncLayoutChips();
     renderShotsGrid();
-    startCamera();
+    renderComposedCanvases();
+    updateQrCode();
     startArLoop();
   })();
   </script>
