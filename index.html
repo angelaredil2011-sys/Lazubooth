@@ -19,6 +19,7 @@
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --accent-soft: rgba(37, 99, 235, 0.18);
+    --ok: #22c55e;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -143,6 +144,13 @@
     line-height: 1.3;
   }
 
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
   .stepper {
     display: flex;
     gap: 6px;
@@ -173,6 +181,36 @@
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--ink);
+  }
+
+  .supabase-drawer {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 12px;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .supabase-drawer.open {
+    display: flex;
+  }
+
+  .supabase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .supabase-status {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .supabase-status.connected {
+    color: #86efac;
   }
 
   .view-section {
@@ -788,11 +826,11 @@
   }
 
   #qrCanvas {
-    width: 184px;
-    height: 184px;
+    width: 196px;
+    height: 196px;
     border-radius: 8px;
     background: #ffffff;
-    padding: 6px;
+    padding: 8px;
   }
 
   .qr-link-text {
@@ -804,7 +842,7 @@
 
   .folders-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 10px;
     margin-top: 12px;
   }
@@ -839,13 +877,28 @@
     color: var(--muted);
   }
 
+  .folder-strip-wrap {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .folder-strip-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #93c5fd;
+  }
+
   .folder-preview-strip {
     width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 7px;
+    max-height: 210px;
+    object-fit: contain;
+    border-radius: 6px;
     background: #05080f;
-    border: 1px solid var(--line);
     display: block;
   }
 
@@ -877,7 +930,7 @@
 
   .opened-files-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
     gap: 10px;
   }
 
@@ -892,10 +945,14 @@
     min-width: 0;
   }
 
+  .file-tile.strip-tile {
+    border-color: var(--accent);
+  }
+
   .file-tile img {
     width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+    max-height: 240px;
+    object-fit: contain;
     border-radius: 6px;
     background: #05080f;
     display: block;
@@ -1013,8 +1070,30 @@
         <h1 class="app-title">Lazubooth</h1>
         <p class="app-sub" id="stepSubtitle">Cover Page: Welcome to Lazubooth.</p>
       </div>
-      <div class="stepper" role="navigation" aria-label="Gallery navigation">
-        <button class="step-pill" data-step="gallery" type="button">Gallery (<span id="folderCountPill">0</span>)</button>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" id="toggleSupabaseBtn" type="button">Supabase</button>
+        <div class="stepper" role="navigation" aria-label="Gallery navigation">
+          <button class="step-pill" data-step="gallery" type="button">Gallery (<span id="folderCountPill">0</span>)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="supabase-drawer" id="supabaseDrawer">
+      <div class="camera-controls" style="margin-top:0;">
+        <div>
+          <strong>Supabase Connection</strong>
+          <div class="supabase-status" id="supabaseStatusText">Not connected (local storage active)</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" id="syncGalleryFromDbBtn" type="button">Pull Sessions</button>
+          <button class="btn btn-primary btn-sm" id="saveSupabaseBtn" type="button">Connect &amp; Save</button>
+        </div>
+      </div>
+      <div class="supabase-grid">
+        <input id="sbUrlInput" class="text-input" type="url" placeholder="https://xyz.supabase.co" />
+        <input id="sbKeyInput" class="text-input" type="password" placeholder="Supabase Anon / Publishable Key" />
+        <input id="sbBucketInput" class="text-input" type="text" placeholder="Bucket (e.g. lazubooth)" />
+        <input id="sbTableInput" class="text-input" type="text" placeholder="Table (e.g. booth_sessions)" />
       </div>
     </div>
 
@@ -1324,7 +1403,10 @@
         <div class="card-panel">
           <div class="camera-controls" style="margin-top:0; margin-bottom:8px;">
             <strong>Final Photobooth Output</strong>
-            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip & PNG</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" id="uploadSupabaseBtn" type="button">Upload to Supabase</button>
+              <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip & PNG</button>
+            </div>
           </div>
           <div class="canvas-stage-box">
             <canvas id="finalCanvas" width="600" height="1800"></canvas>
@@ -1338,8 +1420,8 @@
         <div class="card-panel">
           <div class="qr-box">
             <strong>Scan QR to Open</strong>
-            <span class="app-sub">Point your phone camera at this QR code to open the link.</span>
-            <canvas id="qrCanvas" width="184" height="184"></canvas>
+            <span class="app-sub" id="qrCaptionText">Point your phone camera at this QR code to open the strip link.</span>
+            <canvas id="qrCanvas" width="196" height="196"></canvas>
             <span class="qr-link-text" id="qrLinkText"></span>
             <div class="camera-controls" style="justify-content:center; width:100%;">
               <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
@@ -1371,12 +1453,14 @@
 
   <script type="module">
   import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
-  import "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+  import QRCode from "https://esm.sh/qrcode@1.5.4";
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   (() => {
     const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
     const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
+    const SUPABASE_CONFIG_KEY = "lazubooth_supabase_config_v1";
 
     const STRIP_BG_ASSETS = [
       "21.jpg", "4.jpg", "3.jpg", "2.jpg", "1.jpg",
@@ -1433,6 +1517,24 @@
     let dragStickerIdx = null;
     let cachedImgs = [];
     let activeBgImg = null;
+    let composeQueue = Promise.resolve();
+    let supabaseClient = null;
+
+    function loadSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            url: (parsed.url || "").trim(),
+            anonKey: (parsed.anonKey || "").trim(),
+            bucket: (parsed.bucket || "lazubooth").trim(),
+            table: (parsed.table || "booth_sessions").trim()
+          };
+        }
+      } catch {}
+      return { url: "", anonKey: "", bucket: "lazubooth", table: "booth_sessions" };
+    }
 
     function loadFoldersFromStorage() {
       try {
@@ -1468,16 +1570,173 @@
       shareUrl: "",
       activeSessionFolderId: null,
       openedFolderId: null,
-      folders: loadFoldersFromStorage()
+      folders: loadFoldersFromStorage(),
+      supabase: loadSupabaseConfig()
     };
 
     const $ = (sel) => document.querySelector(sel);
     const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+    function initSupabaseClient() {
+      const { url, anonKey, bucket, table } = state.supabase;
+      const statusEl = $("#supabaseStatusText");
+      const btnEl = $("#toggleSupabaseBtn");
+      if (url && anonKey) {
+        try {
+          supabaseClient = createClient(url, anonKey);
+          statusEl.textContent = `Connected · Bucket "${bucket}" · Table "${table}"`;
+          statusEl.classList.add("connected");
+          btnEl.textContent = "Supabase ✓";
+          return true;
+        } catch (err) {
+          console.warn("Supabase init failed:", err);
+        }
+      }
+      supabaseClient = null;
+      statusEl.textContent = "Not connected (local storage active)";
+      statusEl.classList.remove("connected");
+      btnEl.textContent = "Supabase";
+      return false;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const [header, base64] = dataUrl.split(",");
+      const mimeMatch = header && header.match(/data:(.*?);base64/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/png";
+      const binary = atob(base64 || "");
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function uploadDataUrlToStorage(dataUrl, objectPath) {
+      if (!supabaseClient || !dataUrl) return null;
+      const bucket = state.supabase.bucket || "lazubooth";
+      const blob = dataUrlToBlob(dataUrl);
+      const { error } = await supabaseClient.storage
+        .from(bucket)
+        .upload(objectPath, blob, { contentType: blob.type || "image/png", upsert: true });
+      if (error) throw error;
+      const { data } = supabaseClient.storage.from(bucket).getPublicUrl(objectPath);
+      return data?.publicUrl || null;
+    }
+
+    async function upsertSessionRecord(folder) {
+      if (!supabaseClient || !folder) return;
+      const table = state.supabase.table || "booth_sessions";
+      const payload = {
+        id: folder.id,
+        folder_name: folder.name,
+        layout_id: folder.layoutId || state.layout,
+        strip_url: folder.remoteStripUrl || null,
+        indiv_urls: folder.remoteIndivUrls || [],
+        updated_at: new Date(folder.updatedAt || Date.now()).toISOString()
+      };
+      const { error } = await supabaseClient.from(table).upsert(payload, { onConflict: "id" });
+      if (error) {
+        console.warn("Session row upsert skipped:", error.message);
+      }
+    }
+
+    async function syncSessionToSupabase(folder, { silent = false } = {}) {
+      if (!supabaseClient || !folder) return null;
+      try {
+        const indivUrls = Array.isArray(folder.remoteIndivUrls) ? [...folder.remoteIndivUrls] : [];
+        for (let i = 0; i < folder.indivPics.length; i += 1) {
+          const pic = folder.indivPics[i];
+          if (pic?.dataUrl && !indivUrls[i]) {
+            const url = await uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.png`);
+            if (url) indivUrls[i] = url;
+          }
+        }
+        folder.remoteIndivUrls = indivUrls.filter(Boolean);
+
+        if (folder.stripDataUrl) {
+          const stripUrl = await uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.png`);
+          if (stripUrl) {
+            folder.remoteStripUrl = stripUrl;
+          }
+        }
+
+        await upsertSessionRecord(folder);
+        persistFolders();
+        renderFoldersGallery();
+        updateQrCode();
+        if (!silent) showToast(`Synced ${folder.name} to Supabase`);
+        return folder.remoteStripUrl || null;
+      } catch (err) {
+        console.warn("Supabase upload failed:", err);
+        if (!silent) showToast(`Supabase error: ${err.message || "check bucket policy"}`);
+        return null;
+      }
+    }
+
+    async function pullSessionsFromSupabase() {
+      if (!supabaseClient) {
+        showToast("Enter Supabase URL & Key first");
+        return;
+      }
+      const table = state.supabase.table || "booth_sessions";
+      try {
+        const { data, error } = await supabaseClient
+          .from(table)
+          .select("*")
+          .order("updated_at", { ascending: false })
+          .limit(30);
+        if (error) throw error;
+        if (Array.isArray(data) && data.length) {
+          data.forEach((row) => {
+            const existing = state.folders.find((f) => f.id === row.id || f.name === row.folder_name);
+            const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls : [];
+            if (existing) {
+              existing.remoteStripUrl = row.strip_url || existing.remoteStripUrl || null;
+              existing.remoteIndivUrls = remoteIndiv.length ? remoteIndiv : (existing.remoteIndivUrls || []);
+              if (!existing.stripDataUrl && row.strip_url) existing.stripDataUrl = row.strip_url;
+              if (!existing.indivPics.length && remoteIndiv.length) {
+                existing.indivPics = remoteIndiv.map((u, idx) => ({
+                  id: `rem_${row.id}_${idx}`,
+                  fileName: `${row.folder_name}_pic${idx + 1}`,
+                  dataUrl: u
+                }));
+              }
+            } else {
+              state.folders.push({
+                id: row.id || `db_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                name: row.folder_name || "00001",
+                minuteKey: (row.folder_name || "0000").slice(0, 4),
+                layoutId: row.layout_id || "1",
+                indivPics: remoteIndiv.map((u, idx) => ({
+                  id: `rem_${idx}`,
+                  fileName: `${row.folder_name}_pic${idx + 1}`,
+                  dataUrl: u
+                })),
+                stripDataUrl: row.strip_url || null,
+                remoteStripUrl: row.strip_url || null,
+                remoteIndivUrls: remoteIndiv,
+                updatedAt: row.updated_at ? Date.parse(row.updated_at) : Date.now()
+              });
+            }
+          });
+          persistFolders();
+          renderFoldersGallery();
+          showToast(`Pulled ${data.length} session(s) from Supabase`);
+        } else {
+          showToast("No sessions found in Supabase table");
+        }
+      } catch (err) {
+        showToast(`Pull failed: ${err.message || "check table"}`);
+      }
+    }
+
     function persistFolders() {
       try {
         localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
-      } catch {}
+      } catch (err) {
+        console.warn("Storage quota reached, keeping in-memory folders:", err);
+      }
     }
 
     function nextMinuteFolderName() {
@@ -1502,6 +1761,8 @@
         layoutId: state.layout,
         indivPics: [],
         stripDataUrl: null,
+        remoteStripUrl: null,
+        remoteIndivUrls: [],
         updatedAt: Date.now()
       };
       state.folders.unshift(folder);
@@ -1527,6 +1788,7 @@
     }
 
     function saveStripToSessionFolder(stripDataUrl) {
+      if (!stripDataUrl) return null;
       const folder = ensureSessionFolder();
       folder.layoutId = state.layout;
       folder.stripDataUrl = stripDataUrl;
@@ -1545,7 +1807,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
     function syncLayoutLabels() {
@@ -1582,7 +1844,7 @@
       }
 
       if (nextStep === "decor" || nextStep === "done") {
-        renderComposedCanvases();
+        renderComposedCanvases({ syncFolder: state.shots.length > 0, uploadCloud: nextStep === "done" });
       }
       if (nextStep === "done") {
         updateQrCode();
@@ -1649,8 +1911,7 @@
         chip.classList.toggle("active", (chip.dataset.bg || "") === state.stripBg);
       });
       activeBgImg = state.stripBg ? await loadBgAsset(state.stripBg) : null;
-      drawComposedScene($("#decorCanvas"), cachedImgs);
-      drawComposedScene($("#finalCanvas"), cachedImgs);
+      await renderComposedCanvases({ syncFolder: state.shots.length > 0 });
     }
 
     function syncTuneUi() {
@@ -2232,65 +2493,66 @@
       });
     }
 
-    async function renderComposedCanvases() {
-      const spec = getActiveLayoutSpec();
-      if (state.stripBg && !activeBgImg) {
-        activeBgImg = await loadBgAsset(state.stripBg);
-      }
-      cachedImgs = await Promise.all(
-        Array.from({ length: spec.shots }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
-      );
-      drawComposedScene($("#decorCanvas"), cachedImgs);
-      drawComposedScene($("#finalCanvas"), cachedImgs);
-    }
+    function renderComposedCanvases({ syncFolder = false, uploadCloud = false } = {}) {
+      composeQueue = composeQueue.then(async () => {
+        const spec = getActiveLayoutSpec();
+        if (state.stripBg && !activeBgImg) {
+          activeBgImg = await loadBgAsset(state.stripBg);
+        }
+        cachedImgs = await Promise.all(
+          Array.from({ length: spec.shots }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
+        );
+        const decorCanvas = $("#decorCanvas");
+        const finalCanvas = $("#finalCanvas");
+        drawComposedScene(decorCanvas, cachedImgs);
+        drawComposedScene(finalCanvas, cachedImgs);
 
-    function updateQrCode() {
-      const qrCanvas = $("#qrCanvas");
-      if (!qrCanvas) return;
-      const ctx = qrCanvas.getContext("2d");
-      const currentHref = window.location.href || "";
-      const url = /^https?:\/\//i.test(currentHref) ? currentHref : "https://lazubooth.app";
-      state.shareUrl = url;
-      $("#qrLinkText").textContent = url;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
-
-      const qrFactory = typeof qrcode === "function" ? qrcode : globalThis.qrcode;
-      if (typeof qrFactory === "function") {
-        const qr = qrFactory(0, "M");
-        qr.addData(url);
-        qr.make();
-
-        const count = qr.getModuleCount();
-        const quietModules = 4;
-        const totalModules = count + quietModules * 2;
-        const cell = Math.max(2, Math.floor(qrCanvas.width / totalModules));
-        const origin = Math.floor((qrCanvas.width - cell * totalModules) / 2);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(origin, origin, cell * totalModules, cell * totalModules);
-
-        ctx.fillStyle = "#090d16";
-        for (let r = 0; r < count; r += 1) {
-          for (let c = 0; c < count; c += 1) {
-            if (qr.isDark(r, c)) {
-              ctx.fillRect(
-                origin + (c + quietModules) * cell,
-                origin + (r + quietModules) * cell,
-                cell,
-                cell
-              );
+        if (syncFolder && state.shots.length > 0) {
+          const sourceCanvas = finalCanvas || decorCanvas;
+          if (sourceCanvas && sourceCanvas.width && sourceCanvas.height) {
+            const folder = saveStripToSessionFolder(sourceCanvas.toDataURL("image/png"));
+            if (uploadCloud && supabaseClient && folder) {
+              await syncSessionToSupabase(folder, { silent: true });
             }
           }
         }
-      } else {
-        ctx.fillStyle = "#090d16";
-        ctx.font = "600 12px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("QR library offline", qrCanvas.width / 2, qrCanvas.height / 2 - 8);
-        ctx.fillText("Copy link below", qrCanvas.width / 2, qrCanvas.height / 2 + 10);
+      });
+      return composeQueue;
+    }
+
+    function resolveQrTargetUrl() {
+      const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
+      if (activeFolder?.remoteStripUrl) {
+        return activeFolder.remoteStripUrl;
+      }
+      const currentHref = window.location.href || "";
+      return /^https?:\/\//i.test(currentHref) ? currentHref : "https://lazubooth.app";
+    }
+
+    async function updateQrCode() {
+      const qrCanvas = $("#qrCanvas");
+      if (!qrCanvas) return;
+      const url = resolveQrTargetUrl();
+      state.shareUrl = url;
+      $("#qrLinkText").textContent = url;
+
+      const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
+      $("#qrCaptionText").textContent = activeFolder?.remoteStripUrl
+        ? `Scan to open uploaded strip for folder ${activeFolder.name}.`
+        : "Point your phone camera at this QR code to open the link.";
+
+      try {
+        await QRCode.toCanvas(qrCanvas, url, {
+          width: 180,
+          margin: 4,
+          errorCorrectionLevel: "M",
+          color: {
+            dark: "#090d16",
+            light: "#ffffff"
+          }
+        });
+      } catch (err) {
+        console.warn("QR render error:", err);
       }
     }
 
@@ -2304,6 +2566,7 @@
         state.shots.push(dataUrl);
       }
       recordIndivInSessionFolder(dataUrl, slotIdx);
+      renderComposedCanvases({ syncFolder: true });
       renderShotsGrid();
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
@@ -2343,6 +2606,7 @@
         state.busy = false;
         recordShot(dataUrl, null, false);
       }
+      await renderComposedCanvases({ syncFolder: true });
       setStep("decor");
     }
 
@@ -2414,7 +2678,7 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "1 strip saved" : "strip not saved yet"}`;
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "Strip included" : "Strip pending"}${openedFolder.remoteStripUrl ? " · Cloud URL ready" : ""}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -2436,16 +2700,16 @@
 
         if (openedFolder.stripDataUrl) {
           const stripTile = document.createElement("div");
-          stripTile.className = "file-tile";
+          stripTile.className = "file-tile strip-tile";
 
           const sImg = document.createElement("img");
-          sImg.src = openedFolder.stripDataUrl;
+          sImg.src = openedFolder.remoteStripUrl || openedFolder.stripDataUrl;
           sImg.alt = `${openedFolder.name}_strip`;
           stripTile.appendChild(sImg);
 
           const sLbl = document.createElement("div");
           sLbl.className = "file-label";
-          sLbl.textContent = `Strip · ${openedFolder.name}`;
+          sLbl.textContent = `🎞️ Strip · ${openedFolder.name}_strip.png`;
           stripTile.appendChild(sLbl);
 
           const sAct = document.createElement("div");
@@ -2496,6 +2760,7 @@
               state.shots.push(pic.dataUrl);
             }
             renderShotsGrid();
+            renderComposedCanvases({ syncFolder: true });
             showToast("Loaded pic into layout");
           };
 
@@ -2530,12 +2795,24 @@
         card.appendChild(top);
 
         if (folder.stripDataUrl) {
+          const stripBox = document.createElement("div");
+          stripBox.className = "folder-strip-wrap";
+
+          const stripCap = document.createElement("span");
+          stripCap.className = "folder-strip-caption";
+          stripCap.textContent = `🎞️ ${folder.name}_strip.png`;
+          stripBox.appendChild(stripCap);
+
           const stripImg = document.createElement("img");
           stripImg.className = "folder-preview-strip";
-          stripImg.src = folder.stripDataUrl;
-          stripImg.alt = folder.name;
-          card.appendChild(stripImg);
-        } else if (folder.indivPics.length) {
+          stripImg.src = folder.remoteStripUrl || folder.stripDataUrl;
+          stripImg.alt = `${folder.name}_strip`;
+          stripBox.appendChild(stripImg);
+
+          card.appendChild(stripBox);
+        }
+
+        if (folder.indivPics.length) {
           const miniRow = document.createElement("div");
           miniRow.className = "folder-mini-row";
           folder.indivPics.slice(0, 3).forEach((p) => {
@@ -2580,6 +2857,49 @@
       gridBox.appendChild(grid);
     }
 
+    $("#toggleSupabaseBtn").addEventListener("click", () => {
+      $("#supabaseDrawer").classList.toggle("open");
+    });
+
+    $("#saveSupabaseBtn").addEventListener("click", async () => {
+      state.supabase = {
+        url: ($("#sbUrlInput").value || "").trim().replace(/\/+$/, ""),
+        anonKey: ($("#sbKeyInput").value || "").trim(),
+        bucket: ($("#sbBucketInput").value || "lazubooth").trim() || "lazubooth",
+        table: ($("#sbTableInput").value || "booth_sessions").trim() || "booth_sessions"
+      };
+      try {
+        localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify(state.supabase));
+      } catch {}
+      const ok = initSupabaseClient();
+      if (ok) {
+        showToast("Supabase connected");
+        const activeFolder = state.folders.find((f) => f.id === state.activeSessionFolderId);
+        if (activeFolder && (activeFolder.stripDataUrl || activeFolder.indivPics.length)) {
+          await syncSessionToSupabase(activeFolder);
+        }
+      } else {
+        showToast("Please enter both Supabase URL and Key");
+      }
+    });
+
+    $("#syncGalleryFromDbBtn").addEventListener("click", pullSessionsFromSupabase);
+
+    $("#uploadSupabaseBtn").addEventListener("click", async () => {
+      if (!supabaseClient) {
+        $("#supabaseDrawer").classList.add("open");
+        showToast("Enter Supabase URL & Key first");
+        return;
+      }
+      await renderComposedCanvases({ syncFolder: true, uploadCloud: false });
+      const folder = state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0];
+      if (!folder) {
+        showToast("Capture or upload shots first");
+        return;
+      }
+      await syncSessionToSupabase(folder);
+    });
+
     $("#clearAllFoldersBtn").addEventListener("click", () => {
       state.folders = [];
       state.activeSessionFolderId = null;
@@ -2602,6 +2922,7 @@
         card.classList.add("selected");
         state.layout = card.dataset.layout || "1";
         syncLayoutLabels();
+        renderComposedCanvases({ syncFolder: state.shots.length > 0 });
       });
     });
 
@@ -2617,7 +2938,8 @@
       state.stickers = [];
       state.activeSessionFolderId = null;
       renderShotsGrid();
-      renderComposedCanvases();
+      renderComposedCanvases({ syncFolder: false });
+      updateQrCode();
       showToast("Started fresh session");
     }
 
@@ -2639,6 +2961,9 @@
         state.theme = chip.dataset.theme || "classic";
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
+        if (state.shots.length > 0) {
+          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        }
       });
     });
 
@@ -2646,18 +2971,27 @@
       state.showLazubooth = Boolean(e.target.checked);
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
     });
 
     $("#bottomTextInput").addEventListener("input", (e) => {
       state.bottomText = e.target.value || "";
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
     });
 
     $("#bottomFontSelect").addEventListener("change", (e) => {
       state.bottomFont = e.target.value || "serif";
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
     });
 
     $$(".sticker-btn").forEach((btn) => {
@@ -2670,6 +3004,9 @@
         });
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
+        if (state.shots.length > 0) {
+          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        }
       });
     });
 
@@ -2677,6 +3014,9 @@
       state.stickers = [];
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
       showToast("Stickers cleared");
     });
 
@@ -2716,12 +3056,19 @@
     decorCanvas.addEventListener("pointerup", () => {
       dragStickerIdx = null;
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      if (state.shots.length > 0) {
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+      }
     });
 
-    $("#downloadFinalBtn").addEventListener("click", () => {
+    $("#downloadFinalBtn").addEventListener("click", async () => {
+      await renderComposedCanvases({ syncFolder: false });
       drawComposedScene($("#finalCanvas"), cachedImgs);
       const dataUrl = $("#finalCanvas").toDataURL("image/png");
       const folder = saveStripToSessionFolder(dataUrl);
+      if (supabaseClient && folder) {
+        await syncSessionToSupabase(folder, { silent: true });
+      }
       const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
       const link = document.createElement("a");
       link.download = filename;
@@ -2732,15 +3079,15 @@
 
     $("#copyQrLinkBtn").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(state.shareUrl || window.location.href);
+        await navigator.clipboard.writeText(state.shareUrl || resolveQrTargetUrl());
         showToast("Link copied");
       } catch {
         showToast("Long-press link to copy");
       }
     });
 
-    $("#downloadQrBtn").addEventListener("click", () => {
-      updateQrCode();
+    $("#downloadQrBtn").addEventListener("click", async () => {
+      await updateQrCode();
       const link = document.createElement("a");
       link.download = "lazubooth-qr.png";
       link.href = $("#qrCanvas").toDataURL("image/png");
@@ -2814,10 +3161,16 @@
       loadBgAsset(src).catch(() => {});
     });
 
+    $("#sbUrlInput").value = state.supabase.url;
+    $("#sbKeyInput").value = state.supabase.anonKey;
+    $("#sbBucketInput").value = state.supabase.bucket;
+    $("#sbTableInput").value = state.supabase.table;
+    initSupabaseClient();
+
     syncTuneUi();
     syncLayoutLabels();
     renderShotsGrid();
-    renderComposedCanvases();
+    renderComposedCanvases({ syncFolder: false });
     renderFoldersGallery();
     updateQrCode();
     startArLoop();
