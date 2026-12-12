@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Lazubooth — Camera</title>
 <style>
   :root {
@@ -15,12 +15,12 @@
     --muted: #94a3b8;
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, 0.16);
+    --accent-soft: rgba(37, 99, 235, 0.18);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  * {
+  *, *::before, *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
   }
@@ -28,16 +28,19 @@
   html, body {
     margin: 0;
     padding: 0;
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100vh;
     min-height: 100dvh;
     background: var(--bg);
     color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     padding-top: var(--safe-top);
-    padding-bottom: calc(var(--safe-bottom) + 12px);
+    padding-bottom: calc(var(--safe-bottom) + 8px);
     display: flex;
     flex-direction: column;
   }
@@ -48,21 +51,22 @@
   }
 
   .btn {
-    min-height: 44px;
-    padding: 0 16px;
+    min-height: 40px;
+    padding: 0 13px;
     border-radius: 10px;
     border: 1px solid var(--line-strong);
     background: var(--panel-2);
     color: var(--ink);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     text-decoration: none;
     white-space: nowrap;
+    max-width: 100%;
   }
 
   .btn:hover {
@@ -70,7 +74,7 @@
   }
 
   .btn:active {
-    transform: scale(0.99);
+    transform: scale(0.98);
   }
 
   .btn:disabled {
@@ -96,66 +100,71 @@
   }
 
   .btn-sm {
-    min-height: 36px;
-    padding: 0 11px;
-    font-size: 12.5px;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
   }
 
   .main {
     flex: 1;
     width: 100%;
-    max-width: 1280px;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 14px 16px 20px;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
   }
 
   .camera-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
   }
 
   .camera-title {
     margin: 0;
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 800;
+    line-height: 1.2;
   }
 
   .camera-sub {
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: 12px;
     color: var(--muted);
+    line-height: 1.3;
   }
 
   .capture-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+    gap: 12px;
     align-items: start;
+    width: 100%;
+    min-width: 0;
   }
 
-  @media (max-width: 900px) {
-    .capture-layout {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .camera-box {
+  .camera-box,
+  .shots-panel {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
-    padding: 12px;
+    padding: 10px;
+    min-width: 0;
+    width: 100%;
   }
 
   .stage-wrap {
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
+    max-height: 44dvh;
     background: #05080f;
-    border-radius: 12px;
+    border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--line);
   }
@@ -180,14 +189,14 @@
 
   .ar-status-pill {
     position: absolute;
-    top: 10px;
-    left: 10px;
+    top: 8px;
+    left: 8px;
     z-index: 3;
-    padding: 5px 10px;
+    padding: 4px 9px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    background: rgba(9, 13, 22, 0.8);
+    background: rgba(9, 13, 22, 0.82);
     border: 1px solid rgba(148, 163, 184, 0.35);
     color: var(--ink);
     pointer-events: none;
@@ -211,10 +220,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 18px;
+    gap: 8px;
+    padding: 14px;
     text-align: center;
-    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.45), rgba(9, 13, 22, 0.92));
+    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.5), rgba(9, 13, 22, 0.94));
   }
 
   .camera-placeholder-msg.show {
@@ -227,8 +236,8 @@
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(9, 13, 22, 0.55);
-    font-size: 72px;
+    background: rgba(9, 13, 22, 0.58);
+    font-size: 64px;
     font-weight: 800;
     color: #ffffff;
     z-index: 4;
@@ -244,7 +253,7 @@
     background: #ffffff;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 160ms ease;
+    transition: opacity 150ms ease;
     z-index: 5;
   }
 
@@ -254,27 +263,33 @@
 
   .ar-lens-bar {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     overflow-x: auto;
-    padding: 10px 2px 4px;
-    margin-top: 6px;
+    padding: 8px 2px 4px;
+    margin-top: 4px;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  .ar-lens-bar::-webkit-scrollbar {
+    display: none;
   }
 
   .lens-chip {
-    min-height: 40px;
-    padding: 0 13px;
+    min-height: 36px;
+    padding: 0 11px;
     border-radius: 999px;
     border: 1px solid var(--line-strong);
     background: var(--bg);
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
@@ -284,10 +299,63 @@
     color: var(--ink);
   }
 
+  .tune-panel {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tune-panel.show {
+    display: flex;
+  }
+
+  .tune-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .tune-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+  }
+
+  .tune-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .tune-label-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .tune-item input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 0;
+    height: 18px;
+    cursor: pointer;
+  }
+
   .camera-controls {
     display: flex;
-    gap: 10px;
-    margin-top: 12px;
+    gap: 8px;
+    margin-top: 8px;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -295,116 +363,122 @@
 
   .camera-main-actions {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .shots-panel {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
   .shots-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .shot-tile {
     background: var(--bg);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px;
+    border-radius: 8px;
+    padding: 6px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
   }
 
   .shot-tile img {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: 5px;
     background: #111827;
+    display: block;
   }
 
   .shot-empty {
     width: 100%;
     aspect-ratio: 4 / 3;
-    border-radius: 6px;
+    border-radius: 5px;
     border: 1px dashed var(--line-strong);
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .shot-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    font-size: 12px;
+    gap: 4px;
+    font-size: 11px;
     color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .capture-layout {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (max-width: 600px) {
     .main {
-      padding: 10px 12px 18px;
-    }
-
-    .camera-title {
-      font-size: 19px;
+      padding: 8px 10px 12px;
+      gap: 8px;
     }
 
     .stage-wrap {
-      max-height: 52dvh;
-    }
-
-    .camera-controls {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
+      max-height: 38dvh;
     }
 
     .camera-main-actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
       width: 100%;
     }
 
     #snapBtn {
       grid-column: 1 / -1;
-      min-height: 48px;
+      min-height: 42px;
+    }
+
+    .camera-main-actions .btn {
+      padding: 0 8px;
+      font-size: 12px;
+      min-height: 36px;
     }
 
     #toggleCameraBtn {
       width: 100%;
+      min-height: 34px;
     }
   }
 
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--safe-bottom) + 20px);
+    bottom: calc(var(--safe-bottom) + 14px);
     transform: translateX(-50%);
     background: var(--panel-2);
     border: 1px solid var(--accent);
     color: var(--ink);
-    padding: 10px 16px;
+    padding: 8px 14px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     z-index: 80;
     display: none;
+    max-width: calc(100vw - 24px);
+    text-align: center;
   }
 
   .toast.show {
@@ -417,9 +491,9 @@
     <div class="camera-header">
       <div>
         <h1 class="camera-title">Camera (<span id="shotProgress">0 / 3</span>)</h1>
-        <p class="camera-sub">Live camera preview with face-tracking filters.</p>
+        <p class="camera-sub">Smoothed face tracking with live filter adjustments.</p>
       </div>
-      <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Clear Shots</button>
+      <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Clear</button>
     </div>
 
     <div class="capture-layout">
@@ -446,11 +520,36 @@
           <button class="lens-chip" data-lens="blush" type="button">💖 Blush</button>
         </div>
 
+        <div class="tune-panel" id="tunePanel">
+          <div class="tune-header">
+            <span id="tuneFilterName">Adjust Filter</span>
+            <button class="btn btn-ghost btn-sm" id="resetTuneBtn" type="button">Reset</button>
+          </div>
+          <div class="tune-grid">
+            <label class="tune-item">
+              <span class="tune-label-row"><span>Scale</span><span id="valScale">100%</span></span>
+              <input id="tuneScale" type="range" min="60" max="150" step="1" value="100" />
+            </label>
+            <label class="tune-item">
+              <span class="tune-label-row"><span>Tilt</span><span id="valTilt">0°</span></span>
+              <input id="tuneTilt" type="range" min="-25" max="25" step="1" value="0" />
+            </label>
+            <label class="tune-item">
+              <span class="tune-label-row"><span>Offset X</span><span id="valX">0%</span></span>
+              <input id="tuneX" type="range" min="-35" max="35" step="1" value="0" />
+            </label>
+            <label class="tune-item">
+              <span class="tune-label-row"><span>Offset Y</span><span id="valY">0%</span></span>
+              <input id="tuneY" type="range" min="-35" max="35" step="1" value="0" />
+            </label>
+          </div>
+        </div>
+
         <div class="camera-controls">
           <div class="camera-main-actions">
             <button class="btn btn-primary" id="snapBtn" type="button">📸 Take Shot</button>
-            <button class="btn" id="autoSeqBtn" type="button">Auto Capture All</button>
-            <label class="btn btn-ghost" for="fileUploadInput">Upload Photo</label>
+            <button class="btn" id="autoSeqBtn" type="button">Auto 3x</button>
+            <label class="btn btn-ghost" for="fileUploadInput">Upload</label>
             <input id="fileUploadInput" type="file" accept="image/*" multiple hidden />
           </div>
           <button class="btn btn-ghost btn-sm" id="toggleCameraBtn" type="button">Switch Camera</button>
@@ -481,7 +580,15 @@
       blush: "4f.jpg"
     };
 
+    const FILTER_LABELS = {
+      dog: "🐶 Puppy",
+      cat: "🐱 Kitty",
+      shades: "🕶️ Shades",
+      blush: "💖 Blush"
+    };
+
     const keyedFilterCache = new Map();
+    const smoothedFaces = [];
 
     let videoLandmarker = null;
     let imageLandmarker = null;
@@ -492,6 +599,12 @@
 
     const state = {
       arLens: "none",
+      adjustments: {
+        dog: { scale: 100, tilt: 0, x: 0, y: 0 },
+        cat: { scale: 100, tilt: 0, x: 0, y: 0 },
+        shades: { scale: 100, tilt: 0, x: 0, y: 0 },
+        blush: { scale: 100, tilt: 0, x: 0, y: 0 }
+      },
       shots: [],
       stream: null,
       facingMode: "user",
@@ -506,7 +619,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function setArStatus(text, variant = "") {
@@ -548,6 +661,26 @@
       ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
     }
 
+    function syncTuneUi() {
+      const panel = $("#tunePanel");
+      const lens = state.arLens;
+      if (!lens || lens === "none" || !state.adjustments[lens]) {
+        panel.classList.remove("show");
+        return;
+      }
+      panel.classList.add("show");
+      const adj = state.adjustments[lens];
+      $("#tuneFilterName").textContent = `Tune ${FILTER_LABELS[lens] || lens}`;
+      $("#tuneScale").value = String(adj.scale);
+      $("#tuneTilt").value = String(adj.tilt);
+      $("#tuneX").value = String(adj.x);
+      $("#tuneY").value = String(adj.y);
+      $("#valScale").textContent = `${adj.scale}%`;
+      $("#valTilt").textContent = `${adj.tilt > 0 ? "+" : ""}${adj.tilt}°`;
+      $("#valX").textContent = `${adj.x > 0 ? "+" : ""}${adj.x}%`;
+      $("#valY").textContent = `${adj.y > 0 ? "+" : ""}${adj.y}%`;
+    }
+
     async function loadKeyedFilterCanvas(lensKey) {
       const src = FILTER_ASSETS[lensKey];
       if (!src) return null;
@@ -570,7 +703,6 @@
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
 
-        // Softly key out near-white background pixels while preserving colored/dark filter elements
         for (let i = 0; i < data.length; i += 4) {
           const r = data[i];
           const g = data[i + 1];
@@ -587,9 +719,7 @@
           }
         }
         ctx.putImageData(imgData, 0, 0);
-      } catch {
-        // Fallback if tainted canvas blocks getImageData
-      }
+      } catch {}
 
       keyedFilterCache.set(lensKey, canvas);
       return canvas;
@@ -603,7 +733,7 @@
 
       arLoadingPromise = (async () => {
         try {
-          setArStatus("Face AR: Loading model...", "");
+          setArStatus("Face AR: Loading...", "");
           const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
           let delegate = "GPU";
           try {
@@ -630,7 +760,7 @@
             outputFaceBlendshapes: false
           });
 
-          setArStatus(`Face AR: Ready (${delegate})`, "ready");
+          setArStatus(`Face AR: ${delegate}`, "ready");
         } catch (err) {
           console.warn("Face Landmarker unavailable:", err);
           setArStatus("Face AR: Off", "warn");
@@ -639,6 +769,17 @@
       })();
 
       return arLoadingPromise;
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = b - a;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
     }
 
     function extractFaceAnchors(landmarks, mediaW, mediaH, drawW, drawH, drawX = 0, drawY = 0) {
@@ -684,49 +825,98 @@
       return { eyeDist, faceHeight, angle, noseBridge, noseTip, chin, forehead, leftCheek, rightCheek };
     }
 
-    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle) {
+    function smoothAnchors(raw, faceIdx) {
+      if (!raw) return null;
+      const prev = smoothedFaces[faceIdx];
+      if (!prev) {
+        const copy = {
+          eyeDist: raw.eyeDist,
+          faceHeight: raw.faceHeight,
+          angle: raw.angle,
+          noseBridge: { ...raw.noseBridge },
+          noseTip: { ...raw.noseTip },
+          chin: { ...raw.chin },
+          forehead: { ...raw.forehead },
+          leftCheek: { ...raw.leftCheek },
+          rightCheek: { ...raw.rightCheek }
+        };
+        smoothedFaces[faceIdx] = copy;
+        return copy;
+      }
+
+      const posAlpha = 0.42;
+      const scaleAlpha = 0.35;
+      const angAlpha = 0.35;
+
+      prev.eyeDist = lerp(prev.eyeDist, raw.eyeDist, scaleAlpha);
+      prev.faceHeight = lerp(prev.faceHeight, raw.faceHeight, scaleAlpha);
+      prev.angle = lerpAngle(prev.angle, raw.angle, angAlpha);
+      prev.noseBridge.x = lerp(prev.noseBridge.x, raw.noseBridge.x, posAlpha);
+      prev.noseBridge.y = lerp(prev.noseBridge.y, raw.noseBridge.y, posAlpha);
+      prev.noseTip.x = lerp(prev.noseTip.x, raw.noseTip.x, posAlpha);
+      prev.noseTip.y = lerp(prev.noseTip.y, raw.noseTip.y, posAlpha);
+      prev.chin.x = lerp(prev.chin.x, raw.chin.x, posAlpha);
+      prev.chin.y = lerp(prev.chin.y, raw.chin.y, posAlpha);
+      prev.forehead.x = lerp(prev.forehead.x, raw.forehead.x, posAlpha);
+      prev.forehead.y = lerp(prev.forehead.y, raw.forehead.y, posAlpha);
+      prev.leftCheek.x = lerp(prev.leftCheek.x, raw.leftCheek.x, posAlpha);
+      prev.leftCheek.y = lerp(prev.leftCheek.y, raw.leftCheek.y, posAlpha);
+      prev.rightCheek.x = lerp(prev.rightCheek.x, raw.rightCheek.x, posAlpha);
+      prev.rightCheek.y = lerp(prev.rightCheek.y, raw.rightCheek.y, posAlpha);
+
+      return prev;
+    }
+
+    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle, adj, mirrored = false) {
       if (!sprite) return;
+      const scaleFactor = (adj?.scale ?? 100) / 100;
+      const tiltRad = ((adj?.tilt ?? 0) * Math.PI) / 180;
+      const offX = ((adj?.x ?? 0) / 100) * width;
+      const offY = ((adj?.y ?? 0) / 100) * height;
+
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const rotX = offX * cosA - offY * sinA;
+      const rotY = offX * sinA + offY * cosA;
+
       ctx.save();
       applyHighQualityContext(ctx);
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-      ctx.drawImage(sprite, -width / 2, -height / 2, width, height);
+      ctx.translate(cx + rotX, cy + rotY);
+      ctx.rotate(angle + (mirrored ? -tiltRad : tiltRad));
+      ctx.drawImage(
+        sprite,
+        (-width * scaleFactor) / 2,
+        (-height * scaleFactor) / 2,
+        width * scaleFactor,
+        height * scaleFactor
+      );
       ctx.restore();
     }
 
-    function renderArLensOnCanvas(ctx, anchors, lens) {
+    function renderArLensOnCanvas(ctx, anchors, lens, mirrored = false) {
       if (!lens || lens === "none" || !anchors) return;
       const sprite = keyedFilterCache.get(lens);
       if (!sprite) return;
 
+      const adj = state.adjustments[lens] || { scale: 100, tilt: 0, x: 0, y: 0 };
       const { eyeDist, faceHeight, angle, noseBridge, noseTip, forehead, leftCheek, rightCheek } = anchors;
 
-      if (lens === "dog") {
-        // 1f.jpg spans ears at top and dog nose near lower face; anchor around upper-mid face
-        const w = eyeDist * 3.1;
-        const h = faceHeight * 1.78;
+      if (lens === "dog" || lens === "cat") {
+        const w = eyeDist * (lens === "dog" ? 3.1 : 3.05);
+        const h = faceHeight * (lens === "dog" ? 1.78 : 1.72);
         const cx = (forehead.x + noseTip.x) * 0.5;
         const cy = (forehead.y + noseTip.y) * 0.52;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle);
-      } else if (lens === "cat") {
-        // 2f.jpg spans kitty ears at top and whiskers/nose across mid/lower face
-        const w = eyeDist * 3.05;
-        const h = faceHeight * 1.72;
-        const cx = (forehead.x + noseTip.x) * 0.5;
-        const cy = (forehead.y + noseTip.y) * 0.52;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle);
+        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, mirrored);
       } else if (lens === "shades") {
-        // 3f.jpg pixel shades sit across the eye/bridge line
         const w = eyeDist * 2.55;
         const h = w * (sprite.height / Math.max(1, sprite.width));
-        drawOrientedSprite(ctx, sprite, noseBridge.x, noseBridge.y, w, h, angle);
+        drawOrientedSprite(ctx, sprite, noseBridge.x, noseBridge.y, w, h, angle, adj, mirrored);
       } else if (lens === "blush") {
-        // 4f.jpg blush & hearts span left and right cheeks
         const cheekMidX = (leftCheek.x + rightCheek.x) * 0.5;
         const cheekMidY = (leftCheek.y + rightCheek.y) * 0.5;
         const w = Math.max(eyeDist * 2.45, Math.hypot(rightCheek.x - leftCheek.x) * 1.9);
         const h = w * (sprite.height / Math.max(1, sprite.width));
-        drawOrientedSprite(ctx, sprite, cheekMidX, cheekMidY, w, h, angle);
+        drawOrientedSprite(ctx, sprite, cheekMidX, cheekMidY, w, h, angle, adj, mirrored);
       }
     }
 
@@ -763,9 +953,14 @@
             } catch {}
           }
 
-          latestVideoFaces.forEach((lm) => {
-            const anchors = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
+          if (!latestVideoFaces.length) {
+            smoothedFaces.length = 0;
+          }
+
+          latestVideoFaces.forEach((lm, idx) => {
+            const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, 0, 0);
+            const anchors = smoothAnchors(raw, idx);
+            renderArLensOnCanvas(ctx, anchors, state.arLens, state.facingMode === "user");
           });
         }
       };
@@ -802,7 +997,7 @@
           const faces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
           faces.forEach((lm) => {
             const anchors = extractFaceAnchors(lm, img.naturalWidth, img.naturalHeight, canvas.width, canvas.height, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
+            renderArLensOnCanvas(ctx, anchors, state.arLens, false);
           });
         } catch (err) {
           console.warn("Image AR detection skipped:", err);
@@ -817,6 +1012,7 @@
         state.stream.getTracks().forEach((t) => t.stop());
         state.stream = null;
       }
+      smoothedFaces.length = 0;
     }
 
     function drawFallbackPreview(label = "Camera Ready") {
@@ -844,7 +1040,7 @@
         video.style.display = "none";
         fallback.style.display = "block";
         drawFallbackPreview("Camera API Unavailable");
-        setCameraPlaceholder(true, "Camera unavailable", "Use Upload Photo below to add pictures.");
+        setCameraPlaceholder(true, "Camera unavailable", "Use Upload below to add pictures.");
         return;
       }
 
@@ -878,7 +1074,7 @@
         setCameraPlaceholder(
           true,
           "Camera access blocked or busy",
-          "Check browser site permissions or tap Enable Camera / Upload Photo."
+          "Check site permissions or tap Enable Camera / Upload."
         );
       }
     }
@@ -900,9 +1096,10 @@
         }
         drawCover(ctx, video, 0, 0, out.width, out.height);
         if (state.arLens !== "none" && latestVideoFaces.length && video.videoWidth > 0) {
-          latestVideoFaces.forEach((lm) => {
-            const anchors = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
+          latestVideoFaces.forEach((lm, idx) => {
+            const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
+            const anchors = smoothedFaces[idx] || raw;
+            renderArLensOnCanvas(ctx, anchors, state.arLens, mirror);
           });
         }
         ctx.restore();
@@ -920,7 +1117,7 @@
     function triggerFlash() {
       const fl = $("#flashOverlay");
       fl.classList.add("active");
-      setTimeout(() => fl.classList.remove("active"), 160);
+      setTimeout(() => fl.classList.remove("active"), 150);
     }
 
     function runCountdown(seconds = 3) {
@@ -938,7 +1135,7 @@
             badge.classList.remove("show");
             resolve();
           }
-        }, 750);
+        }, 700);
       });
     }
 
@@ -1024,10 +1221,34 @@
         $$(".lens-chip").forEach((c) => c.classList.remove("active"));
         chip.classList.add("active");
         state.arLens = chip.dataset.lens || "none";
+        smoothedFaces.length = 0;
+        syncTuneUi();
         if (state.arLens !== "none") {
           await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
         }
       });
+    });
+
+    function bindSlider(inputId, key) {
+      $(inputId).addEventListener("input", (e) => {
+        const lens = state.arLens;
+        if (!lens || lens === "none" || !state.adjustments[lens]) return;
+        state.adjustments[lens][key] = Number(e.target.value);
+        syncTuneUi();
+      });
+    }
+
+    bindSlider("#tuneScale", "scale");
+    bindSlider("#tuneTilt", "tilt");
+    bindSlider("#tuneX", "x");
+    bindSlider("#tuneY", "y");
+
+    $("#resetTuneBtn").addEventListener("click", () => {
+      const lens = state.arLens;
+      if (!lens || lens === "none" || !state.adjustments[lens]) return;
+      state.adjustments[lens] = { scale: 100, tilt: 0, x: 0, y: 0 };
+      syncTuneUi();
+      showToast("Filter tuning reset");
     });
 
     $("#snapBtn").addEventListener("click", () => takeSingleShot(null));
@@ -1061,6 +1282,7 @@
       loadKeyedFilterCanvas(k).catch(() => {});
     });
 
+    syncTuneUi();
     renderShotsGrid();
     startCamera();
     startArLoop();
