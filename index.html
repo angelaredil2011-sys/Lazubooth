@@ -725,6 +725,63 @@
     color: var(--ink);
   }
 
+  .bg-design-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .bg-design-chip {
+    background: var(--bg);
+    border: 2px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .bg-design-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .bg-design-thumb {
+    width: 100%;
+    height: 38px;
+    border-radius: 5px;
+    object-fit: cover;
+    display: block;
+    background: #05080f;
+  }
+
+  .bg-design-swatch {
+    width: 100%;
+    height: 38px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    border: 1px dashed var(--line-strong);
+  }
+
+  .bg-design-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
   .qr-box {
     display: flex;
     flex-direction: column;
@@ -1154,7 +1211,55 @@
         </div>
 
         <div class="card-panel">
-          <strong>Frame & Footer Style</strong>
+          <strong>Strip Background Design</strong>
+          <div class="bg-design-grid" id="bgDesignGrid">
+            <button class="bg-design-chip active" data-bg="" type="button">
+              <div class="bg-design-swatch">Solid</div>
+              <span class="bg-design-label">Solid</span>
+            </button>
+            <button class="bg-design-chip" data-bg="21.jpg" type="button">
+              <img class="bg-design-thumb" src="21.jpg" alt="Webs" />
+              <span class="bg-design-label">Webs</span>
+            </button>
+            <button class="bg-design-chip" data-bg="4.jpg" type="button">
+              <img class="bg-design-thumb" src="4.jpg" alt="Solar Flare" />
+              <span class="bg-design-label">Solar Flare</span>
+            </button>
+            <button class="bg-design-chip" data-bg="3.jpg" type="button">
+              <img class="bg-design-thumb" src="3.jpg" alt="Crimson Check" />
+              <span class="bg-design-label">Crimson Check</span>
+            </button>
+            <button class="bg-design-chip" data-bg="2.jpg" type="button">
+              <img class="bg-design-thumb" src="2.jpg" alt="Crimson Spiral" />
+              <span class="bg-design-label">Spiral</span>
+            </button>
+            <button class="bg-design-chip" data-bg="1.jpg" type="button">
+              <img class="bg-design-thumb" src="1.jpg" alt="Red Stars" />
+              <span class="bg-design-label">Red Stars</span>
+            </button>
+            <button class="bg-design-chip" data-bg="20.jpg" type="button">
+              <img class="bg-design-thumb" src="20.jpg" alt="Dot Stars" />
+              <span class="bg-design-label">Dot Stars</span>
+            </button>
+            <button class="bg-design-chip" data-bg="19.jpg" type="button">
+              <img class="bg-design-thumb" src="19.jpg" alt="Mono Swirls" />
+              <span class="bg-design-label">Mono Swirls</span>
+            </button>
+            <button class="bg-design-chip" data-bg="18.jpg" type="button">
+              <img class="bg-design-thumb" src="18.jpg" alt="Lilac Marble" />
+              <span class="bg-design-label">Lilac Marble</span>
+            </button>
+            <button class="bg-design-chip" data-bg="17.jpg" type="button">
+              <img class="bg-design-thumb" src="17.jpg" alt="Violet Swirl" />
+              <span class="bg-design-label">Violet Swirl</span>
+            </button>
+            <button class="bg-design-chip" data-bg="16.jpg" type="button">
+              <img class="bg-design-thumb" src="16.jpg" alt="Purple Gingham" />
+              <span class="bg-design-label">Gingham</span>
+            </button>
+          </div>
+
+          <strong style="display:block; margin-top:12px;">Frame &amp; Footer Style</strong>
           <div class="theme-row" id="themeRow">
             <button class="theme-chip active" data-theme="classic" type="button">Classic Black Bar</button>
             <button class="theme-chip" data-theme="blush" type="button">Warm Blush Bar</button>
@@ -1188,7 +1293,7 @@
           <div class="camera-controls" style="margin-top:14px;">
             <button class="btn btn-ghost btn-sm" id="clearStickersBtn" type="button">Clear Stickers</button>
             <button class="btn btn-ghost btn-sm" id="backToCameraBtn" type="button">← Camera</button>
-            <button class="btn btn-primary" id="nextToDoneBtn" type="button">Next: Done & QR →</button>
+            <button class="btn btn-primary" id="nextToDoneBtn" type="button">Next: Done &amp; QR →</button>
           </div>
         </div>
       </div>
@@ -1289,6 +1394,7 @@
     };
 
     const keyedFilterCache = new Map();
+    const bgAssetCache = new Map();
     const smoothedFaces = [];
 
     let videoLandmarker = null;
@@ -1299,6 +1405,7 @@
     let lastVideoDetectMs = -1;
     let dragStickerIdx = null;
     let cachedImgs = [];
+    let activeBgImg = null;
 
     function loadFoldersFromStorage() {
       try {
@@ -1314,6 +1421,7 @@
     const state = {
       step: "cover",
       layout: "1",
+      stripBg: "",
       theme: "classic",
       showLazubooth: true,
       bottomText: "",
@@ -1495,6 +1603,28 @@
         sy = (sh - sHeight) / 2;
       }
       ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
+    }
+
+    async function loadBgAsset(src) {
+      if (!src) return null;
+      if (bgAssetCache.has(src)) {
+        return bgAssetCache.get(src);
+      }
+      const img = await loadPhotoImg(src);
+      if (img) {
+        bgAssetCache.set(src, img);
+      }
+      return img;
+    }
+
+    async function selectStripBg(bgSrc) {
+      state.stripBg = bgSrc || "";
+      $$(".bg-design-chip").forEach((chip) => {
+        chip.classList.toggle("active", (chip.dataset.bg || "") === state.stripBg);
+      });
+      activeBgImg = state.stripBg ? await loadBgAsset(state.stripBg) : null;
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
     }
 
     function syncTuneUi() {
@@ -2037,6 +2167,10 @@
       ctx.fillStyle = pal.frame;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      if (activeBgImg) {
+        drawCover(ctx, activeBgImg, 0, 0, canvas.width, canvas.height);
+      }
+
       const { slots, padX, footerH, usableW } = computeLayoutSlots(spec);
       slots.forEach((s, idx) => {
         ctx.fillStyle = pal.slotBg;
@@ -2078,6 +2212,9 @@
 
     async function renderComposedCanvases() {
       const spec = getActiveLayoutSpec();
+      if (state.stripBg && !activeBgImg) {
+        activeBgImg = await loadBgAsset(state.stripBg);
+      }
       cachedImgs = await Promise.all(
         Array.from({ length: spec.shots }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
       );
@@ -2461,6 +2598,10 @@
       setStep("layout");
     });
 
+    $$(".bg-design-chip").forEach((chip) => {
+      chip.addEventListener("click", () => selectStripBg(chip.dataset.bg || ""));
+    });
+
     $$(".theme-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         $$(".theme-chip").forEach((c) => c.classList.remove("active"));
@@ -2636,6 +2777,10 @@
 
     Object.keys(FILTER_ASSETS).forEach((k) => {
       loadKeyedFilterCanvas(k).catch(() => {});
+    });
+
+    ["21.jpg", "4.jpg", "3.jpg", "2.jpg", "1.jpg", "20.jpg", "19.jpg", "18.jpg", "17.jpg", "16.jpg"].forEach((src) => {
+      loadBgAsset(src).catch(() => {});
     });
 
     syncTuneUi();
