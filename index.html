@@ -72,7 +72,7 @@
 
   .guest-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
   }
 
@@ -268,6 +268,19 @@
     flex-wrap: wrap;
   }
 
+  .mobile-save-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 600px) {
+    .mobile-save-bar .btn {
+      flex: 1 1 140px;
+      min-height: 48px;
+    }
+  }
+
   button, input, select {
     font-family: inherit;
     color: inherit;
@@ -326,7 +339,7 @@
   }
 
   .btn-sm {
-    min-height: 38px;
+    min-height: 40px;
     padding: 0 12px;
     font-size: 13px;
   }
@@ -1077,7 +1090,7 @@
   }
 
   .vault-photo-thumb {
-    width: 68px;
+    width: 72px;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: 6px;
@@ -1427,14 +1440,14 @@
             </div>
           </div>
 
-          <div class="top-actions">
-            <button class="btn btn-primary" id="downloadStripBtn" type="button">Download Strip PNG</button>
-            <button class="btn btn-primary" id="downloadAllImagesBtn" type="button">Download All Images</button>
-            <button class="btn" id="shareStripBtn" type="button">Share Strip</button>
+          <div class="mobile-save-bar">
+            <button class="btn btn-primary" id="saveToPhotosBtn" type="button">Save to Photos</button>
+            <button class="btn btn-primary" id="downloadAllImagesBtn" type="button">Save All Images</button>
+            <button class="btn" id="downloadStripBtn" type="button">Download File</button>
           </div>
 
           <div>
-            <strong>Individual Pics (Free Digital Copy)</strong>
+            <strong>Individual Pics (Tap to Save)</strong>
             <div class="vault-photos-row" id="doneIndividualPics"></div>
           </div>
         </div>
@@ -1926,25 +1939,32 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     stripImg.style.borderRadius = "10px";
 
     const actionRow = document.createElement("div");
-    actionRow.className = "top-actions";
+    actionRow.className = "mobile-save-bar";
 
-    const dlStripBtn = document.createElement("button");
-    dlStripBtn.type = "button";
-    dlStripBtn.className = "btn btn-primary";
-    dlStripBtn.textContent = "Download Strip PNG";
-    dlStripBtn.onclick = () => triggerFileDownload(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
+    const saveStripBtn = document.createElement("button");
+    saveStripBtn.type = "button";
+    saveStripBtn.className = "btn btn-primary";
+    saveStripBtn.textContent = "Save Strip to Photos";
+    saveStripBtn.onclick = () => saveSingleImageSmart(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
 
     const dlAllBtn = document.createElement("button");
     dlAllBtn.type = "button";
     dlAllBtn.className = "btn btn-primary";
-    dlAllBtn.textContent = "Download All Images";
+    dlAllBtn.textContent = "Save All Images";
     dlAllBtn.onclick = () => downloadAllImages(record.stripDataUrl, record.photos || [], `lazubooth-${record.id}`);
 
-    actionRow.appendChild(dlStripBtn);
+    const dlFileBtn = document.createElement("button");
+    dlFileBtn.type = "button";
+    dlFileBtn.className = "btn";
+    dlFileBtn.textContent = "Download File";
+    dlFileBtn.onclick = () => triggerFileDownload(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
+
+    actionRow.appendChild(saveStripBtn);
     actionRow.appendChild(dlAllBtn);
+    actionRow.appendChild(dlFileBtn);
 
     const photosHeading = document.createElement("strong");
-    photosHeading.textContent = "Individual Photos (Free Digital Copy)";
+    photosHeading.textContent = "Individual Photos (Tap to Save)";
 
     const grid = document.createElement("div");
     grid.className = "guest-grid";
@@ -1955,12 +1975,13 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       const pImg = document.createElement("img");
       pImg.src = src;
       pImg.alt = `Photo ${i + 1}`;
+      pImg.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
 
       const pBtn = document.createElement("button");
       pBtn.type = "button";
       pBtn.className = "btn btn-sm";
-      pBtn.textContent = `Download #${i + 1}`;
-      pBtn.onclick = () => triggerFileDownload(src, `lazubooth-pic-${i + 1}.png`);
+      pBtn.textContent = `Save #${i + 1}`;
+      pBtn.onclick = () => saveSingleImageSmart(src, `lazubooth-pic-${i + 1}.png`);
 
       pCard.appendChild(pImg);
       pCard.appendChild(pBtn);
@@ -2531,13 +2552,13 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       img.src = src;
       img.alt = `Photo ${i + 1}`;
       img.className = "vault-photo-thumb";
-      img.onclick = () => shareDataUrl(src, `lazubooth-photo-${i + 1}.png`);
+      img.onclick = () => saveSingleImageSmart(src, `lazubooth-photo-${i + 1}.png`);
 
-      const dl = document.createElement("a");
-      dl.href = src;
-      dl.download = `lazubooth-photo-${i + 1}.png`;
+      const dl = document.createElement("button");
+      dl.type = "button";
       dl.className = "btn btn-ghost btn-sm";
       dl.textContent = `Save #${i + 1}`;
+      dl.onclick = () => saveSingleImageSmart(src, `lazubooth-photo-${i + 1}.png`);
 
       item.appendChild(img);
       item.appendChild(dl);
@@ -2575,34 +2596,52 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     document.body.removeChild(a);
   }
 
-  async function downloadAllImages(stripSrc, photos = [], prefix = "lazubooth") {
-    const queue = [];
-    if (stripSrc) queue.push({ src: stripSrc, name: `${prefix}-strip.png` });
-    (photos || []).forEach((pSrc, idx) => {
-      if (pSrc) queue.push({ src: pSrc, name: `${prefix}-pic-${idx + 1}.png` });
-    });
-    if (!queue.length) {
-      showToast("No images to download");
-      return;
-    }
-    showToast(`Downloading ${queue.length} image${queue.length === 1 ? "" : "s"}...`);
-    for (let i = 0; i < queue.length; i += 1) {
-      triggerFileDownload(queue[i].src, queue[i].name);
-      await new Promise((r) => setTimeout(r, 320));
-    }
+  async function srcToFile(src, filename) {
+    const res = await fetch(src);
+    const blob = await res.blob();
+    return new File([blob], filename, { type: blob.type || "image/png" });
   }
 
-  async function shareDataUrl(dataUrl, filename) {
+  async function saveSingleImageSmart(dataUrl, filename) {
+    if (!dataUrl) return;
     try {
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
-      const file = new File([blob], filename, { type: blob.type || "image/png" });
+      const file = await srcToFile(dataUrl, filename);
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: "Lazubooth" });
         return;
       }
-    } catch {}
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
     triggerFileDownload(dataUrl, filename);
+  }
+
+  async function downloadAllImages(stripSrc, photos = [], prefix = "lazubooth") {
+    const entries = [];
+    if (stripSrc) entries.push({ src: stripSrc, name: `${prefix}-strip.png` });
+    (photos || []).forEach((pSrc, idx) => {
+      if (pSrc) entries.push({ src: pSrc, name: `${prefix}-pic-${idx + 1}.png` });
+    });
+    if (!entries.length) {
+      showToast("No images to download");
+      return;
+    }
+
+    try {
+      const files = await Promise.all(entries.map((e) => srcToFile(e.src, e.name)));
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files, title: "Lazubooth Photos" });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    showToast(`Downloading ${entries.length} image${entries.length === 1 ? "" : "s"}...`);
+    for (let i = 0; i < entries.length; i += 1) {
+      triggerFileDownload(entries[i].src, entries[i].name);
+      await new Promise((r) => setTimeout(r, 320));
+    }
   }
 
   async function openVaultFlow() {
@@ -2664,31 +2703,31 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
         pImg.src = pSrc;
         pImg.alt = `Photo ${idx + 1}`;
         pImg.className = "vault-photo-thumb";
-        pImg.onclick = () => shareDataUrl(pSrc, `lazubooth-${item.id}-pic-${idx + 1}.png`);
-        pImg.title = "Tap to share/download photo";
+        pImg.onclick = () => saveSingleImageSmart(pSrc, `lazubooth-${item.id}-pic-${idx + 1}.png`);
+        pImg.title = "Tap to save photo";
         photosDiv.appendChild(pImg);
       });
 
       const actions = document.createElement("div");
       actions.className = "top-actions";
 
-      const dlStrip = document.createElement("a");
-      dlStrip.href = item.stripDataUrl;
-      dlStrip.download = `lazubooth-strip-${item.id}.png`;
-      dlStrip.className = "btn btn-primary btn-sm";
-      dlStrip.textContent = "Download Strip";
+      const saveStripBtn = document.createElement("button");
+      saveStripBtn.type = "button";
+      saveStripBtn.className = "btn btn-primary btn-sm";
+      saveStripBtn.textContent = "Save Strip";
+      saveStripBtn.onclick = () => saveSingleImageSmart(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
 
       const dlAll = document.createElement("button");
       dlAll.type = "button";
       dlAll.className = "btn btn-sm";
-      dlAll.textContent = "Download All";
+      dlAll.textContent = "Save All";
       dlAll.onclick = () => downloadAllImages(item.stripDataUrl, item.photos || [], `lazubooth-${item.id}`);
 
-      const shareBtn = document.createElement("button");
-      shareBtn.type = "button";
-      shareBtn.className = "btn btn-sm";
-      shareBtn.textContent = "Share Strip";
-      shareBtn.onclick = () => shareDataUrl(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
+      const dlFile = document.createElement("button");
+      dlFile.type = "button";
+      dlFile.className = "btn btn-ghost btn-sm";
+      dlFile.textContent = "File";
+      dlFile.onclick = () => triggerFileDownload(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
@@ -2701,9 +2740,9 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
         renderVaultModal();
       };
 
-      actions.appendChild(dlStrip);
+      actions.appendChild(saveStripBtn);
       actions.appendChild(dlAll);
-      actions.appendChild(shareBtn);
+      actions.appendChild(dlFile);
       actions.appendChild(delBtn);
 
       right.appendChild(photosDiv);
@@ -2968,6 +3007,10 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     }
   });
 
+  $("#saveToPhotosBtn").addEventListener("click", async () => {
+    await saveSingleImageSmart($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
+  });
+
   $("#downloadStripBtn").addEventListener("click", () => {
     triggerFileDownload($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
   });
@@ -2978,10 +3021,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       state.shots,
       `lazubooth-${state.currentSessionId || Date.now()}`
     );
-  });
-
-  $("#shareStripBtn").addEventListener("click", () => {
-    shareDataUrl($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
   });
 
   $("#openVaultBtn").addEventListener("click", openVaultFlow);
