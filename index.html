@@ -320,7 +320,7 @@
 
   .layout-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 14px;
   }
 
@@ -342,44 +342,77 @@
   }
 
   .layout-thumb {
-    height: 150px;
+    height: 168px;
     border-radius: 8px;
     background: var(--bg);
     border: 1px solid var(--line);
-    padding: 10px;
+    padding: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .mini-slots {
-    width: 100%;
-    height: 100%;
+  .mini-frame {
+    background: #0f172a;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 6px 6px 20px;
     display: grid;
-    gap: 6px;
+    gap: 5px;
+    position: relative;
   }
 
-  .mini-slots.strip4 {
-    max-width: 68px;
+  .mini-frame::after {
+    content: attr(data-num);
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .mini-frame.opt1 {
+    width: 56px;
+    height: 142px;
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, 1fr);
+  }
+
+  .mini-frame.opt2 {
+    width: 56px;
+    height: 142px;
     grid-template-columns: 1fr;
     grid-template-rows: repeat(4, 1fr);
   }
 
-  .mini-slots.grid2x2 {
-    max-width: 112px;
+  .mini-frame.opt3 {
+    width: 96px;
+    height: 142px;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: repeat(3, 1fr);
+    column-gap: 7px;
   }
 
-  .mini-slots.single {
-    max-width: 104px;
+  .mini-frame.opt4 {
+    width: 96px;
+    height: 142px;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  .mini-frame.opt5 {
+    width: 142px;
+    height: 96px;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
   }
 
   .mini-slot {
-    background: #1e293b;
-    border-radius: 3px;
+    background: #334155;
+    border-radius: 2px;
   }
 
   .card-name {
@@ -975,30 +1008,29 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Choose Layout</h2>
-          <p class="section-sub">Pick a photo layout first, then take your pictures.</p>
+          <p class="section-sub">Pick layout 1–5 first, then take your pictures.</p>
         </div>
         <button class="btn btn-primary" id="toCaptureBtn" type="button">Next: Take Pics</button>
       </div>
 
       <div class="layout-grid" id="layoutGrid">
-        <button class="layout-card selected" data-layout="strip4" type="button">
+        <button class="layout-card selected" data-layout="opt1" type="button">
           <div class="layout-thumb">
-            <div class="mini-slots strip4">
-              <div class="mini-slot"></div>
+            <div class="mini-frame opt1" data-num="1">
               <div class="mini-slot"></div>
               <div class="mini-slot"></div>
               <div class="mini-slot"></div>
             </div>
           </div>
           <div>
-            <div class="card-name">4-Shot Strip</div>
-            <div class="card-meta">4 vertical photos</div>
+            <div class="card-name">1. 2x6 3 Shots</div>
+            <div class="card-meta">3 shots · Vertical strip</div>
           </div>
         </button>
 
-        <button class="layout-card" data-layout="grid2x2" type="button">
+        <button class="layout-card" data-layout="opt2" type="button">
           <div class="layout-thumb">
-            <div class="mini-slots grid2x2">
+            <div class="mini-frame opt2" data-num="2">
               <div class="mini-slot"></div>
               <div class="mini-slot"></div>
               <div class="mini-slot"></div>
@@ -1006,20 +1038,49 @@
             </div>
           </div>
           <div>
-            <div class="card-name">2x2 Grid</div>
-            <div class="card-meta">4 photos in a 2x2 grid</div>
+            <div class="card-name">2. 2x6 4 Shots</div>
+            <div class="card-meta">4 shots · Vertical strip</div>
           </div>
         </button>
 
-        <button class="layout-card" data-layout="single" type="button">
+        <button class="layout-card" data-layout="opt3" type="button">
           <div class="layout-thumb">
-            <div class="mini-slots single">
+            <div class="mini-frame opt3" data-num="3">
+              <div class="mini-slot"></div>
+              <div class="mini-slot"></div>
+              <div class="mini-slot"></div>
+              <div class="mini-slot"></div>
+              <div class="mini-slot"></div>
               <div class="mini-slot"></div>
             </div>
           </div>
           <div>
-            <div class="card-name">Single Shot</div>
-            <div class="card-meta">1 large photo</div>
+            <div class="card-name">3. 4x6 Double Strip</div>
+            <div class="card-meta">6 shots · Two 3-shot strips</div>
+          </div>
+        </button>
+
+        <button class="layout-card" data-layout="opt4" type="button">
+          <div class="layout-thumb">
+            <div class="mini-frame opt4" data-num="4">
+              <div class="mini-slot"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card-name">4. 4x6 Single Shot</div>
+            <div class="card-meta">1 shot · Portrait 4x6</div>
+          </div>
+        </button>
+
+        <button class="layout-card" data-layout="opt5" type="button">
+          <div class="layout-thumb">
+            <div class="mini-frame opt5" data-num="5">
+              <div class="mini-slot"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card-name">5. 4x6 Landscape 1 Shot</div>
+            <div class="card-meta">1 shot · Landscape 4x6</div>
           </div>
         </button>
       </div>
@@ -1028,7 +1089,7 @@
     <section class="view" id="view-2">
       <div class="section-head">
         <div>
-          <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 4</span>)</h2>
+          <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 3</span>)</h2>
           <p class="section-sub">Capture all shots to move on to strip design.</p>
         </div>
         <div class="top-actions">
@@ -1257,10 +1318,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     { id: "24", label: "Design 24", src: "24.jpg" }
   ];
 
+  // Layout options 1-5 from catalogue
   const LAYOUT_COUNTS = {
-    strip4: 4,
-    grid2x2: 4,
-    single: 1
+    opt1: 3, // 2x6 3 Shots
+    opt2: 4, // 2x6 4 Shots
+    opt3: 6, // 4x6 Double Strip (6 shots across two 3-shot strips)
+    opt4: 1, // 4x6 Single Shot
+    opt5: 1  // 4x6 Landscape 1 Shot
   };
 
   const bgDesigns = [...INITIAL_BG_DESIGNS];
@@ -1270,7 +1334,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   const state = {
     onHome: true,
     step: 1,
-    layout: "strip4",
+    layout: "opt1",
     shots: [],
     bgId: bgDesigns[0].id,
     bottomBrand: {
@@ -1302,7 +1366,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   }
 
   function requiredShots() {
-    return LAYOUT_COUNTS[state.layout] || 4;
+    return LAYOUT_COUNTS[state.layout] || 3;
   }
 
   function applyHighQualityContext(ctx) {
@@ -1751,21 +1815,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     if (!state.bottomBrand.enabled || !(state.bottomBrand.text || "").trim()) {
       return Math.round(height * 0.04);
     }
-    return Math.max(220, Math.round(height * 0.095));
+    return Math.max(180, Math.round(height * 0.095));
   }
 
   function drawBottomBrand(ctx, width, height, footerH) {
     if (!state.bottomBrand.enabled) return;
     const label = (state.bottomBrand.text || "").trim();
     if (!label) return;
-    const fontSize = Math.max(52, Math.round(width * 0.048));
+    const fontSize = Math.max(48, Math.round(width * 0.048));
     const centerY = height - footerH * 0.5;
     ctx.save();
     applyHighQualityContext(ctx);
     ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.11));
+    ctx.lineWidth = Math.max(7, Math.round(fontSize * 0.11));
     ctx.strokeStyle = "rgba(9, 13, 22, 0.75)";
     ctx.strokeText(label, width / 2, centerY);
     ctx.fillStyle = state.bottomBrand.color || "#ffffff";
@@ -1801,13 +1865,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const canvas = $("#stripCanvas");
     const ctx = canvas.getContext("2d");
 
-    if (state.layout === "grid2x2") {
+    if (state.layout === "opt3") {
+      // 4x6 Double Strip (portrait 2:3)
+      canvas.width = 1600;
+      canvas.height = 2400;
+    } else if (state.layout === "opt4") {
+      // 4x6 Single Shot (portrait 2:3)
+      canvas.width = 1600;
+      canvas.height = 2400;
+    } else if (state.layout === "opt5") {
+      // 4x6 Landscape 1 Shot (landscape 3:2)
       canvas.width = 2400;
-      canvas.height = 2400;
-    } else if (state.layout === "single") {
-      canvas.width = 1800;
-      canvas.height = 2400;
+      canvas.height = 1600;
     } else {
+      // opt1 (2x6 3 Shots) & opt2 (2x6 4 Shots)
       canvas.width = 1200;
       canvas.height = 3600;
     }
@@ -1830,27 +1901,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     const footerH = getBottomFooterHeight(canvas.width, canvas.height);
 
-    if (state.layout === "grid2x2") {
-      const pad = 88;
-      const gap = 48;
-      const usableH = canvas.height - pad - footerH - gap;
-      const cellW = (canvas.width - pad * 2 - gap) / 2;
-      const cellH = usableH / 2;
-      const coords = [
-        [pad, pad],
-        [pad + cellW + gap, pad],
-        [pad, pad + cellH + gap],
-        [pad + cellW + gap, pad + cellH + gap]
-      ];
-      coords.forEach(([x, y], idx) => {
-        if (imgs[idx]) drawCover(ctx, imgs[idx], x, y, cellW, cellH);
-      });
-    } else if (state.layout === "single") {
-      const padX = 108;
+    if (state.layout === "opt1") {
+      // 2x6 3 Shots
+      const padX = 96;
       const padTop = 96;
-      const usableH = canvas.height - padTop - footerH;
-      drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
-    } else {
+      const gap = 52;
+      const usableH = canvas.height - padTop - footerH - gap * 2;
+      const slotW = canvas.width - padX * 2;
+      const slotH = usableH / 3;
+      for (let i = 0; i < 3; i += 1) {
+        const y = padTop + i * (slotH + gap);
+        if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
+      }
+    } else if (state.layout === "opt2") {
+      // 2x6 4 Shots
       const padX = 96;
       const padTop = 88;
       const gap = 44;
@@ -1861,6 +1925,35 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const y = padTop + i * (slotH + gap);
         if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
       }
+    } else if (state.layout === "opt3") {
+      // 4x6 Double Strip: 6 shots (3 on left strip, 3 on right strip)
+      const outerPadX = 80;
+      const midGap = 72;
+      const padTop = 76;
+      const rowGap = 36;
+      const stripW = (canvas.width - outerPadX * 2 - midGap) / 2;
+      const usableH = canvas.height - padTop - footerH - rowGap * 2;
+      const slotH = usableH / 3;
+      const leftX = outerPadX;
+      const rightX = outerPadX + stripW + midGap;
+
+      for (let r = 0; r < 3; r += 1) {
+        const y = padTop + r * (slotH + rowGap);
+        if (imgs[r]) drawCover(ctx, imgs[r], leftX, y, stripW, slotH);
+        if (imgs[r + 3]) drawCover(ctx, imgs[r + 3], rightX, y, stripW, slotH);
+      }
+    } else if (state.layout === "opt4") {
+      // 4x6 Single Shot
+      const padX = 112;
+      const padTop = 96;
+      const usableH = canvas.height - padTop - footerH;
+      drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
+    } else if (state.layout === "opt5") {
+      // 4x6 Landscape 1 Shot
+      const padX = 112;
+      const padTop = 76;
+      const usableH = canvas.height - padTop - footerH;
+      drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
     }
 
     drawBottomBrand(ctx, canvas.width, canvas.height, footerH);
