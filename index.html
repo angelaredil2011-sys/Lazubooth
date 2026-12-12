@@ -676,24 +676,89 @@
     max-width: 100%;
   }
 
-  .gallery-tabs {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-  }
-
-  .gallery-grid {
+  .folders-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
     gap: 10px;
     margin-top: 12px;
   }
 
-  .folder-card {
+  .session-folder-card {
     background: var(--bg);
     border: 1px solid var(--line-strong);
     border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .folder-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .folder-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .folder-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .folder-preview-strip {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 7px;
+    background: #05080f;
+    border: 1px solid var(--line);
+    display: block;
+  }
+
+  .folder-mini-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .folder-mini-row img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #111827;
+    display: block;
+  }
+
+  .opened-folder-box {
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .opened-files-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 10px;
+  }
+
+  .file-tile {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -701,29 +766,20 @@
     min-width: 0;
   }
 
-  .folder-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-
-  .folder-meta {
-    font-size: 10.5px;
-    color: var(--muted);
-    font-weight: 600;
-  }
-
-  .folder-card img {
+  .file-tile img {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 7px;
+    border-radius: 6px;
     background: #05080f;
     display: block;
+  }
+
+  .file-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    word-break: break-all;
   }
 
   .gallery-actions {
@@ -828,7 +884,7 @@
         <button class="step-pill" data-step="camera" type="button">2. Camera (<span id="shotProgress">0/3</span>)</button>
         <button class="step-pill" data-step="decor" type="button">3. Decor</button>
         <button class="step-pill" data-step="done" type="button">4. Done & QR</button>
-        <button class="step-pill" data-step="gallery" type="button">Gallery</button>
+        <button class="step-pill" data-step="gallery" type="button">Gallery (<span id="folderCountPill">0</span>)</button>
       </div>
     </div>
 
@@ -1043,14 +1099,14 @@
         <div class="card-panel">
           <div class="camera-controls" style="margin-top:0; margin-bottom:8px;">
             <strong>Final Photobooth Output</strong>
-            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip to Gallery & PNG</button>
+            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip & PNG</button>
           </div>
           <div class="canvas-stage-box">
             <canvas id="finalCanvas" width="600" height="1800"></canvas>
           </div>
           <div class="camera-controls" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" id="backToDecorBtn" type="button">← Decor</button>
-            <button class="btn btn-ghost btn-sm" id="startOverBtn" type="button">Start Over</button>
+            <button class="btn btn-ghost btn-sm" id="startOverBtn" type="button">New Session</button>
           </div>
         </div>
 
@@ -1069,23 +1125,19 @@
       </div>
     </section>
 
-    <!-- GALLERY -->
+    <!-- SESSION FOLDERS GALLERY -->
     <section class="view-section" id="viewGallery">
       <div class="card-panel">
         <div class="camera-controls" style="margin-top:0;">
           <div>
-            <strong>Gallery Folders</strong>
-            <p class="app-sub">Every picture taken gets its own folder named by time + count (e.g., <code>11592</code> = 2nd pic at 11:59).</p>
+            <strong>Session Folders</strong>
+            <p class="app-sub">Each session gets one folder named <code>HHMM</code> + count (e.g., <code>11592</code>) holding its indiv pics and strip.</p>
           </div>
-          <button class="btn btn-ghost btn-sm" id="clearGalleryFolderBtn" type="button">Clear Folder</button>
+          <button class="btn btn-ghost btn-sm" id="clearAllFoldersBtn" type="button">Clear All Folders</button>
         </div>
 
-        <div class="gallery-tabs" role="tablist" aria-label="Gallery folders">
-          <button class="lens-chip active" data-folder="indiv" type="button">📂 Indiv Folders (<span id="indivCount">0</span>)</button>
-          <button class="lens-chip" data-folder="strips" type="button">📂 Strips (<span id="stripsCount">0</span>)</button>
-        </div>
-
-        <div id="galleryListContainer"></div>
+        <div id="openedFolderContainer"></div>
+        <div id="foldersGridContainer"></div>
       </div>
     </section>
   </main>
@@ -1098,7 +1150,7 @@
   (() => {
     const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-    const GALLERY_STORAGE_KEY = "lazubooth_gallery_v1";
+    const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
 
     const LAYOUT_SPECS = {
       "1": { id: "1", title: '2x6" 3 PHOTO', shots: 3, width: 600, height: 1800, footerRatio: 0.16 },
@@ -1147,18 +1199,15 @@
     let dragStickerIdx = null;
     let cachedImgs = [];
 
-    function loadGalleryFromStorage() {
+    function loadFoldersFromStorage() {
       try {
-        const raw = localStorage.getItem(GALLERY_STORAGE_KEY);
+        const raw = localStorage.getItem(FOLDERS_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return {
-            indiv: Array.isArray(parsed.indiv) ? parsed.indiv : [],
-            strips: Array.isArray(parsed.strips) ? parsed.strips : []
-          };
+          return Array.isArray(parsed) ? parsed : [];
         }
       } catch {}
-      return { indiv: [], strips: [] };
+      return [];
     }
 
     const state = {
@@ -1181,49 +1230,74 @@
       facingMode: "user",
       busy: false,
       shareUrl: "",
-      galleryFolder: "indiv",
-      gallery: loadGalleryFromStorage()
+      activeSessionFolderId: null,
+      openedFolderId: null,
+      folders: loadFoldersFromStorage()
     };
 
     const $ = (sel) => document.querySelector(sel);
     const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-    function persistGallery() {
+    function persistFolders() {
       try {
-        localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(state.gallery));
+        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
       } catch {}
     }
 
-    function nextTimeSequenceName(folderKey) {
+    function nextMinuteFolderName() {
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, "0");
       const mm = String(now.getMinutes()).padStart(2, "0");
-      const prefix = `${hh}${mm}`;
-      const list = state.gallery[folderKey] || [];
-      const countInMinute = list.filter((item) => item.minuteKey === prefix).length + 1;
-      return {
-        minuteKey: prefix,
-        name: `${prefix}${countInMinute}`
-      };
+      const minuteKey = `${hh}${mm}`;
+      const countInMinute = state.folders.filter((f) => f.minuteKey === minuteKey).length + 1;
+      return { minuteKey, name: `${minuteKey}${countInMinute}` };
     }
 
-    function addToGallery(folderKey, dataUrl) {
-      if (!dataUrl) return null;
-      const { minuteKey, name } = nextTimeSequenceName(folderKey);
-      const entry = {
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    function ensureSessionFolder() {
+      if (state.activeSessionFolderId) {
+        const existing = state.folders.find((f) => f.id === state.activeSessionFolderId);
+        if (existing) return existing;
+      }
+      const { minuteKey, name } = nextMinuteFolderName();
+      const folder = {
+        id: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         minuteKey,
-        dataUrl,
-        createdAt: Date.now()
+        layoutId: state.layout,
+        indivPics: [],
+        stripDataUrl: null,
+        updatedAt: Date.now()
       };
-      state.gallery[folderKey].unshift(entry);
-      if (state.gallery[folderKey].length > 80) {
-        state.gallery[folderKey].length = 80;
-      }
-      persistGallery();
-      renderGallery();
-      return entry;
+      state.folders.unshift(folder);
+      if (state.folders.length > 40) state.folders.length = 40;
+      state.activeSessionFolderId = folder.id;
+      persistFolders();
+      renderFoldersGallery();
+      return folder;
+    }
+
+    function recordIndivInSessionFolder(dataUrl, slotIndex) {
+      const folder = ensureSessionFolder();
+      folder.layoutId = state.layout;
+      folder.updatedAt = Date.now();
+      const shotNum = (typeof slotIndex === "number" ? slotIndex : folder.indivPics.length) + 1;
+      folder.indivPics.push({
+        id: `pic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        fileName: `${folder.name}_pic${shotNum}`,
+        dataUrl
+      });
+      persistFolders();
+      renderFoldersGallery();
+    }
+
+    function saveStripToSessionFolder(stripDataUrl) {
+      const folder = ensureSessionFolder();
+      folder.layoutId = state.layout;
+      folder.stripDataUrl = stripDataUrl;
+      folder.updatedAt = Date.now();
+      persistFolders();
+      renderFoldersGallery();
+      return folder;
     }
 
     function getActiveLayoutSpec() {
@@ -1244,6 +1318,7 @@
       $("#cameraLayoutBadge").textContent = `Layout #${spec.id} · ${spec.title}`;
       $("#shotProgress").textContent = `${Math.min(state.shots.length, spec.shots)}/${spec.shots}`;
       $("#shotCountLabel").textContent = `${Math.min(state.shots.length, spec.shots)} / ${spec.shots}`;
+      $("#folderCountPill").textContent = String(state.folders.length);
     }
 
     function setStep(nextStep) {
@@ -1252,8 +1327,8 @@
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." },
-        gallery: { el: "#viewGallery", sub: "Gallery: Each picture gets its own folder named by time + count." }
+        done: { el: "#viewDone", sub: "Step 4 of 4: Save strip or scan QR code." },
+        gallery: { el: "#viewGallery", sub: "Gallery: Open a session folder to view indiv pics & strip." }
       };
       Object.entries(map).forEach(([key, cfg]) => {
         $(cfg.el).classList.toggle("active", key === nextStep);
@@ -1277,7 +1352,7 @@
         updateQrCode();
       }
       if (nextStep === "gallery") {
-        renderGallery();
+        renderFoldersGallery();
       }
     }
 
@@ -1952,12 +2027,14 @@
 
     function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false) {
       const spec = getActiveLayoutSpec();
+      let slotIdx = state.shots.length;
       if (targetSlot !== null) {
         state.shots[targetSlot] = dataUrl;
+        slotIdx = targetSlot;
       } else if (state.shots.length < spec.shots) {
         state.shots.push(dataUrl);
       }
-      addToGallery("indiv", dataUrl);
+      recordIndivInSessionFolder(dataUrl, slotIdx);
       renderShotsGrid();
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
@@ -1986,6 +2063,7 @@
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       }
+      state.activeSessionFolderId = null;
       state.shots = [];
       renderShotsGrid();
       for (let i = 0; i < spec.shots; i += 1) {
@@ -2037,61 +2115,106 @@
       }
     }
 
-    function renderGallery() {
-      $("#indivCount").textContent = String(state.gallery.indiv.length);
-      $("#stripsCount").textContent = String(state.gallery.strips.length);
+    function renderFoldersGallery() {
+      syncLayoutLabels();
+      const openedBox = $("#openedFolderContainer");
+      const gridBox = $("#foldersGridContainer");
+      openedBox.innerHTML = "";
+      gridBox.innerHTML = "";
 
-      $$("#viewGallery .gallery-tabs .lens-chip").forEach((chip) => {
-        chip.classList.toggle("active", chip.dataset.folder === state.galleryFolder);
-      });
-
-      const list = state.gallery[state.galleryFolder] || [];
-      const container = $("#galleryListContainer");
-      container.innerHTML = "";
-
-      if (!list.length) {
+      if (!state.folders.length) {
+        state.openedFolderId = null;
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = state.galleryFolder === "indiv"
-          ? "No individual picture folders yet. Take or upload a picture to create a folder named like 11591, 11592."
-          : "No strips saved yet. Save your finished layout to see strip folders named by time + count.";
-        container.appendChild(empty);
+        empty.textContent = "No session folders yet. Take or upload pictures to create a folder named like 11591, 11592.";
+        gridBox.appendChild(empty);
         return;
       }
 
-      const grid = document.createElement("div");
-      grid.className = "gallery-grid";
+      const openedFolder = state.folders.find((f) => f.id === state.openedFolderId) || null;
+      if (openedFolder) {
+        const panel = document.createElement("div");
+        panel.className = "opened-folder-box";
 
-      list.forEach((item) => {
-        const folder = document.createElement("div");
-        folder.className = "folder-card";
+        const top = document.createElement("div");
+        top.className = "camera-controls";
+        top.style.marginTop = "0";
 
-        const header = document.createElement("div");
-        header.className = "folder-header";
-        const title = document.createElement("span");
-        title.textContent = `📁 ${item.name}`;
-        const meta = document.createElement("span");
-        meta.className = "folder-meta";
-        meta.textContent = state.galleryFolder === "indiv" ? "1 pic" : "Strip";
-        header.appendChild(title);
-        header.appendChild(meta);
-        folder.appendChild(header);
+        const titleWrap = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = `📂 ${openedFolder.name}`;
+        const sub = document.createElement("div");
+        sub.className = "app-sub";
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl ? "1 strip saved" : "strip not saved yet"}`;
+        titleWrap.appendChild(strong);
+        titleWrap.appendChild(sub);
 
-        const img = document.createElement("img");
-        img.src = item.dataUrl;
-        img.alt = item.name;
-        folder.appendChild(img);
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn btn-ghost btn-sm";
+        closeBtn.textContent = "Close Folder";
+        closeBtn.onclick = () => {
+          state.openedFolderId = null;
+          renderFoldersGallery();
+        };
 
-        const actions = document.createElement("div");
-        actions.className = "gallery-actions";
+        top.appendChild(titleWrap);
+        top.appendChild(closeBtn);
+        panel.appendChild(top);
 
-        const dlBtn = document.createElement("a");
-        dlBtn.className = "btn btn-ghost btn-sm";
-        dlBtn.href = item.dataUrl;
-        dlBtn.download = `${item.name}.png`;
-        dlBtn.textContent = "Save";
+        const filesGrid = document.createElement("div");
+        filesGrid.className = "opened-files-grid";
 
-        if (state.galleryFolder === "indiv") {
+        if (openedFolder.stripDataUrl) {
+          const stripTile = document.createElement("div");
+          stripTile.className = "file-tile";
+
+          const sImg = document.createElement("img");
+          sImg.src = openedFolder.stripDataUrl;
+          sImg.alt = `${openedFolder.name}_strip`;
+          stripTile.appendChild(sImg);
+
+          const sLbl = document.createElement("div");
+          sLbl.className = "file-label";
+          sLbl.textContent = `Strip · ${openedFolder.name}`;
+          stripTile.appendChild(sLbl);
+
+          const sAct = document.createElement("div");
+          sAct.className = "gallery-actions";
+          const sDl = document.createElement("a");
+          sDl.className = "btn btn-primary btn-sm";
+          sDl.href = openedFolder.stripDataUrl;
+          sDl.download = `${openedFolder.name}_strip.png`;
+          sDl.textContent = "Save Strip";
+          sAct.appendChild(sDl);
+          stripTile.appendChild(sAct);
+
+          filesGrid.appendChild(stripTile);
+        }
+
+        openedFolder.indivPics.forEach((pic, idx) => {
+          const pTile = document.createElement("div");
+          pTile.className = "file-tile";
+
+          const pImg = document.createElement("img");
+          pImg.src = pic.dataUrl;
+          pImg.alt = pic.fileName || `Pic ${idx + 1}`;
+          pTile.appendChild(pImg);
+
+          const pLbl = document.createElement("div");
+          pLbl.className = "file-label";
+          pLbl.textContent = `Indiv #${idx + 1} (${openedFolder.name})`;
+          pTile.appendChild(pLbl);
+
+          const pAct = document.createElement("div");
+          pAct.className = "gallery-actions";
+
+          const pDl = document.createElement("a");
+          pDl.className = "btn btn-ghost btn-sm";
+          pDl.href = pic.dataUrl;
+          pDl.download = `${openedFolder.name}_${idx + 1}.png`;
+          pDl.textContent = "Save";
+
           const useBtn = document.createElement("button");
           useBtn.type = "button";
           useBtn.className = "btn btn-ghost btn-sm";
@@ -2099,47 +2222,102 @@
           useBtn.onclick = () => {
             const spec = getActiveLayoutSpec();
             if (state.shots.length >= spec.shots) {
-              state.shots[spec.shots - 1] = item.dataUrl;
+              state.shots[spec.shots - 1] = pic.dataUrl;
             } else {
-              state.shots.push(item.dataUrl);
+              state.shots.push(pic.dataUrl);
             }
             renderShotsGrid();
-            showToast(`Added ${item.name} to current layout`);
+            showToast(`Loaded pic into layout`);
           };
-          actions.appendChild(useBtn);
+
+          pAct.appendChild(pDl);
+          pAct.appendChild(useBtn);
+          pTile.appendChild(pAct);
+
+          filesGrid.appendChild(pTile);
+        });
+
+        panel.appendChild(filesGrid);
+        openedBox.appendChild(panel);
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "folders-grid";
+
+      state.folders.forEach((folder) => {
+        const card = document.createElement("div");
+        card.className = "session-folder-card";
+
+        const top = document.createElement("div");
+        top.className = "folder-top";
+        const nameEl = document.createElement("span");
+        nameEl.className = "folder-name";
+        nameEl.textContent = `📁 ${folder.name}`;
+        const badgeEl = document.createElement("span");
+        badgeEl.className = "folder-badge";
+        badgeEl.textContent = `${folder.indivPics.length} pics${folder.stripDataUrl ? " + strip" : ""}`;
+        top.appendChild(nameEl);
+        top.appendChild(badgeEl);
+        card.appendChild(top);
+
+        if (folder.stripDataUrl) {
+          const stripImg = document.createElement("img");
+          stripImg.className = "folder-preview-strip";
+          stripImg.src = folder.stripDataUrl;
+          stripImg.alt = folder.name;
+          card.appendChild(stripImg);
+        } else if (folder.indivPics.length) {
+          const miniRow = document.createElement("div");
+          miniRow.className = "folder-mini-row";
+          folder.indivPics.slice(0, 3).forEach((p) => {
+            const mImg = document.createElement("img");
+            mImg.src = p.dataUrl;
+            mImg.alt = folder.name;
+            miniRow.appendChild(mImg);
+          });
+          card.appendChild(miniRow);
         }
+
+        const actions = document.createElement("div");
+        actions.className = "gallery-actions";
+
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "btn btn-primary btn-sm";
+        openBtn.textContent = "Open Folder";
+        openBtn.onclick = () => {
+          state.openedFolderId = folder.id;
+          renderFoldersGallery();
+        };
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-ghost btn-sm";
         delBtn.textContent = "Delete";
         delBtn.onclick = () => {
-          state.gallery[state.galleryFolder] = state.gallery[state.galleryFolder].filter((x) => x.id !== item.id);
-          persistGallery();
-          renderGallery();
+          state.folders = state.folders.filter((f) => f.id !== folder.id);
+          if (state.activeSessionFolderId === folder.id) state.activeSessionFolderId = null;
+          if (state.openedFolderId === folder.id) state.openedFolderId = null;
+          persistFolders();
+          renderFoldersGallery();
         };
 
-        actions.appendChild(dlBtn);
+        actions.appendChild(openBtn);
         actions.appendChild(delBtn);
-        folder.appendChild(actions);
-        grid.appendChild(folder);
+        card.appendChild(actions);
+        grid.appendChild(card);
       });
 
-      container.appendChild(grid);
+      gridBox.appendChild(grid);
     }
 
-    $$("#viewGallery .gallery-tabs .lens-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        state.galleryFolder = chip.dataset.folder || "indiv";
-        renderGallery();
-      });
-    });
-
-    $("#clearGalleryFolderBtn").addEventListener("click", () => {
-      state.gallery[state.galleryFolder] = [];
-      persistGallery();
-      renderGallery();
-      showToast("Folder cleared");
+    $("#clearAllFoldersBtn").addEventListener("click", () => {
+      state.folders = [];
+      state.activeSessionFolderId = null;
+      state.openedFolderId = null;
+      persistFolders();
+      renderFoldersGallery();
+      showToast("All session folders cleared");
     });
 
     $$(".step-pill").forEach((pill) => {
@@ -2162,18 +2340,19 @@
     $("#nextToDoneBtn").addEventListener("click", () => setStep("done"));
     $("#backToDecorBtn").addEventListener("click", () => setStep("decor"));
 
-    function clearAllShots() {
+    function clearCurrentSessionShots() {
       state.shots = [];
       state.stickers = [];
+      state.activeSessionFolderId = null;
       renderShotsGrid();
       renderComposedCanvases();
-      showToast("Reset shots & stickers");
+      showToast("Started fresh session");
     }
 
-    $("#clearShotsBtn").addEventListener("click", clearAllShots);
-    $("#clearShotsBtn2").addEventListener("click", clearAllShots);
+    $("#clearShotsBtn").addEventListener("click", clearCurrentSessionShots);
+    $("#clearShotsBtn2").addEventListener("click", clearCurrentSessionShots);
     $("#startOverBtn").addEventListener("click", () => {
-      clearAllShots();
+      clearCurrentSessionShots();
       setStep("layout");
     });
 
@@ -2266,13 +2445,13 @@
     $("#downloadFinalBtn").addEventListener("click", () => {
       drawComposedScene($("#finalCanvas"), cachedImgs);
       const dataUrl = $("#finalCanvas").toDataURL("image/png");
-      const saved = addToGallery("strips", dataUrl);
-      const filename = saved ? `${saved.name}.png` : `lazubooth-layout-${state.layout}.png`;
+      const folder = saveStripToSessionFolder(dataUrl);
+      const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
       const link = document.createElement("a");
       link.download = filename;
       link.href = dataUrl;
       link.click();
-      showToast(`Saved as ${filename}`);
+      showToast(`Saved strip into folder ${folder?.name || ""}`);
     });
 
     $("#copyQrLinkBtn").addEventListener("click", async () => {
@@ -2358,7 +2537,7 @@
     syncLayoutLabels();
     renderShotsGrid();
     renderComposedCanvases();
-    renderGallery();
+    renderFoldersGallery();
     updateQrCode();
     startArLoop();
   })();
