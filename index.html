@@ -219,6 +219,9 @@
   }
 
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -293,45 +296,6 @@
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
-  }
-
-  @media (max-width: 600px) {
-    .main {
-      padding: 14px;
-    }
-
-    .topbar {
-      padding: 10px 12px;
-    }
-
-    .layout-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .layout-card {
-      padding: 14px;
-      border-radius: 14px;
-      gap: 10px;
-    }
-
-    .layout-thumb {
-      height: 168px;
-      padding: 10px;
-    }
-
-    .card-name {
-      font-size: 15px;
-    }
-
-    .card-meta {
-      font-size: 12px;
-    }
-
-    .mobile-save-bar .btn {
-      flex: 1 1 150px;
-      min-height: 48px;
-    }
   }
 
   button, input, select {
@@ -1242,6 +1206,143 @@
     display: block;
     -webkit-touch-callout: default;
     user-select: auto;
+  }
+
+  @media (max-width: 600px) {
+    .main {
+      padding: 12px;
+    }
+
+    .topbar {
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 15px;
+      padding: 2px 4px;
+    }
+
+    .steps {
+      order: 3;
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .step-pill {
+      flex: 0 0 auto;
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .section-head {
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 20px;
+    }
+
+    .section-sub {
+      font-size: 13px;
+    }
+
+    .pricing-hero-banner {
+      margin: 10px 0 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+
+    .layout-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .layout-card {
+      padding: 12px;
+      border-radius: 14px;
+      gap: 10px;
+    }
+
+    .layout-thumb {
+      height: 156px;
+      padding: 8px;
+    }
+
+    .mini-frame.opt1,
+    .mini-frame.opt2 {
+      width: 62px;
+      height: 136px;
+    }
+
+    .mini-frame.opt3,
+    .mini-frame.opt4 {
+      width: 96px;
+      height: 136px;
+    }
+
+    .mini-frame.opt5 {
+      width: 126px;
+      height: 92px;
+    }
+
+    .mini-frame.opt6 {
+      width: 74px;
+      height: 136px;
+    }
+
+    .card-name {
+      font-size: 14px;
+    }
+
+    .card-meta {
+      font-size: 12px;
+    }
+
+    .camera-controls {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .camera-controls > .top-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .camera-controls > #toggleCameraBtn {
+      width: 100%;
+    }
+
+    .bg-picker-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .bg-swatch {
+      height: 72px;
+    }
+
+    .mobile-save-sheet-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .modal-box {
+      padding: 14px;
+      max-height: 92dvh;
+    }
+
+    .mobile-save-bar .btn {
+      flex: 1 1 140px;
+      min-height: 48px;
+    }
   }
 
   .toast {
