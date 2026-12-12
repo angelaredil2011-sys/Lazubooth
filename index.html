@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Lazubooth — Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,600;1,600&family=Space+Mono:wght@700&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg: #090d16;
@@ -45,7 +48,7 @@
     flex-direction: column;
   }
 
-  button, input {
+  button, input, select {
     font-family: inherit;
     color: inherit;
   }
@@ -154,7 +157,7 @@
 
   .step-pill {
     min-height: 34px;
-    padding: 0 12px;
+    padding: 0 11px;
     border-radius: 999px;
     border: 1px solid var(--line-strong);
     background: var(--panel);
@@ -571,11 +574,44 @@
     touch-action: none;
   }
 
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .text-input, .select-input {
+    width: 100%;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 12.5px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .toggle-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+  }
+
   .sticker-tray {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   .sticker-btn {
@@ -592,7 +628,7 @@
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   .theme-chip {
@@ -638,6 +674,62 @@
     color: var(--muted);
     word-break: break-all;
     max-width: 100%;
+  }
+
+  .gallery-tabs {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .gallery-item {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .gallery-item img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #05080f;
+    display: block;
+  }
+
+  .gallery-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    word-break: break-all;
+  }
+
+  .gallery-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: space-between;
+  }
+
+  .empty-state {
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    margin-top: 12px;
   }
 
   @media (max-width: 900px) {
@@ -725,6 +817,7 @@
         <button class="step-pill" data-step="camera" type="button">2. Camera (<span id="shotProgress">0/3</span>)</button>
         <button class="step-pill" data-step="decor" type="button">3. Decor</button>
         <button class="step-pill" data-step="done" type="button">4. Done & QR</button>
+        <button class="step-pill" data-step="gallery" type="button">Gallery</button>
       </div>
     </div>
 
@@ -900,6 +993,20 @@
             <button class="theme-chip" data-theme="cobalt" type="button">Cobalt Bar</button>
           </div>
 
+          <div class="field-group">
+            <label class="toggle-row">
+              <input id="showLazuboothToggle" type="checkbox" checked />
+              <span>Include "lazubooth" at bottom</span>
+            </label>
+            <input id="bottomTextInput" class="text-input" type="text" maxlength="42" placeholder="Add bottom note or date..." />
+            <select id="bottomFontSelect" class="select-input" aria-label="Bottom text font">
+              <option value="serif">Classic Serif (Playfair Display)</option>
+              <option value="italic">Editorial Italic (Cormorant Garamond)</option>
+              <option value="sans">Clean Sans</option>
+              <option value="mono">Retro Mono (Space Mono)</option>
+            </select>
+          </div>
+
           <strong style="display:block; margin-top:12px;">Add Stickers</strong>
           <div class="sticker-tray" id="stickerTray">
             <button class="sticker-btn" data-sticker="⭐" type="button">⭐</button>
@@ -925,7 +1032,7 @@
         <div class="card-panel">
           <div class="camera-controls" style="margin-top:0; margin-bottom:8px;">
             <strong>Final Photobooth Output</strong>
-            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Download PNG</button>
+            <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Save Strip to Gallery & PNG</button>
           </div>
           <div class="canvas-stage-box">
             <canvas id="finalCanvas" width="600" height="1800"></canvas>
@@ -944,10 +1051,30 @@
             <span class="qr-link-text" id="qrLinkText"></span>
             <div class="camera-controls" style="justify-content:center; width:100%;">
               <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
-              <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save Image</button>
+              <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save QR</button>
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="view-section" id="viewGallery">
+      <div class="card-panel">
+        <div class="camera-controls" style="margin-top:0;">
+          <div>
+            <strong>Gallery Folders</strong>
+            <p class="app-sub">Named by time + count in that minute (e.g., <code>11592</code> = 2nd pic at 11:59).</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="clearGalleryFolderBtn" type="button">Clear Folder</button>
+        </div>
+
+        <div class="gallery-tabs" role="tablist" aria-label="Gallery folders">
+          <button class="layout-chip active" data-folder="indiv" type="button">📁 Indiv Pics (<span id="indivCount">0</span>)</button>
+          <button class="layout-chip" data-folder="strips" type="button">📁 Strips (<span id="stripsCount">0</span>)</button>
+        </div>
+
+        <div id="galleryListContainer"></div>
       </div>
     </section>
   </main>
@@ -960,6 +1087,7 @@
   (() => {
     const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+    const GALLERY_STORAGE_KEY = "lazubooth_gallery_v1";
 
     const LAYOUT_SPECS = {
       "1": { id: "1", title: '2x6" 3 PHOTO', shots: 3, width: 600, height: 1800, footerRatio: 0.16 },
@@ -967,6 +1095,13 @@
       "3": { id: "3", title: '4x6" 6 PHOTO', shots: 6, width: 1200, height: 1800, footerRatio: 0.15 },
       "4": { id: "4", title: '4x6" PORTRAIT 1 PHOTO', shots: 1, width: 1200, height: 1800, footerRatio: 0.14 },
       "5": { id: "5", title: '4x6" LANDSCAPE 1 PHOTO', shots: 1, width: 1800, height: 1200, footerRatio: 0.16 }
+    };
+
+    const FONT_FAMILIES = {
+      serif: '"Playfair Display", Georgia, serif',
+      italic: '"Cormorant Garamond", Georgia, serif',
+      sans: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+      mono: '"Space Mono", monospace'
     };
 
     const FILTER_ASSETS = {
@@ -1001,10 +1136,27 @@
     let dragStickerIdx = null;
     let cachedImgs = [];
 
+    function loadGalleryFromStorage() {
+      try {
+        const raw = localStorage.getItem(GALLERY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            indiv: Array.isArray(parsed.indiv) ? parsed.indiv : [],
+            strips: Array.isArray(parsed.strips) ? parsed.strips : []
+          };
+        }
+      } catch {}
+      return { indiv: [], strips: [] };
+    }
+
     const state = {
       step: "layout",
       layout: "1",
       theme: "classic",
+      showLazubooth: true,
+      bottomText: "",
+      bottomFont: "serif",
       arLens: "none",
       adjustments: {
         dog: { scale: 100, tilt: 0, x: 0, y: 0 },
@@ -1017,11 +1169,51 @@
       stream: null,
       facingMode: "user",
       busy: false,
-      shareUrl: ""
+      shareUrl: "",
+      galleryFolder: "indiv",
+      gallery: loadGalleryFromStorage()
     };
 
     const $ = (sel) => document.querySelector(sel);
     const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function persistGallery() {
+      try {
+        localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(state.gallery));
+      } catch {}
+    }
+
+    function nextTimeSequenceName(folderKey) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const prefix = `${hh}${mm}`;
+      const list = state.gallery[folderKey] || [];
+      const countInMinute = list.filter((item) => item.minuteKey === prefix).length + 1;
+      return {
+        minuteKey: prefix,
+        name: `${prefix}${countInMinute}`
+      };
+    }
+
+    function addToGallery(folderKey, dataUrl) {
+      if (!dataUrl) return null;
+      const { minuteKey, name } = nextTimeSequenceName(folderKey);
+      const entry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        minuteKey,
+        dataUrl,
+        createdAt: Date.now()
+      };
+      state.gallery[folderKey].unshift(entry);
+      if (state.gallery[folderKey].length > 80) {
+        state.gallery[folderKey].length = 80;
+      }
+      persistGallery();
+      renderGallery();
+      return entry;
+    }
 
     function getActiveLayoutSpec() {
       return LAYOUT_SPECS[state.layout] || LAYOUT_SPECS["1"];
@@ -1048,8 +1240,9 @@
       const map = {
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
-        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." }
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." },
+        gallery: { el: "#viewGallery", sub: "Gallery: Browse Indiv Pics and Strips by time + count." }
       };
       Object.entries(map).forEach(([key, cfg]) => {
         $(cfg.el).classList.toggle("active", key === nextStep);
@@ -1071,6 +1264,9 @@
       }
       if (nextStep === "done") {
         updateQrCode();
+      }
+      if (nextStep === "gallery") {
+        renderGallery();
       }
     }
 
@@ -1630,6 +1826,16 @@
       return { slots, padX, footerH, usableW };
     }
 
+    function fitTextToWidth(ctx, text, maxWidth, startPx, minPx = 11) {
+      let size = startPx;
+      while (size > minPx) {
+        ctx.font = `${state.bottomFont === "italic" ? "italic " : ""}700 ${size}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
+        if (ctx.measureText(text).width <= maxWidth) return size;
+        size -= 1;
+      }
+      return minPx;
+    }
+
     function drawComposedScene(canvas, imgs) {
       if (!canvas) return;
       const spec = getActiveLayoutSpec();
@@ -1656,11 +1862,21 @@
       ctx.fillStyle = pal.footer;
       ctx.fillRect(padX, footerY, usableW, footerH);
 
-      ctx.fillStyle = pal.footerText;
-      ctx.font = `700 ${Math.max(18, Math.round(footerH * 0.28))}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(`LAZUBOOTH · ${spec.title}`, canvas.width / 2, footerY + footerH / 2);
+      const brandText = state.showLazubooth ? "lazubooth" : "";
+      const customText = state.bottomText.trim();
+      const combined = brandText && customText ? `${brandText} · ${customText}` : (brandText || customText);
+
+      if (combined) {
+        const innerMaxW = usableW - 24;
+        const baseSize = Math.max(14, Math.round(footerH * 0.27));
+        const px = fitTextToWidth(ctx, combined, innerMaxW, baseSize, 12);
+        const italicPrefix = state.bottomFont === "italic" ? "italic " : "";
+        ctx.fillStyle = pal.footerText;
+        ctx.font = `${italicPrefix}700 ${px}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(combined, canvas.width / 2, footerY + footerH / 2);
+      }
 
       state.stickers.forEach((st) => {
         ctx.save();
@@ -1730,6 +1946,7 @@
       } else if (state.shots.length < spec.shots) {
         state.shots.push(dataUrl);
       }
+      addToGallery("indiv", dataUrl);
       renderShotsGrid();
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
@@ -1809,6 +2026,87 @@
       }
     }
 
+    function renderGallery() {
+      $("#indivCount").textContent = String(state.gallery.indiv.length);
+      $("#stripsCount").textContent = String(state.gallery.strips.length);
+
+      $$("#viewGallery .gallery-tabs .layout-chip").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.folder === state.galleryFolder);
+      });
+
+      const list = state.gallery[state.galleryFolder] || [];
+      const container = $("#galleryListContainer");
+      container.innerHTML = "";
+
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = state.galleryFolder === "indiv"
+          ? "No individual pics saved yet. Take or upload a shot to see items named like 11591, 11592."
+          : "No strips saved yet. Save your finished layout to see strips named by time + count.";
+        container.appendChild(empty);
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "gallery-grid";
+
+      list.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "gallery-item";
+
+        const img = document.createElement("img");
+        img.src = item.dataUrl;
+        img.alt = item.name;
+        card.appendChild(img);
+
+        const title = document.createElement("div");
+        title.className = "gallery-name";
+        title.textContent = item.name;
+        card.appendChild(title);
+
+        const actions = document.createElement("div");
+        actions.className = "gallery-actions";
+
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "btn btn-ghost btn-sm";
+        dlBtn.href = item.dataUrl;
+        dlBtn.download = `${item.name}.png`;
+        dlBtn.textContent = "Save";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-ghost btn-sm";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => {
+          state.gallery[state.galleryFolder] = state.gallery[state.galleryFolder].filter((x) => x.id !== item.id);
+          persistGallery();
+          renderGallery();
+        };
+
+        actions.appendChild(dlBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+
+      container.appendChild(grid);
+    }
+
+    $$("#viewGallery .gallery-tabs .layout-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.galleryFolder = chip.dataset.folder || "indiv";
+        renderGallery();
+      });
+    });
+
+    $("#clearGalleryFolderBtn").addEventListener("click", () => {
+      state.gallery[state.galleryFolder] = [];
+      persistGallery();
+      renderGallery();
+      showToast("Folder cleared");
+    });
+
     $$(".step-pill").forEach((pill) => {
       pill.addEventListener("click", () => setStep(pill.dataset.step));
     });
@@ -1852,6 +2150,24 @@
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
       });
+    });
+
+    $("#showLazuboothToggle").addEventListener("change", (e) => {
+      state.showLazubooth = Boolean(e.target.checked);
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+    });
+
+    $("#bottomTextInput").addEventListener("input", (e) => {
+      state.bottomText = e.target.value || "";
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
+    });
+
+    $("#bottomFontSelect").addEventListener("change", (e) => {
+      state.bottomFont = e.target.value || "serif";
+      drawComposedScene($("#decorCanvas"), cachedImgs);
+      drawComposedScene($("#finalCanvas"), cachedImgs);
     });
 
     $$(".sticker-btn").forEach((btn) => {
@@ -1914,11 +2230,14 @@
 
     $("#downloadFinalBtn").addEventListener("click", () => {
       drawComposedScene($("#finalCanvas"), cachedImgs);
+      const dataUrl = $("#finalCanvas").toDataURL("image/png");
+      const saved = addToGallery("strips", dataUrl);
+      const filename = saved ? `${saved.name}.png` : `lazubooth-layout-${state.layout}.png`;
       const link = document.createElement("a");
-      link.download = `lazubooth-layout-${state.layout}.png`;
-      link.href = $("#finalCanvas").toDataURL("image/png");
+      link.download = filename;
+      link.href = dataUrl;
       link.click();
-      showToast("Photobooth image saved");
+      showToast(`Saved as ${filename}`);
     });
 
     $("#copyQrLinkBtn").addEventListener("click", async () => {
@@ -2004,6 +2323,7 @@
     syncLayoutLabels();
     renderShotsGrid();
     renderComposedCanvases();
+    renderGallery();
     updateQrCode();
     startArLoop();
   })();
