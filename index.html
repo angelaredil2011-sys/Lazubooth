@@ -194,6 +194,82 @@
     width: 100%;
   }
 
+  .cover-card {
+    position: relative;
+    width: 100%;
+    min-height: min(72dvh, 620px);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background: #05080f;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .cover-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    display: block;
+  }
+
+  .cover-scrim {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 28px 20px 22px;
+    background: linear-gradient(
+      to top,
+      rgba(9, 13, 22, 0.92) 0%,
+      rgba(9, 13, 22, 0.62) 55%,
+      rgba(9, 13, 22, 0.14) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cover-kicker {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.28);
+    border: 1px solid rgba(96, 165, 250, 0.5);
+    color: #dbeafe;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .cover-heading {
+    margin: 0;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 700;
+    line-height: 1.08;
+    color: #ffffff;
+  }
+
+  .cover-copy {
+    margin: 0;
+    max-width: 560px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #e2e8f0;
+  }
+
+  .cover-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
   .layout-cards-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -817,6 +893,14 @@
       gap: 8px;
     }
 
+    .cover-card {
+      min-height: min(68dvh, 520px);
+    }
+
+    .cover-scrim {
+      padding: 22px 14px 16px;
+    }
+
     .layout-cards-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -877,10 +961,11 @@
     <div class="top-header">
       <div>
         <h1 class="app-title">Lazubooth</h1>
-        <p class="app-sub" id="stepSubtitle">Step 1 of 4: Pick a layout (1–5) to start.</p>
+        <p class="app-sub" id="stepSubtitle">Cover Page: Welcome to Lazubooth.</p>
       </div>
       <div class="stepper" role="navigation" aria-label="Booth steps">
-        <button class="step-pill active" data-step="layout" type="button">1. Layout</button>
+        <button class="step-pill active" data-step="cover" type="button">Cover</button>
+        <button class="step-pill" data-step="layout" type="button">1. Layout</button>
         <button class="step-pill" data-step="camera" type="button">2. Camera (<span id="shotProgress">0/3</span>)</button>
         <button class="step-pill" data-step="decor" type="button">3. Decor</button>
         <button class="step-pill" data-step="done" type="button">4. Done & QR</button>
@@ -888,8 +973,24 @@
       </div>
     </div>
 
+    <!-- COVER PAGE -->
+    <section class="view-section active" id="viewCover">
+      <div class="cover-card">
+        <img class="cover-photo" src="al.jpg" alt="Lazubooth class group cover photo" />
+        <div class="cover-scrim">
+          <span class="cover-kicker">Lazubooth · Photobooth</span>
+          <h2 class="cover-heading">Snap, Decorate &amp; Save</h2>
+          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and save each session's individual photos and strip in one folder.</p>
+          <div class="cover-actions">
+            <button class="btn btn-primary" id="enterBoothBtn" type="button">Start Booth →</button>
+            <button class="btn btn-ghost" id="coverToGalleryBtn" type="button">Open Gallery</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- STEP 1: LAYOUT (1-5) -->
-    <section class="view-section active" id="viewLayout">
+    <section class="view-section" id="viewLayout">
       <div class="card-panel">
         <strong>Choose Layout (1–5)</strong>
         <p class="app-sub" id="selectedLayoutSummary">Selected: #1 · 2x6" 3 PHOTO</p>
@@ -1211,7 +1312,7 @@
     }
 
     const state = {
-      step: "layout",
+      step: "cover",
       layout: "1",
       theme: "classic",
       showLazubooth: true,
@@ -1324,6 +1425,7 @@
     function setStep(nextStep) {
       state.step = nextStep;
       const map = {
+        cover: { el: "#viewCover", sub: "Cover Page: Welcome to Lazubooth." },
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, bottom text & stickers." },
@@ -2227,7 +2329,7 @@
               state.shots.push(pic.dataUrl);
             }
             renderShotsGrid();
-            showToast(`Loaded pic into layout`);
+            showToast("Loaded pic into layout");
           };
 
           pAct.appendChild(pDl);
@@ -2319,6 +2421,9 @@
       renderFoldersGallery();
       showToast("All session folders cleared");
     });
+
+    $("#enterBoothBtn").addEventListener("click", () => setStep("layout"));
+    $("#coverToGalleryBtn").addEventListener("click", () => setStep("gallery"));
 
     $$(".step-pill").forEach((pill) => {
       pill.addEventListener("click", () => setStep(pill.dataset.step));
