@@ -924,101 +924,33 @@
     gap: 14px;
   }
 
-  .class-fund-banner {
+  .done-qr-box {
+    background: var(--bg);
     border: 1px solid var(--accent);
-    background: var(--bg);
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 17px;
-    font-weight: 800;
-  }
-
-  .free-badge {
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(22, 163, 74, 0.16);
-    border: 1px solid var(--ok);
-    color: #86efac;
-    font-size: 13px;
-    font-weight: 800;
-  }
-
-  .copy-offer {
-    border: 1px solid var(--accent);
-    background: var(--accent-soft);
-    border-radius: 12px;
-    padding: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .copy-offer-title {
-    font-size: 18px;
-    font-weight: 800;
-    margin: 0 0 4px;
-  }
-
-  .copy-offer-sub {
-    font-size: 14px;
-    color: var(--muted);
-    margin: 0;
-  }
-
-  .req-code-banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1px dashed var(--accent);
-  }
-
-  .req-code-banner.show {
-    display: flex;
-  }
-
-  .req-code-val {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: #93c5fd;
-  }
-
-  .drive-box {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .drive-icon-badge {
-    width: 64px;
-    height: 64px;
     border-radius: 14px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent);
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .done-qr-frame {
+    width: 196px;
+    height: 196px;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 28px;
     flex-shrink: 0;
+  }
+
+  .done-qr-canvas {
+    width: 176px;
+    height: 176px;
+    display: block;
   }
 
   .paid-pill {
@@ -1139,7 +1071,7 @@
   <div class="section-head" style="margin-bottom:4px;">
     <div>
       <h1 class="section-title">LAZUBOOTH GALLERY</h1>
-      <p class="section-sub" id="galleryPortalSub">Guest photo gallery · Download all your pictures at once.</p>
+      <p class="section-sub" id="galleryPortalSub">Guest photo gallery · Save all your pics at once.</p>
     </div>
   </div>
   <div id="galleryPortalBody"></div>
@@ -1282,7 +1214,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Take Pics (<span id="shotProgress">0 / 3</span>)</h2>
-          <p class="section-sub">Scan the QR code after each picture to open your gallery and download all pics at once.</p>
+          <p class="section-sub">Scan the QR code after each picture to open your gallery and save all pics at once.</p>
         </div>
         <div class="top-actions">
           <button class="btn btn-ghost" id="backToLayoutBtn" type="button">Back</button>
@@ -1320,7 +1252,7 @@
             </div>
             <div style="flex:1 1 180px;">
               <strong id="afterShotQrTitle">Gallery QR Ready</strong>
-              <p class="section-sub" id="afterShotQrSub" style="margin-top:4px;">Scan to open this session's gallery only and download all pics at once.</p>
+              <p class="section-sub" id="afterShotQrSub" style="margin-top:4px;">Scan to open this session's gallery only and save all pics at once.</p>
               <div class="top-actions" style="margin-top:10px;">
                 <a class="btn btn-primary btn-sm" id="openAfterShotGalleryLink" href="#" target="_blank" rel="noopener noreferrer">Open Gallery View</a>
                 <button class="btn btn-ghost btn-sm" id="copyAfterShotQrLinkBtn" type="button">Copy Link</button>
@@ -1418,7 +1350,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Strip Ready</h2>
-          <p class="section-sub">Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</p>
+          <p class="section-sub">Scan the QR code or tap below to open the gallery and save all pics at once.</p>
         </div>
         <button class="btn" id="startOverBtn" type="button">New Guest</button>
       </div>
@@ -1429,55 +1361,19 @@
         </div>
 
         <div class="done-card">
-          <div class="class-fund-banner">
-            <span class="free-badge">FREE DIGITAL COPY</span>
-            <span>Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</span>
-          </div>
-
-          <div class="copy-offer">
-            <div>
-              <p class="copy-offer-title" id="copyOfferTitle">want a physical copy? for ₱25 only</p>
-              <p class="copy-offer-sub">All payments will go to the lazu class funds. Tap Requested Code and show it at the booth counter.</p>
+          <div class="done-qr-box">
+            <div class="done-qr-frame">
+              <canvas class="done-qr-canvas" id="doneGalleryQrCanvas" width="176" height="176"></canvas>
             </div>
-            <div class="top-actions">
-              <span class="paid-pill" id="paidStatusPill">UNPAID</span>
-              <button class="btn btn-sm" id="togglePaidBtn" type="button">Mark ₱25 Paid</button>
-              <button class="btn btn-primary btn-sm" id="requestCodeBtn" type="button">Requested Code</button>
-            </div>
-          </div>
-
-          <div class="req-code-banner" id="reqCodeBanner">
-            <div>
-              <div style="font-size:12px; color:var(--muted);">Physical Copy Requested Code</div>
-              <div class="req-code-val" id="reqCodeText">LAZU-0000</div>
-            </div>
-            <button class="btn btn-sm" id="copyReqCodeBtn" type="button">Copy Code</button>
-          </div>
-
-          <div class="drive-box">
-            <div style="display:flex; align-items:center; gap:14px; flex:1 1 240px;">
-              <div class="drive-icon-badge" aria-hidden="true">📁</div>
-              <div>
-                <strong>Google Drive Folder: lazubooth</strong>
-                <p class="section-sub" id="driveStatusNote" style="margin-top:4px;">Ready to add strip &amp; individual photos to the lazubooth folder.</p>
+            <div style="flex:1 1 200px; display:flex; flex-direction:column; gap:10px;">
+              <strong style="font-size:18px;">Scan to Save All Pics at Once</strong>
+              <p class="section-sub" id="doneQrSub" style="margin:0;">Opens your session gallery where you can save all your pictures at once.</p>
+              <div class="top-actions" style="margin-top:4px;">
+                <button class="btn btn-primary" id="doneSaveAllPicsBtn" type="button">Save All Pics at Once</button>
+                <a class="btn" id="openDoneGalleryLink" href="#" target="_blank" rel="noopener noreferrer">Open Gallery View</a>
+                <button class="btn btn-ghost btn-sm" id="copyDoneQrLinkBtn" type="button">Copy Link</button>
               </div>
             </div>
-            <div class="top-actions">
-              <button class="btn btn-primary btn-sm" id="uploadToDriveBtn" type="button">Upload to Drive Folder</button>
-              <a class="btn btn-sm" id="openDriveFolderBtn" href="https://drive.google.com/drive/folders/1r-hCEBfg_rTq9pOQHCh2S5mvwm60t7iC?usp=drive_link" target="_blank" rel="noopener noreferrer">Open Drive Folder</a>
-              <button class="btn btn-ghost btn-sm" id="copyDriveLinkBtn" type="button">Copy Folder Link</button>
-            </div>
-          </div>
-
-          <div class="mobile-save-bar">
-            <button class="btn btn-primary" id="saveToPhotosBtn" type="button">Save to Photos</button>
-            <button class="btn btn-primary" id="downloadAllImagesBtn" type="button">Save All Images</button>
-            <button class="btn" id="downloadStripBtn" type="button">Download File</button>
-          </div>
-
-          <div>
-            <strong>Individual Pics (Tap to Save)</strong>
-            <div class="gallery-photos-row" id="doneIndividualPics"></div>
           </div>
         </div>
       </div>
@@ -1512,8 +1408,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 (() => {
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
-  const DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1r-hCEBfg_rTq9pOQHCh2S5mvwm60t7iC?usp=drive_link";
-  const DRIVE_UPLOAD_ENDPOINT = ""; // Optional Apps Script Web App URL configured for the lazubooth Drive folder
 
   const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
@@ -1587,10 +1481,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     swapIndex: null,
     currentSessionId: null,
     currentCreatedAt: null,
-    requestCode: null,
-    codeRequested: false,
     paid: false,
-    driveUploaded: false,
     stream: null,
     facingMode: "user",
     busy: false
@@ -1613,11 +1504,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
   function layoutPrice(layoutKey = state.layout) {
     return LAYOUT_PRICES[layoutKey] || 25;
-  }
-
-  function generateRequestCode() {
-    const digits = Math.floor(1000 + Math.random() * 9000);
-    return `LAZU-${digits}`;
   }
 
   function buildGuestGalleryUrl(sessionId) {
@@ -1702,15 +1588,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       stripDataUrl: payload.strip_url,
       photos: payload.photo_urls
     };
-  }
-
-  async function patchPaidInSupabase(id, paid) {
-    if (!id) return;
-    const { error } = await supabase
-      .from(VAULT_TABLE)
-      .update({ paid_25: Boolean(paid) })
-      .eq("id", id);
-    if (error) throw error;
   }
 
   async function fetchRemoteAlbumById(id) {
@@ -1806,6 +1683,10 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       renderSwapBar();
       renderStripCanvas();
     }
+
+    if (stepNum === 4) {
+      refreshDoneQr();
+    }
   }
 
   function openDB() {
@@ -1883,9 +1764,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
         return {
           ...r,
           stripDataUrl: r.stripDataUrl || cached?.stripDataUrl || "",
-          photos: (r.photos && r.photos.length) ? r.photos : (cached?.photos || []),
-          requestCode: cached?.requestCode || r.requestCode || null,
-          driveUploaded: Boolean(cached?.driveUploaded)
+          photos: (r.photos && r.photos.length) ? r.photos : (cached?.photos || [])
         };
       });
       for (const item of merged) {
@@ -1922,9 +1801,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       bgId: state.bgId,
       stripDataUrl: existing?.stripDataUrl || "",
       photos: photosSnapshot,
-      paid: state.paid,
-      requestCode: state.requestCode,
-      driveUploaded: state.driveUploaded
+      paid: state.paid
     };
 
     await putLocalAlbum(record);
@@ -1936,9 +1813,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
           const merged = {
             ...remoteRecord,
             stripDataUrl: remoteRecord.stripDataUrl || existing?.stripDataUrl || "",
-            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot,
-            requestCode: state.requestCode,
-            driveUploaded: state.driveUploaded
+            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot
           };
           await putLocalAlbum(merged);
           await refreshGalleryCount();
@@ -1957,10 +1832,18 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     }
     const galleryUrl = buildGuestGalleryUrl(state.currentSessionId);
     $("#afterShotQrTitle").textContent = `Gallery QR (${state.shots.length} pic${state.shots.length === 1 ? "" : "s"})`;
-    $("#afterShotQrSub").textContent = "Scan to open this session's gallery only and download all pics at once.";
+    $("#afterShotQrSub").textContent = "Scan to open this session's gallery only and save all pics at once.";
     $("#openAfterShotGalleryLink").href = galleryUrl;
     card.classList.add("show");
     await renderQrCanvas($("#afterShotQrCanvas"), galleryUrl, 132);
+  }
+
+  async function refreshDoneQr() {
+    if (!state.currentSessionId) return;
+    const galleryUrl = buildGuestGalleryUrl(state.currentSessionId);
+    $("#doneQrSub").textContent = `Opens your gallery (${state.shots.length} pic${state.shots.length === 1 ? "" : "s"}) so you can save all pics at once.`;
+    $("#openDoneGalleryLink").href = galleryUrl;
+    await renderQrCanvas($("#doneGalleryQrCanvas"), galleryUrl, 176);
   }
 
   async function handleGuestGalleryLanding(galleryId) {
@@ -1986,7 +1869,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       return;
     }
 
-    $("#galleryPortalSub").textContent = `Gallery-only view · ${photos.length} picture${photos.length === 1 ? "" : "s"} ready to download at once.`;
+    $("#galleryPortalSub").textContent = `Gallery-only view · ${photos.length} picture${photos.length === 1 ? "" : "s"} ready to save at once.`;
 
     const card = document.createElement("div");
     card.className = "gallery-card";
@@ -1997,7 +1880,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     const dlAllBtn = document.createElement("button");
     dlAllBtn.type = "button";
     dlAllBtn.className = "btn btn-primary";
-    dlAllBtn.textContent = "Download All Pics at Once";
+    dlAllBtn.textContent = "Save All Pics at Once";
     dlAllBtn.onclick = () => downloadPhotosBatch(photos, `lazubooth-${record.id}`);
 
     const savePhotosBtn = document.createElement("button");
@@ -2538,79 +2421,13 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     });
   }
 
-  async function uploadSessionToDriveFolder(sessionId, stripSrc, photos = []) {
-    if (!DRIVE_UPLOAD_ENDPOINT) {
-      $("#driveStatusNote").textContent = "Set DRIVE_UPLOAD_ENDPOINT to add files automatically into the lazubooth Drive folder, or open the folder directly.";
-      showToast("Opening lazubooth Drive folder");
-      window.open(DRIVE_FOLDER_URL, "_blank", "noopener,noreferrer");
-      return false;
-    }
-
-    $("#uploadToDriveBtn").disabled = true;
-    $("#driveStatusNote").textContent = "Uploading strip and individual photos to lazubooth Drive folder...";
-
-    try {
-      const files = [];
-      if (stripSrc) {
-        files.push({
-          name: `${sessionId || Date.now()}-strip.png`,
-          dataUrl: stripSrc
-        });
-      }
-      (photos || []).forEach((pSrc, idx) => {
-        if (pSrc) {
-          files.push({
-            name: `${sessionId || Date.now()}-pic-${idx + 1}.png`,
-            dataUrl: pSrc
-          });
-        }
-      });
-
-      const res = await fetch(DRIVE_UPLOAD_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          folderUrl: DRIVE_FOLDER_URL,
-          sessionId,
-          files
-        })
-      });
-
-      if (!res.ok) {
-        throw new Error(`Upload failed (${res.status})`);
-      }
-
-      state.driveUploaded = true;
-      $("#driveStatusNote").textContent = `Uploaded ${files.length} image${files.length === 1 ? "" : "s"} to lazubooth Drive folder.`;
-      if (sessionId) {
-        const localItems = await getLocalAlbums();
-        const found = localItems.find((x) => x.id === sessionId);
-        if (found) {
-          found.driveUploaded = true;
-          await putLocalAlbum(found);
-        }
-      }
-      showToast("Added to lazubooth Drive folder");
-      return true;
-    } catch (err) {
-      console.error("Drive upload error:", err);
-      $("#driveStatusNote").textContent = "Upload could not complete. Open the lazubooth Drive folder to view or add files.";
-      showToast("Drive upload failed");
-      return false;
-    } finally {
-      $("#uploadToDriveBtn").disabled = false;
-    }
-  }
-
   async function finishAndSave() {
     const stripDataUrl = await renderStripCanvas();
     const photosSnapshot = [...state.shots];
     const sessionId = state.currentSessionId || `lb_${Date.now()}`;
     const createdAt = state.currentCreatedAt || Date.now();
-    const requestCode = state.requestCode || generateRequestCode();
     state.currentSessionId = sessionId;
     state.currentCreatedAt = createdAt;
-    state.requestCode = requestCode;
 
     const localRecord = {
       id: sessionId,
@@ -2619,16 +2436,12 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       bgId: state.bgId,
       stripDataUrl,
       photos: photosSnapshot,
-      paid: state.paid,
-      requestCode,
-      driveUploaded: state.driveUploaded
+      paid: state.paid
     };
 
     await putLocalAlbum(localRecord);
 
     $("#finalStripImg").src = stripDataUrl;
-    renderDonePics(photosSnapshot);
-    updateDoneSectionUI();
     setStep(4);
 
     syncAlbumToSupabase(localRecord)
@@ -2637,9 +2450,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
           const merged = {
             ...remoteRecord,
             stripDataUrl: remoteRecord.stripDataUrl || stripDataUrl,
-            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot,
-            requestCode,
-            driveUploaded: state.driveUploaded
+            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot
           };
           await putLocalAlbum(merged);
           await refreshGalleryCount();
@@ -2651,55 +2462,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
     await refreshGalleryCount();
     showToast("Strip Ready & Saved");
-  }
-
-  function renderDonePics(photos = state.shots) {
-    const wrap = $("#doneIndividualPics");
-    wrap.innerHTML = "";
-    (photos || []).forEach((src, i) => {
-      const item = document.createElement("div");
-      item.style.display = "flex";
-      item.style.flexDirection = "column";
-      item.style.gap = "4px";
-
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = `Photo ${i + 1}`;
-      img.className = "gallery-photo-thumb";
-      img.onclick = () => saveSingleImageSmart(src, `lazubooth-photo-${i + 1}.png`);
-
-      const dl = document.createElement("button");
-      dl.type = "button";
-      dl.className = "btn btn-ghost btn-sm";
-      dl.textContent = `Save #${i + 1}`;
-      dl.onclick = () => saveSingleImageSmart(src, `lazubooth-photo-${i + 1}.png`);
-
-      item.appendChild(img);
-      item.appendChild(dl);
-      wrap.appendChild(item);
-    });
-  }
-
-  function updateDoneSectionUI() {
-    const price = layoutPrice(state.layout);
-    $("#copyOfferTitle").textContent = `want a physical copy? for ₱${price} only`;
-    $("#togglePaidBtn").textContent = state.paid ? `Unmark ₱${price} Paid` : `Mark ₱${price} Paid`;
-
-    const pill = $("#paidStatusPill");
-    pill.textContent = state.paid ? `₱${price} PAID` : "UNPAID";
-    pill.classList.toggle("is-paid", state.paid);
-
-    $("#reqCodeText").textContent = state.requestCode || "LAZU-0000";
-    $("#reqCodeBanner").classList.toggle("show", state.codeRequested);
-    $("#openDriveFolderBtn").href = DRIVE_FOLDER_URL;
-
-    if (state.driveUploaded) {
-      $("#driveStatusNote").textContent = "Uploaded to the lazubooth Google Drive folder.";
-    } else if (!DRIVE_UPLOAD_ENDPOINT) {
-      $("#driveStatusNote").textContent = "Ready to open the lazubooth Google Drive folder (connect DRIVE_UPLOAD_ENDPOINT for automatic upload).";
-    } else {
-      $("#driveStatusNote").textContent = "Ready to upload strip & individual photos to the lazubooth Drive folder.";
-    }
   }
 
   function triggerFileDownload(src, filename) {
@@ -2752,35 +2514,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       if (err && err.name === "AbortError") return;
     }
 
-    showToast(`Downloading ${entries.length} pic${entries.length === 1 ? "" : "s"}...`);
-    for (let i = 0; i < entries.length; i += 1) {
-      triggerFileDownload(entries[i].src, entries[i].name);
-      await new Promise((r) => setTimeout(r, 320));
-    }
-  }
-
-  async function downloadAllImages(stripSrc, photos = [], prefix = "lazubooth") {
-    const entries = [];
-    if (stripSrc) entries.push({ src: stripSrc, name: `${prefix}-strip.png` });
-    (photos || []).forEach((pSrc, idx) => {
-      if (pSrc) entries.push({ src: pSrc, name: `${prefix}-pic-${idx + 1}.png` });
-    });
-    if (!entries.length) {
-      showToast("No images to download");
-      return;
-    }
-
-    try {
-      const files = await Promise.all(entries.map((e) => srcToFile(e.src, e.name)));
-      if (navigator.canShare && navigator.canShare({ files })) {
-        await navigator.share({ files, title: "Lazubooth Photos" });
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-    }
-
-    showToast(`Downloading ${entries.length} image${entries.length === 1 ? "" : "s"}...`);
+    showToast(`Saving ${entries.length} pic${entries.length === 1 ? "" : "s"}...`);
     for (let i = 0; i < entries.length; i += 1) {
       triggerFileDownload(entries[i].src, entries[i].name);
       await new Promise((r) => setTimeout(r, 320));
@@ -2815,16 +2549,10 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
       const right = document.createElement("div");
       const dateStr = new Date(item.createdAt).toLocaleString();
-      const codeBadge = item.requestCode
-        ? `<span class="paid-pill" style="border-color:var(--accent); color:#93c5fd;">Code: ${item.requestCode}</span>`
-        : "";
       right.innerHTML = `
         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
           <strong>${dateStr}</strong>
-          <div class="top-actions">
-            ${codeBadge}
-            <span class="paid-pill ${item.paid ? "is-paid" : ""}">${item.paid ? `₱${itemPrice} PAID` : "UNPAID"}</span>
-          </div>
+          <span class="paid-pill ${item.paid ? "is-paid" : ""}">${item.paid ? `₱${itemPrice} PAID` : "UNPAID"}</span>
         </div>
       `;
 
@@ -2846,7 +2574,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       const dlAll = document.createElement("button");
       dlAll.type = "button";
       dlAll.className = "btn btn-primary btn-sm";
-      dlAll.textContent = "Download All Pics";
+      dlAll.textContent = "Save All Pics";
       dlAll.onclick = () => downloadPhotosBatch(item.photos || [], `lazubooth-${item.id}`);
 
       if (item.stripDataUrl) {
@@ -2857,12 +2585,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
         saveStripBtn.onclick = () => saveSingleImageSmart(item.stripDataUrl, `lazubooth-strip-${item.id}.png`);
         actions.appendChild(saveStripBtn);
       }
-
-      const driveBtn = document.createElement("button");
-      driveBtn.type = "button";
-      driveBtn.className = "btn btn-ghost btn-sm";
-      driveBtn.textContent = "Drive Folder";
-      driveBtn.onclick = () => uploadSessionToDriveFolder(item.id, item.stripDataUrl, item.photos || []);
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
@@ -2876,7 +2598,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
       };
 
       actions.appendChild(dlAll);
-      actions.appendChild(driveBtn);
       actions.appendChild(delBtn);
 
       right.appendChild(photosDiv);
@@ -2897,10 +2618,7 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
     state.swapIndex = null;
     state.currentSessionId = null;
     state.currentCreatedAt = null;
-    state.requestCode = null;
-    state.codeRequested = false;
     state.paid = false;
-    state.driveUploaded = false;
     $("#postShotQrCard").classList.remove("show");
     setStep(1);
   }
@@ -2961,6 +2679,21 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
   });
 
   $("#copyAfterShotQrLinkBtn").addEventListener("click", async () => {
+    if (!state.currentSessionId) return;
+    const link = buildGuestGalleryUrl(state.currentSessionId);
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Gallery QR link copied");
+    } catch {
+      showToast(link);
+    }
+  });
+
+  $("#doneSaveAllPicsBtn").addEventListener("click", async () => {
+    await downloadPhotosBatch(state.shots, `lazubooth-${state.currentSessionId || Date.now()}`);
+  });
+
+  $("#copyDoneQrLinkBtn").addEventListener("click", async () => {
     if (!state.currentSessionId) return;
     const link = buildGuestGalleryUrl(state.currentSessionId);
     try {
@@ -3099,84 +2832,6 @@ import QRCode from "https://esm.sh/qrcode@1.5.4";
 
   stripCanvasEl.addEventListener("pointerup", stopOverlayDrag);
   stripCanvasEl.addEventListener("pointercancel", stopOverlayDrag);
-
-  $("#togglePaidBtn").addEventListener("click", async () => {
-    const price = layoutPrice(state.layout);
-    state.paid = !state.paid;
-    updateDoneSectionUI();
-    if (state.currentSessionId) {
-      const localItems = await getLocalAlbums();
-      const found = localItems.find((x) => x.id === state.currentSessionId);
-      if (found) {
-        found.paid = state.paid;
-        await putLocalAlbum(found);
-      }
-      try {
-        await patchPaidInSupabase(state.currentSessionId, state.paid);
-      } catch {}
-    }
-    showToast(state.paid ? `Marked ₱${price} Paid` : "Marked Unpaid");
-  });
-
-  $("#requestCodeBtn").addEventListener("click", async () => {
-    if (!state.requestCode) {
-      state.requestCode = generateRequestCode();
-    }
-    state.codeRequested = true;
-    updateDoneSectionUI();
-    if (state.currentSessionId) {
-      const localItems = await getLocalAlbums();
-      const found = localItems.find((x) => x.id === state.currentSessionId);
-      if (found) {
-        found.requestCode = state.requestCode;
-        await putLocalAlbum(found);
-      }
-    }
-    showToast(`Requested Code: ${state.requestCode}`);
-  });
-
-  $("#copyReqCodeBtn").addEventListener("click", async () => {
-    if (!state.requestCode) return;
-    try {
-      await navigator.clipboard.writeText(state.requestCode);
-      showToast("Code copied");
-    } catch {
-      showToast(state.requestCode);
-    }
-  });
-
-  $("#uploadToDriveBtn").addEventListener("click", async () => {
-    await uploadSessionToDriveFolder(
-      state.currentSessionId,
-      $("#finalStripImg").src,
-      state.shots
-    );
-  });
-
-  $("#copyDriveLinkBtn").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(DRIVE_FOLDER_URL);
-      showToast("Drive folder link copied");
-    } catch {
-      showToast(DRIVE_FOLDER_URL);
-    }
-  });
-
-  $("#saveToPhotosBtn").addEventListener("click", async () => {
-    await saveSingleImageSmart($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
-  });
-
-  $("#downloadStripBtn").addEventListener("click", () => {
-    triggerFileDownload($("#finalStripImg").src, `lazubooth-${state.currentSessionId || Date.now()}.png`);
-  });
-
-  $("#downloadAllImagesBtn").addEventListener("click", async () => {
-    await downloadAllImages(
-      $("#finalStripImg").src,
-      state.shots,
-      `lazubooth-${state.currentSessionId || Date.now()}`
-    );
-  });
 
   $("#openGalleryBtn").addEventListener("click", async () => {
     await renderGalleryModal();
