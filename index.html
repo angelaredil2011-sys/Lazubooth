@@ -350,13 +350,6 @@
     border-radius: 1.5px;
   }
 
-  .mini-footer {
-    height: 14px;
-    background: #090d16;
-    border-radius: 1.5px;
-    flex-shrink: 0;
-  }
-
   .capture-layout,
   .decor-layout,
   .done-layout {
@@ -1058,7 +1051,6 @@
             <div class="layout-thumb-box">
               <div class="mini-frame mf-1">
                 <div class="mini-photos"><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div></div>
-                <div class="mini-footer"></div>
               </div>
             </div>
             <span class="layout-spec">2x6" · 3 PHOTO</span>
@@ -1069,7 +1061,6 @@
             <div class="layout-thumb-box">
               <div class="mini-frame mf-2">
                 <div class="mini-photos"><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div></div>
-                <div class="mini-footer"></div>
               </div>
             </div>
             <span class="layout-spec">2x6" · 4 PHOTO</span>
@@ -1084,7 +1075,6 @@
                   <div class="mini-cell"></div><div class="mini-cell"></div>
                   <div class="mini-cell"></div><div class="mini-cell"></div>
                 </div>
-                <div class="mini-footer"></div>
               </div>
             </div>
             <span class="layout-spec">4x6" · 6 PHOTO</span>
@@ -1095,7 +1085,6 @@
             <div class="layout-thumb-box">
               <div class="mini-frame mf-4">
                 <div class="mini-photos"><div class="mini-cell"></div></div>
-                <div class="mini-footer"></div>
               </div>
             </div>
             <span class="layout-spec">4x6" PORTRAIT · 1 PHOTO</span>
@@ -1106,7 +1095,6 @@
             <div class="layout-thumb-box">
               <div class="mini-frame mf-5">
                 <div class="mini-photos"><div class="mini-cell"></div></div>
-                <div class="mini-footer"></div>
               </div>
             </div>
             <span class="layout-spec">4x6" LANDSCAPE · 1 PHOTO</span>
@@ -1257,13 +1245,49 @@
               <img class="bg-design-thumb" src="16.jpg" alt="Purple Gingham" />
               <span class="bg-design-label">Gingham</span>
             </button>
+            <button class="bg-design-chip" data-bg="15.jpg" type="button">
+              <img class="bg-design-thumb" src="15.jpg" alt="Sky Check" />
+              <span class="bg-design-label">Sky Check</span>
+            </button>
+            <button class="bg-design-chip" data-bg="14.jpg" type="button">
+              <img class="bg-design-thumb" src="14.jpg" alt="Sketch Stars" />
+              <span class="bg-design-label">Sketch Stars</span>
+            </button>
+            <button class="bg-design-chip" data-bg="13.jpg" type="button">
+              <img class="bg-design-thumb" src="13.jpg" alt="Bunny Swirl" />
+              <span class="bg-design-label">Bunny Swirl</span>
+            </button>
+            <button class="bg-design-chip" data-bg="12.jpg" type="button">
+              <img class="bg-design-thumb" src="12.jpg" alt="Emerald Check" />
+              <span class="bg-design-label">Emerald Check</span>
+            </button>
+            <button class="bg-design-chip" data-bg="11.jpg" type="button">
+              <img class="bg-design-thumb" src="11.jpg" alt="Neon Stars" />
+              <span class="bg-design-label">Neon Stars</span>
+            </button>
+            <button class="bg-design-chip" data-bg="10.jpg" type="button">
+              <img class="bg-design-thumb" src="10.jpg" alt="Forest Swirl" />
+              <span class="bg-design-label">Forest Swirl</span>
+            </button>
+            <button class="bg-design-chip" data-bg="9.jpg" type="button">
+              <img class="bg-design-thumb" src="9.jpg" alt="Gold Triangles" />
+              <span class="bg-design-label">Triangles</span>
+            </button>
+            <button class="bg-design-chip" data-bg="8.jpg" type="button">
+              <img class="bg-design-thumb" src="8.jpg" alt="Lemon Gingham" />
+              <span class="bg-design-label">Lemon Check</span>
+            </button>
+            <button class="bg-design-chip" data-bg="7.jpg" type="button">
+              <img class="bg-design-thumb" src="7.jpg" alt="Sun Swirl" />
+              <span class="bg-design-label">Sun Swirl</span>
+            </button>
           </div>
 
-          <strong style="display:block; margin-top:12px;">Frame &amp; Footer Style</strong>
+          <strong style="display:block; margin-top:12px;">Frame &amp; Text Color</strong>
           <div class="theme-row" id="themeRow">
-            <button class="theme-chip active" data-theme="classic" type="button">Classic Black Bar</button>
-            <button class="theme-chip" data-theme="blush" type="button">Warm Blush Bar</button>
-            <button class="theme-chip" data-theme="cobalt" type="button">Cobalt Bar</button>
+            <button class="theme-chip active" data-theme="classic" type="button">Classic Frame</button>
+            <button class="theme-chip" data-theme="blush" type="button">Warm Blush</button>
+            <button class="theme-chip" data-theme="cobalt" type="button">Cobalt</button>
           </div>
 
           <div class="field-group">
@@ -1358,6 +1382,13 @@
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
     const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
 
+    const STRIP_BG_ASSETS = [
+      "21.jpg", "4.jpg", "3.jpg", "2.jpg", "1.jpg",
+      "20.jpg", "19.jpg", "18.jpg", "17.jpg", "16.jpg",
+      "15.jpg", "14.jpg", "13.jpg", "12.jpg", "11.jpg",
+      "10.jpg", "9.jpg", "8.jpg", "7.jpg"
+    ];
+
     const LAYOUT_SPECS = {
       "1": { id: "1", title: '2x6" 3 PHOTO', shots: 3, width: 600, height: 1800, footerRatio: 0.16 },
       "2": { id: "2", title: '2x6" 4 PHOTO', shots: 4, width: 600, height: 1800, footerRatio: 0.15 },
@@ -1388,9 +1419,9 @@
     };
 
     const THEMES = {
-      classic: { frame: "#f8fafc", footer: "#090d16", footerText: "#f8fafc", slotBg: "#1e293b" },
-      blush: { frame: "#fdf2f8", footer: "#831843", footerText: "#fdf2f8", slotBg: "#334155" },
-      cobalt: { frame: "#eff6ff", footer: "#1e3a8a", footerText: "#eff6ff", slotBg: "#1e293b" }
+      classic: { frame: "#f8fafc", textColor: "#090d16", slotBg: "#1e293b" },
+      blush: { frame: "#fdf2f8", textColor: "#831843", slotBg: "#334155" },
+      cobalt: { frame: "#eff6ff", textColor: "#1e3a8a", slotBg: "#1e293b" }
     };
 
     const keyedFilterCache = new Map();
@@ -2110,10 +2141,10 @@
     function computeLayoutSlots(spec) {
       const padX = Math.round(spec.width * 0.055);
       const padTop = Math.round(spec.height * 0.032);
-      const footerH = Math.round(spec.height * spec.footerRatio);
+      const padBottom = Math.round(spec.height * 0.032);
       const gap = Math.round(Math.min(spec.width, spec.height) * 0.022);
       const usableW = spec.width - padX * 2;
-      const usableH = spec.height - padTop - footerH - gap;
+      const usableH = spec.height - padTop - padBottom;
 
       const slots = [];
       if (spec.id === "1" || spec.id === "2") {
@@ -2141,7 +2172,7 @@
         slots.push({ x: padX, y: padTop, w: usableW, h: usableH });
       }
 
-      return { slots, padX, footerH, usableW };
+      return { slots, padX, padBottom, usableW };
     }
 
     function fitTextToWidth(ctx, text, maxWidth, startPx, minPx = 11) {
@@ -2171,7 +2202,7 @@
         drawCover(ctx, activeBgImg, 0, 0, canvas.width, canvas.height);
       }
 
-      const { slots, padX, footerH, usableW } = computeLayoutSlots(spec);
+      const { slots, padBottom, usableW } = computeLayoutSlots(spec);
       slots.forEach((s, idx) => {
         ctx.fillStyle = pal.slotBg;
         ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -2180,24 +2211,20 @@
         }
       });
 
-      const footerY = canvas.height - footerH - Math.round(spec.height * 0.02);
-      ctx.fillStyle = pal.footer;
-      ctx.fillRect(padX, footerY, usableW, footerH);
-
       const brandText = state.showLazubooth ? "lazubooth" : "";
       const customText = state.bottomText.trim();
       const combined = brandText && customText ? `${brandText} · ${customText}` : (brandText || customText);
 
       if (combined) {
         const innerMaxW = usableW - 24;
-        const baseSize = Math.max(14, Math.round(footerH * 0.27));
+        const baseSize = Math.max(14, Math.round(padBottom * 0.55));
         const px = fitTextToWidth(ctx, combined, innerMaxW, baseSize, 12);
         const italicPrefix = state.bottomFont === "italic" ? "italic " : "";
-        ctx.fillStyle = pal.footerText;
+        ctx.fillStyle = pal.textColor;
         ctx.font = `${italicPrefix}700 ${px}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(combined, canvas.width / 2, footerY + footerH / 2);
+        ctx.fillText(combined, canvas.width / 2, canvas.height - padBottom / 2);
       }
 
       state.stickers.forEach((st) => {
@@ -2779,7 +2806,7 @@
       loadKeyedFilterCanvas(k).catch(() => {});
     });
 
-    ["21.jpg", "4.jpg", "3.jpg", "2.jpg", "1.jpg", "20.jpg", "19.jpg", "18.jpg", "17.jpg", "16.jpg"].forEach((src) => {
+    STRIP_BG_ASSETS.forEach((src) => {
       loadBgAsset(src).catch(() => {});
     });
 
