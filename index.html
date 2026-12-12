@@ -44,6 +44,56 @@
     flex-direction: column;
   }
 
+  /* Guest Download Screen (via 24h QR) */
+  .guest-portal {
+    display: none;
+    flex: 1;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .guest-portal.active {
+    display: flex;
+  }
+
+  .guest-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .guest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  .guest-photo-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .guest-photo-card img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+  }
+
   /* Homescreen */
   .home-screen {
     position: relative;
@@ -433,15 +483,33 @@
     border-radius: 3px;
   }
 
+  .card-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .card-name {
     font-size: 19px;
     font-weight: 700;
   }
 
+  .price-tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: #93c5fd;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
   .card-meta {
     font-size: 14px;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 4px;
   }
 
   .capture-layout {
@@ -803,7 +871,7 @@
     padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
 
   .copy-offer {
@@ -828,6 +896,59 @@
     font-size: 13px;
     color: var(--muted);
     margin: 0;
+  }
+
+  .req-code-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px dashed var(--accent);
+  }
+
+  .req-code-banner.show {
+    display: flex;
+  }
+
+  .req-code-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #93c5fd;
+  }
+
+  .qr-box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .qr-frame {
+    width: 148px;
+    height: 148px;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .qr-frame img {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
   .paid-pill {
@@ -957,35 +1078,20 @@
   .toast.show {
     display: block;
   }
-
-  @media print {
-    body * {
-      visibility: hidden;
-    }
-    #printOnlyWrap, #printOnlyWrap * {
-      visibility: visible;
-    }
-    #printOnlyWrap {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-    }
-    #printOnlyImg {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-  }
-
-  #printOnlyWrap {
-    display: none;
-  }
 </style>
 </head>
 <body>
+
+<!-- GUEST 24-HOUR QR DOWNLOAD PORTAL -->
+<main class="guest-portal" id="guestPortal">
+  <div class="section-head" style="margin-bottom:4px;">
+    <div>
+      <h1 class="section-title">LAZUBOOTH</h1>
+      <p class="section-sub" id="guestPortalSub">Loading your photos...</p>
+    </div>
+  </div>
+  <div id="guestPortalBody"></div>
+</main>
 
 <!-- HOMESCREEN -->
 <section class="home-screen" id="homeScreen">
@@ -1028,7 +1134,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Choose Layout</h2>
-          <p class="section-sub">Pick layout 1–5 first, then take your pictures.</p>
+          <p class="section-sub">2x6 layouts are ₱25 · 4x6 layouts are ₱35.</p>
         </div>
         <button class="btn btn-primary btn-lg" id="toCaptureBtn" type="button">Next: Take Pics</button>
       </div>
@@ -1043,7 +1149,10 @@
             </div>
           </div>
           <div>
-            <div class="card-name">1. 2x6 3 Shots</div>
+            <div class="card-name-row">
+              <span class="card-name">1. 2x6 3 Shots</span>
+              <span class="price-tag">₱25</span>
+            </div>
             <div class="card-meta">3 shots · Vertical strip</div>
           </div>
         </button>
@@ -1058,7 +1167,10 @@
             </div>
           </div>
           <div>
-            <div class="card-name">2. 2x6 4 Shots</div>
+            <div class="card-name-row">
+              <span class="card-name">2. 2x6 4 Shots</span>
+              <span class="price-tag">₱25</span>
+            </div>
             <div class="card-meta">4 shots · Vertical strip</div>
           </div>
         </button>
@@ -1075,7 +1187,10 @@
             </div>
           </div>
           <div>
-            <div class="card-name">3. 4x6 Double Strip</div>
+            <div class="card-name-row">
+              <span class="card-name">3. 4x6 Double Strip</span>
+              <span class="price-tag">₱35</span>
+            </div>
             <div class="card-meta">6 shots · Two 3-shot strips</div>
           </div>
         </button>
@@ -1087,7 +1202,10 @@
             </div>
           </div>
           <div>
-            <div class="card-name">4. 4x6 Single Shot</div>
+            <div class="card-name-row">
+              <span class="card-name">4. 4x6 Single Shot</span>
+              <span class="price-tag">₱35</span>
+            </div>
             <div class="card-meta">1 shot · Portrait 4x6</div>
           </div>
         </button>
@@ -1099,7 +1217,10 @@
             </div>
           </div>
           <div>
-            <div class="card-name">5. 4x6 Landscape 1 Shot</div>
+            <div class="card-name-row">
+              <span class="card-name">5. 4x6 Landscape 1 Shot</span>
+              <span class="price-tag">₱35</span>
+            </div>
             <div class="card-meta">1 shot · Landscape 4x6</div>
           </div>
         </button>
@@ -1232,7 +1353,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Strip Ready</h2>
-          <p class="section-sub">Saved to the shared vault. Download or share anytime.</p>
+          <p class="section-sub">Saved to the shared vault. Scan the QR code or download directly.</p>
         </div>
         <button class="btn" id="startOverBtn" type="button">New Guest</button>
       </div>
@@ -1245,13 +1366,34 @@
         <div class="done-card">
           <div class="copy-offer">
             <div>
-              <p class="copy-offer-title">want a physical copy? for 25 only</p>
-              <p class="copy-offer-sub">Print your strip at the booth counter.</p>
+              <p class="copy-offer-title" id="copyOfferTitle">want a physical copy? for 25 only</p>
+              <p class="copy-offer-sub">Tap Requested Code and show it at the booth counter.</p>
             </div>
             <div class="top-actions">
               <span class="paid-pill" id="paidStatusPill">UNPAID</span>
               <button class="btn btn-sm" id="togglePaidBtn" type="button">Mark 25 Paid</button>
-              <button class="btn btn-primary btn-sm" id="printCopyBtn" type="button">Print Copy</button>
+              <button class="btn btn-primary btn-sm" id="requestCodeBtn" type="button">Requested Code</button>
+            </div>
+          </div>
+
+          <div class="req-code-banner" id="reqCodeBanner">
+            <div>
+              <div style="font-size:12px; color:var(--muted);">Physical Copy Requested Code</div>
+              <div class="req-code-val" id="reqCodeText">LAZU-0000</div>
+            </div>
+            <button class="btn btn-sm" id="copyReqCodeBtn" type="button">Copy Code</button>
+          </div>
+
+          <div class="qr-box">
+            <div class="qr-frame">
+              <img id="qrCodeImg" alt="24-hour download QR code" />
+            </div>
+            <div style="flex:1 1 200px;">
+              <strong>Scan QR to Download Strip &amp; Pics</strong>
+              <p class="section-sub" id="qrExpiryNote" style="margin-top:4px;">Link expires in 24 hours.</p>
+              <div class="top-actions" style="margin-top:10px;">
+                <button class="btn btn-sm" id="copyGuestLinkBtn" type="button">Copy Link</button>
+              </div>
             </div>
           </div>
 
@@ -1301,7 +1443,6 @@
   </div>
 </div>
 
-<div id="printOnlyWrap"><img id="printOnlyImg" alt="Print copy" /></div>
 <div class="toast" id="toastEl"></div>
 
 <script type="module">
@@ -1311,6 +1452,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   const VAULT_PIN = "1234";
   const DB_NAME = "LazuboothVaultDB";
   const DB_STORE = "albums";
+  const QR_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
   const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
@@ -1349,9 +1491,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   const LAYOUT_COUNTS = {
     opt1: 3, // 2x6 3 Shots
     opt2: 4, // 2x6 4 Shots
-    opt3: 6, // 4x6 Double Strip (6 shots across two 3-shot strips)
+    opt3: 6, // 4x6 Double Strip
     opt4: 1, // 4x6 Single Shot
     opt5: 1  // 4x6 Landscape 1 Shot
+  };
+
+  // 2x6 = 25, 4x6 = 35
+  const LAYOUT_PRICES = {
+    opt1: 25,
+    opt2: 25,
+    opt3: 35,
+    opt4: 35,
+    opt5: 35
   };
 
   const bgDesigns = [...INITIAL_BG_DESIGNS];
@@ -1374,7 +1525,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     draggingOverlayId: null,
     swapIndex: null,
     currentSessionId: null,
-    paid25: false,
+    currentCreatedAt: null,
+    requestCode: null,
+    codeRequested: false,
+    paid: false,
     stream: null,
     facingMode: "user",
     busy: false,
@@ -1394,6 +1548,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   function requiredShots() {
     return LAYOUT_COUNTS[state.layout] || 3;
+  }
+
+  function layoutPrice(layoutKey = state.layout) {
+    return LAYOUT_PRICES[layoutKey] || 25;
+  }
+
+  function generateRequestCode() {
+    const digits = Math.floor(1000 + Math.random() * 9000);
+    return `LAZU-${digits}`;
+  }
+
+  function buildGuestShareUrl(sessionId) {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("guest", sessionId);
+    return url.toString();
+  }
+
+  function buildQrImageUrl(targetUrl) {
+    return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(targetUrl)}`;
   }
 
   function applyHighQualityContext(ctx) {
@@ -1438,7 +1613,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       bg_id: record.bgId || null,
       strip_url: stripUrl,
       photo_urls: photoUrls,
-      paid_25: Boolean(record.paid25)
+      paid_25: Boolean(record.paid)
     };
 
     const { error } = await supabase
@@ -1453,13 +1628,31 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     };
   }
 
-  async function patchPaidInSupabase(id, paid25) {
+  async function patchPaidInSupabase(id, paid) {
     if (!id) return;
     const { error } = await supabase
       .from(VAULT_TABLE)
-      .update({ paid_25: Boolean(paid25) })
+      .update({ paid_25: Boolean(paid) })
       .eq("id", id);
     if (error) throw error;
+  }
+
+  async function fetchRemoteAlbumById(id) {
+    const { data, error } = await supabase
+      .from(VAULT_TABLE)
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: data.id,
+      createdAt: Number(data.created_at),
+      layout: data.layout,
+      bgId: data.bg_id,
+      stripDataUrl: data.strip_url,
+      photos: Array.isArray(data.photo_urls) ? data.photo_urls : [],
+      paid: Boolean(data.paid_25)
+    };
   }
 
   async function fetchRemoteAlbums() {
@@ -1476,7 +1669,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       bgId: r.bg_id,
       stripDataUrl: r.strip_url,
       photos: Array.isArray(r.photo_urls) ? r.photo_urls : [],
-      paid25: Boolean(r.paid_25)
+      paid: Boolean(r.paid_25)
     }));
   }
 
@@ -1605,12 +1798,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   async function getMergedAlbums() {
     const local = await getLocalAlbums();
+    const localMap = new Map(local.map((x) => [x.id, x]));
     try {
       const remote = await fetchRemoteAlbums();
-      for (const item of remote) {
+      const merged = remote.map((r) => {
+        const cached = localMap.get(r.id);
+        return {
+          ...r,
+          requestCode: cached?.requestCode || r.requestCode || null
+        };
+      });
+      for (const item of merged) {
         await putLocalAlbum(item);
       }
-      return { items: remote, source: "supabase" };
+      return { items: merged, source: "supabase" };
     } catch {
       return { items: local, source: "local-fallback" };
     }
@@ -1619,6 +1820,93 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   async function refreshVaultCount() {
     const { items } = await getMergedAlbums();
     $("#vaultCount").textContent = String(items.length);
+  }
+
+  async function handleGuestQrLanding(guestId) {
+    $("#homeScreen").classList.add("hidden");
+    $("#boothShell").classList.remove("active");
+    $("#guestPortal").classList.add("active");
+
+    let record = null;
+    try {
+      record = await fetchRemoteAlbumById(guestId);
+    } catch {}
+
+    if (!record) {
+      const locals = await getLocalAlbums();
+      record = locals.find((x) => x.id === guestId) || null;
+    }
+
+    const body = $("#guestPortalBody");
+    if (!record) {
+      $("#guestPortalSub").textContent = "Session not found or link expired.";
+      body.innerHTML = `<div class="guest-card"><p class="section-sub">This download link is unavailable or has expired after 24 hours.</p></div>`;
+      return;
+    }
+
+    const expiresAt = Number(record.createdAt) + QR_TTL_MS;
+    const remainingMs = expiresAt - Date.now();
+    if (remainingMs <= 0) {
+      $("#guestPortalSub").textContent = "Link Expired (24-hour limit reached)";
+      body.innerHTML = `
+        <div class="guest-card">
+          <strong>This QR link has expired.</strong>
+          <p class="section-sub">Guest download links are active for 24 hours after capture.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const hrsLeft = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
+    $("#guestPortalSub").textContent = `Expires in ~${hrsLeft} hour${hrsLeft === 1 ? "" : "s"} · Save your strip and individual photos below.`;
+
+    const card = document.createElement("div");
+    card.className = "guest-card";
+
+    const stripImg = document.createElement("img");
+    stripImg.src = record.stripDataUrl;
+    stripImg.alt = "Your Lazubooth Strip";
+    stripImg.style.width = "100%";
+    stripImg.style.maxHeight = "520px";
+    stripImg.style.objectFit = "contain";
+    stripImg.style.borderRadius = "10px";
+
+    const dlStripBtn = document.createElement("button");
+    dlStripBtn.type = "button";
+    dlStripBtn.className = "btn btn-primary";
+    dlStripBtn.textContent = "Download Strip PNG";
+    dlStripBtn.onclick = () => shareDataUrl(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
+
+    const photosHeading = document.createElement("strong");
+    photosHeading.textContent = "Individual Photos";
+
+    const grid = document.createElement("div");
+    grid.className = "guest-grid";
+    (record.photos || []).forEach((src, i) => {
+      const pCard = document.createElement("div");
+      pCard.className = "guest-photo-card";
+
+      const pImg = document.createElement("img");
+      pImg.src = src;
+      pImg.alt = `Photo ${i + 1}`;
+
+      const pBtn = document.createElement("button");
+      pBtn.type = "button";
+      pBtn.className = "btn btn-sm";
+      pBtn.textContent = `Download #${i + 1}`;
+      pBtn.onclick = () => shareDataUrl(src, `lazubooth-pic-${i + 1}.png`);
+
+      pCard.appendChild(pImg);
+      pCard.appendChild(pBtn);
+      grid.appendChild(pCard);
+    });
+
+    card.appendChild(stripImg);
+    card.appendChild(dlStripBtn);
+    card.appendChild(photosHeading);
+    card.appendChild(grid);
+    body.innerHTML = "";
+    body.appendChild(card);
   }
 
   async function startCamera() {
@@ -1893,19 +2181,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const ctx = canvas.getContext("2d");
 
     if (state.layout === "opt3") {
-      // 4x6 Double Strip (portrait 2:3)
       canvas.width = 1600;
       canvas.height = 2400;
     } else if (state.layout === "opt4") {
-      // 4x6 Single Shot (portrait 2:3)
       canvas.width = 1600;
       canvas.height = 2400;
     } else if (state.layout === "opt5") {
-      // 4x6 Landscape 1 Shot (landscape 3:2)
       canvas.width = 2400;
       canvas.height = 1600;
     } else {
-      // opt1 (2x6 3 Shots) & opt2 (2x6 4 Shots)
       canvas.width = 1200;
       canvas.height = 3600;
     }
@@ -1929,7 +2213,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const footerH = getBottomFooterHeight(canvas.width, canvas.height);
 
     if (state.layout === "opt1") {
-      // 2x6 3 Shots
       const padX = 96;
       const padTop = 96;
       const gap = 52;
@@ -1941,7 +2224,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
       }
     } else if (state.layout === "opt2") {
-      // 2x6 4 Shots
       const padX = 96;
       const padTop = 88;
       const gap = 44;
@@ -1953,7 +2235,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (imgs[i]) drawCover(ctx, imgs[i], padX, y, slotW, slotH);
       }
     } else if (state.layout === "opt3") {
-      // 4x6 Double Strip: 6 shots (3 on left strip, 3 on right strip)
       const outerPadX = 80;
       const midGap = 72;
       const padTop = 76;
@@ -1970,13 +2251,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (imgs[r + 3]) drawCover(ctx, imgs[r + 3], rightX, y, stripW, slotH);
       }
     } else if (state.layout === "opt4") {
-      // 4x6 Single Shot
       const padX = 112;
       const padTop = 96;
       const usableH = canvas.height - padTop - footerH;
       drawCover(ctx, imgs[0], padX, padTop, canvas.width - padX * 2, usableH);
     } else if (state.layout === "opt5") {
-      // 4x6 Landscape 1 Shot
       const padX = 112;
       const padTop = 76;
       const usableH = canvas.height - padTop - footerH;
@@ -2127,16 +2406,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   async function finishAndSave() {
     const stripDataUrl = await renderStripCanvas();
     const sessionId = state.currentSessionId || `lb_${Date.now()}`;
+    const createdAt = state.currentCreatedAt || Date.now();
+    const requestCode = state.requestCode || generateRequestCode();
     state.currentSessionId = sessionId;
+    state.currentCreatedAt = createdAt;
+    state.requestCode = requestCode;
 
     let record = {
       id: sessionId,
-      createdAt: Date.now(),
+      createdAt,
       layout: state.layout,
       bgId: state.bgId,
       stripDataUrl,
       photos: [...state.shots],
-      paid25: state.paid25
+      paid: state.paid,
+      requestCode
     };
 
     await putLocalAlbum(record);
@@ -2145,7 +2429,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     try {
       const remoteRecord = await syncAlbumToSupabase(record);
       if (remoteRecord) {
-        record = remoteRecord;
+        record = { ...remoteRecord, requestCode };
         await putLocalAlbum(record);
         syncedRemote = true;
       }
@@ -2157,9 +2441,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     await refreshVaultCount();
 
     $("#finalStripImg").src = record.stripDataUrl;
-    $("#printOnlyImg").src = record.stripDataUrl;
     renderDonePics(record.photos);
-    updatePaidUI();
+    updateDoneSectionUI();
     setStep(4);
     showToast(syncedRemote ? "Saved to Shared Vault" : "Saved Locally (Check Supabase/RLS)");
   }
@@ -2191,10 +2474,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     });
   }
 
-  function updatePaidUI() {
+  function updateDoneSectionUI() {
+    const price = layoutPrice(state.layout);
+    $("#copyOfferTitle").textContent = `want a physical copy? for ${price} only`;
+    $("#togglePaidBtn").textContent = state.paid ? `Unmark ${price} Paid` : `Mark ${price} Paid`;
+
     const pill = $("#paidStatusPill");
-    pill.textContent = state.paid25 ? "25 PAID" : "UNPAID";
-    pill.classList.toggle("is-paid", state.paid25);
+    pill.textContent = state.paid ? `${price} PAID` : "UNPAID";
+    pill.classList.toggle("is-paid", state.paid);
+
+    $("#reqCodeText").textContent = state.requestCode || "LAZU-0000";
+    $("#reqCodeBanner").classList.toggle("show", state.codeRequested);
+
+    if (state.currentSessionId) {
+      const guestUrl = buildGuestShareUrl(state.currentSessionId);
+      $("#qrCodeImg").src = buildQrImageUrl(guestUrl);
+      const expDate = new Date((state.currentCreatedAt || Date.now()) + QR_TTL_MS);
+      $("#qrExpiryNote").textContent = `Expires in 24 hours (${expDate.toLocaleString()}).`;
+    }
   }
 
   async function shareDataUrl(dataUrl, filename) {
@@ -2243,6 +2540,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     items.forEach((item) => {
       const row = document.createElement("div");
       row.className = "vault-item";
+      const itemPrice = layoutPrice(item.layout);
 
       const stripImg = document.createElement("img");
       stripImg.src = item.stripDataUrl;
@@ -2251,10 +2549,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
       const right = document.createElement("div");
       const dateStr = new Date(item.createdAt).toLocaleString();
+      const codeBadge = item.requestCode
+        ? `<span class="paid-pill" style="border-color:var(--accent); color:#93c5fd;">Code: ${item.requestCode}</span>`
+        : "";
       right.innerHTML = `
         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
           <strong>${dateStr}</strong>
-          <span class="paid-pill ${item.paid25 ? "is-paid" : ""}">${item.paid25 ? "25 PAID" : "UNPAID"}</span>
+          <div class="top-actions">
+            ${codeBadge}
+            <span class="paid-pill ${item.paid ? "is-paid" : ""}">${item.paid ? `${itemPrice} PAID` : "UNPAID"}</span>
+          </div>
         </div>
       `;
 
@@ -2317,8 +2621,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     state.bottomBrand = { enabled: true, text: "lazubooth", color: "#ffffff" };
     state.swapIndex = null;
     state.currentSessionId = null;
-    state.paid25 = false;
+    state.currentCreatedAt = null;
+    state.requestCode = null;
+    state.codeRequested = false;
+    state.paid = false;
     setStep(1);
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const guestSessionParam = params.get("guest");
+  if (guestSessionParam) {
+    handleGuestQrLanding(guestSessionParam);
+    return;
   }
 
   $("#homeStartBtn").addEventListener("click", () => enterBooth(1));
@@ -2497,24 +2811,59 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   stripCanvasEl.addEventListener("pointercancel", stopOverlayDrag);
 
   $("#togglePaidBtn").addEventListener("click", async () => {
-    state.paid25 = !state.paid25;
-    updatePaidUI();
+    const price = layoutPrice(state.layout);
+    state.paid = !state.paid;
+    updateDoneSectionUI();
     if (state.currentSessionId) {
       const localItems = await getLocalAlbums();
       const found = localItems.find((x) => x.id === state.currentSessionId);
       if (found) {
-        found.paid25 = state.paid25;
+        found.paid = state.paid;
         await putLocalAlbum(found);
       }
       try {
-        await patchPaidInSupabase(state.currentSessionId, state.paid25);
+        await patchPaidInSupabase(state.currentSessionId, state.paid);
       } catch {}
     }
-    showToast(state.paid25 ? "Marked 25 Paid" : "Marked Unpaid");
+    showToast(state.paid ? `Marked ${price} Paid` : "Marked Unpaid");
   });
 
-  $("#printCopyBtn").addEventListener("click", () => {
-    window.print();
+  $("#requestCodeBtn").addEventListener("click", async () => {
+    if (!state.requestCode) {
+      state.requestCode = generateRequestCode();
+    }
+    state.codeRequested = true;
+    updateDoneSectionUI();
+    if (state.currentSessionId) {
+      const localItems = await getLocalAlbums();
+      const found = localItems.find((x) => x.id === state.currentSessionId);
+      if (found) {
+        found.requestCode = state.requestCode;
+        await putLocalAlbum(found);
+      }
+    }
+    showToast(`Requested Code: ${state.requestCode}`);
+  });
+
+  $("#copyReqCodeBtn").addEventListener("click", async () => {
+    if (!state.requestCode) return;
+    try {
+      await navigator.clipboard.writeText(state.requestCode);
+      showToast("Code copied");
+    } catch {
+      showToast(state.requestCode);
+    }
+  });
+
+  $("#copyGuestLinkBtn").addEventListener("click", async () => {
+    if (!state.currentSessionId) return;
+    const link = buildGuestShareUrl(state.currentSessionId);
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("24-hour download link copied");
+    } catch {
+      showToast(link);
+    }
   });
 
   $("#downloadStripBtn").addEventListener("click", () => {
