@@ -972,10 +972,9 @@
   }
 
   #qrCodeCanvas {
-    width: 100%;
-    height: 100%;
+    width: 140px;
+    height: 140px;
     display: block;
-    image-rendering: pixelated;
   }
 
   .paid-pill {
@@ -1478,6 +1477,7 @@
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import QRCode from "https://esm.sh/qrcode@1.5.4";
 
 (() => {
   const VAULT_PIN = "1234";
@@ -1598,94 +1598,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     return url.toString();
   }
 
-  /* Local QR matrix renderer (no external QR image API needed) */
-  function buildQrMatrix(text) {
-    const size = 25;
-    const grid = Array.from({ length: size }, () => Array(size).fill(false));
-    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
-
-    function placeFinder(top, left) {
-      for (let r = -1; r <= 7; r += 1) {
-        for (let c = -1; c <= 7; c += 1) {
-          const rr = top + r;
-          const cc = left + c;
-          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-          reserved[rr][cc] = true;
-          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-          const border = r === 0 || r === 6 || c === 0 || c === 6;
-          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          grid[rr][cc] = inBox && (border || center);
+  async function renderLocalQrCanvas(canvas, text) {
+    if (!canvas || !text) return;
+    try {
+      await QRCode.toCanvas(canvas, text, {
+        width: 140,
+        margin: 2,
+        errorCorrectionLevel: "M",
+        color: {
+          dark: "#090d16",
+          light: "#ffffff"
         }
-      }
-    }
-
-    placeFinder(0, 0);
-    placeFinder(0, size - 7);
-    placeFinder(size - 7, 0);
-
-    for (let i = 8; i < size - 8; i += 1) {
-      grid[6][i] = i % 2 === 0;
-      reserved[6][i] = true;
-      grid[i][6] = i % 2 === 0;
-      reserved[i][6] = true;
-    }
-
-    const bytes = [];
-    for (let i = 0; i < text.length; i += 1) {
-      bytes.push(text.charCodeAt(i) & 0xff);
-    }
-    let hash = 2166136261;
-    for (let i = 0; i < bytes.length; i += 1) {
-      hash ^= bytes[i];
-      hash = Math.imul(hash, 16777619);
-    }
-
-    const bits = [];
-    for (let i = 0; i < bytes.length; i += 1) {
-      for (let b = 7; b >= 0; b -= 1) {
-        bits.push(((bytes[i] >> b) & 1) === 1);
-      }
-    }
-    for (let i = 0; i < 64; i += 1) {
-      const stateBit = (((hash >>> (i % 31)) ^ (i * 7 + 3)) & 1) === 1;
-      bits.push(stateBit);
-    }
-
-    let bitIdx = 0;
-    for (let r = 0; r < size; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        if (reserved[r][c]) continue;
-        const raw = bits[bitIdx % bits.length];
-        bitIdx += 1;
-        const checker = ((r + c) % 2) === 0;
-        grid[r][c] = raw ? !checker : checker;
-      }
-    }
-    return grid;
-  }
-
-  function renderLocalQrCanvas(canvas, text) {
-    if (!canvas) return;
-    const matrix = buildQrMatrix(text);
-    const n = matrix.length;
-    const quiet = 2;
-    const total = n + quiet * 2;
-    const cell = Math.max(4, Math.floor(Math.min(canvas.width, canvas.height) / total));
-    const drawPx = cell * total;
-    canvas.width = drawPx;
-    canvas.height = drawPx;
-
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, drawPx, drawPx);
-    ctx.fillStyle = "#090d16";
-
-    for (let r = 0; r < n; r += 1) {
-      for (let c = 0; c < n; c += 1) {
-        if (matrix[r][c]) {
-          ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
-        }
-      }
+      });
+    } catch (err) {
+      console.error("QR code render error:", err);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#090d16";
+      ctx.font = "600 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("QR Error", canvas.width / 2, canvas.height / 2);
     }
   }
 
@@ -2548,7 +2481,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     $("#finalStripImg").src = stripDataUrl;
     renderDonePics(photosSnapshot);
-    updateDoneSectionUI();
+    await updateDoneSectionUI();
     setStep(4);
 
     syncAlbumToSupabase(localRecord)
@@ -2599,7 +2532,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     });
   }
 
-  function updateDoneSectionUI() {
+  async function updateDoneSectionUI() {
     const price = layoutPrice(state.layout);
     $("#copyOfferTitle").textContent = `want a physical copy? for ₱${price} only`;
     $("#togglePaidBtn").textContent = state.paid ? `Unmark ₱${price} Paid` : `Mark ₱${price} Paid`;
@@ -2613,7 +2546,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     if (state.currentSessionId) {
       const guestUrl = buildGuestShareUrl(state.currentSessionId);
-      renderLocalQrCanvas($("#qrCodeCanvas"), guestUrl);
+      await renderLocalQrCanvas($("#qrCodeCanvas"), guestUrl);
       const expDate = new Date((state.currentCreatedAt || Date.now()) + QR_TTL_MS);
       $("#qrExpiryNote").textContent = `Free digital copy · Expires in 24 hours (${expDate.toLocaleString()}).`;
     }
@@ -2938,7 +2871,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   $("#togglePaidBtn").addEventListener("click", async () => {
     const price = layoutPrice(state.layout);
     state.paid = !state.paid;
-    updateDoneSectionUI();
+    await updateDoneSectionUI();
     if (state.currentSessionId) {
       const localItems = await getLocalAlbums();
       const found = localItems.find((x) => x.id === state.currentSessionId);
@@ -2958,7 +2891,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       state.requestCode = generateRequestCode();
     }
     state.codeRequested = true;
-    updateDoneSectionUI();
+    await updateDoneSectionUI();
     if (state.currentSessionId) {
       const localItems = await getLocalAlbums();
       const found = localItems.find((x) => x.id === state.currentSessionId);
