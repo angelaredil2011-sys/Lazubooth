@@ -193,8 +193,8 @@
 
   .layout-cards-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
     margin-top: 10px;
   }
 
@@ -202,12 +202,13 @@
     background: var(--bg);
     border: 2px solid var(--line);
     border-radius: 12px;
-    padding: 12px;
+    padding: 10px 8px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
     cursor: pointer;
-    text-align: left;
+    text-align: center;
     min-width: 0;
   }
 
@@ -216,43 +217,65 @@
     background: var(--accent-soft);
   }
 
-  .layout-thumb {
+  .layout-num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .layout-spec {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+
+  .layout-thumb-box {
     width: 100%;
-    aspect-ratio: 4 / 3;
-    border-radius: 8px;
-    background: #0f172a;
-    border: 1px solid var(--line-strong);
-    padding: 8px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mini-frame {
+    background: #e5e7eb;
+    border: 2px solid #090d16;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .mini-frame.mf-1 { width: 46px; height: 106px; }
+  .mini-frame.mf-2 { width: 46px; height: 106px; }
+  .mini-frame.mf-3 { width: 68px; height: 106px; }
+  .mini-frame.mf-4 { width: 68px; height: 106px; }
+  .mini-frame.mf-5 { width: 104px; height: 74px; }
+
+  .mini-photos {
+    flex: 1;
     display: grid;
-    gap: 5px;
+    gap: 2.5px;
+    min-height: 0;
   }
 
-  .layout-thumb.thumb-strip {
-    grid-template-columns: repeat(3, 1fr);
-    align-items: center;
+  .mf-1 .mini-photos { grid-template-rows: repeat(3, 1fr); }
+  .mf-2 .mini-photos { grid-template-rows: repeat(4, 1fr); }
+  .mf-3 .mini-photos { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .mf-4 .mini-photos { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .mf-5 .mini-photos { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+
+  .mini-cell {
+    background: #9ca3af;
+    border-radius: 1.5px;
   }
 
-  .layout-thumb.thumb-grid2 {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-  }
-
-  .layout-thumb.thumb-polaroid {
-    grid-template-columns: repeat(3, 1fr);
-    align-items: center;
-  }
-
-  .thumb-slot {
-    width: 100%;
-    height: 100%;
-    min-height: 24px;
-    border-radius: 4px;
-    background: rgba(148, 163, 184, 0.25);
-  }
-
-  .layout-thumb.thumb-polaroid .thumb-slot {
-    background: #f8fafc;
-    border-bottom: 6px solid #e2e8f0;
+  .mini-footer {
+    height: 14px;
+    background: #090d16;
+    border-radius: 1.5px;
+    flex-shrink: 0;
   }
 
   .capture-layout,
@@ -480,7 +503,7 @@
 
   .shots-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: 8px;
   }
@@ -623,6 +646,10 @@
     .done-layout {
       grid-template-columns: 1fr;
     }
+
+    .layout-cards-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   @media (max-width: 600px) {
@@ -632,7 +659,7 @@
     }
 
     .layout-cards-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .stage-wrap {
@@ -691,7 +718,7 @@
     <div class="top-header">
       <div>
         <h1 class="app-title">Lazubooth</h1>
-        <p class="app-sub" id="stepSubtitle">Step 1 of 4: Pick a layout to start.</p>
+        <p class="app-sub" id="stepSubtitle">Step 1 of 4: Pick a layout (1–5) to start.</p>
       </div>
       <div class="stepper" role="navigation" aria-label="Booth steps">
         <button class="step-pill active" data-step="layout" type="button">1. Layout</button>
@@ -701,42 +728,70 @@
       </div>
     </div>
 
-    <!-- STEP 1: LAYOUT -->
+    <!-- STEP 1: LAYOUT (1-5) -->
     <section class="view-section active" id="viewLayout">
       <div class="card-panel">
-        <strong>Choose Your Photobooth Layout</strong>
-        <p class="app-sub">Select a layout first, then take or upload up to 3 photos.</p>
+        <strong>Choose Layout (1–5)</strong>
+        <p class="app-sub" id="selectedLayoutSummary">Selected: #1 · 2x6" 3 PHOTO</p>
 
         <div class="layout-cards-grid" id="layoutCardsGrid">
-          <button class="layout-option-card selected" data-layout="strip" type="button">
-            <div class="layout-thumb thumb-strip">
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
+          <button class="layout-option-card selected" data-layout="1" type="button">
+            <div class="layout-num">1</div>
+            <div class="layout-thumb-box">
+              <div class="mini-frame mf-1">
+                <div class="mini-photos"><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div></div>
+                <div class="mini-footer"></div>
+              </div>
             </div>
-            <strong>3-Shot Strip</strong>
-            <span class="app-sub">Classic horizontal photostrip layout.</span>
+            <span class="layout-spec">2x6" · 3 PHOTO</span>
           </button>
 
-          <button class="layout-option-card" data-layout="grid2" type="button">
-            <div class="layout-thumb thumb-grid2">
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
+          <button class="layout-option-card" data-layout="2" type="button">
+            <div class="layout-num">2</div>
+            <div class="layout-thumb-box">
+              <div class="mini-frame mf-2">
+                <div class="mini-photos"><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div><div class="mini-cell"></div></div>
+                <div class="mini-footer"></div>
+              </div>
             </div>
-            <strong>2x2 Grid</strong>
-            <span class="app-sub">Four-frame grid collage style.</span>
+            <span class="layout-spec">2x6" · 4 PHOTO</span>
           </button>
 
-          <button class="layout-option-card" data-layout="polaroid" type="button">
-            <div class="layout-thumb thumb-polaroid">
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
-              <div class="thumb-slot"></div>
+          <button class="layout-option-card" data-layout="3" type="button">
+            <div class="layout-num">3</div>
+            <div class="layout-thumb-box">
+              <div class="mini-frame mf-3">
+                <div class="mini-photos">
+                  <div class="mini-cell"></div><div class="mini-cell"></div>
+                  <div class="mini-cell"></div><div class="mini-cell"></div>
+                  <div class="mini-cell"></div><div class="mini-cell"></div>
+                </div>
+                <div class="mini-footer"></div>
+              </div>
             </div>
-            <strong>Polaroid</strong>
-            <span class="app-sub">Framed instant-print cards with labels.</span>
+            <span class="layout-spec">4x6" · 6 PHOTO</span>
+          </button>
+
+          <button class="layout-option-card" data-layout="4" type="button">
+            <div class="layout-num">4</div>
+            <div class="layout-thumb-box">
+              <div class="mini-frame mf-4">
+                <div class="mini-photos"><div class="mini-cell"></div></div>
+                <div class="mini-footer"></div>
+              </div>
+            </div>
+            <span class="layout-spec">4x6" PORTRAIT · 1 PHOTO</span>
+          </button>
+
+          <button class="layout-option-card" data-layout="5" type="button">
+            <div class="layout-num">5</div>
+            <div class="layout-thumb-box">
+              <div class="mini-frame mf-5">
+                <div class="mini-photos"><div class="mini-cell"></div></div>
+                <div class="mini-footer"></div>
+              </div>
+            </div>
+            <span class="layout-spec">4x6" LANDSCAPE · 1 PHOTO</span>
           </button>
         </div>
 
@@ -801,7 +856,7 @@
           <div class="camera-controls">
             <div class="camera-main-actions">
               <button class="btn btn-primary" id="snapBtn" type="button">📸 Take Shot</button>
-              <button class="btn" id="autoSeqBtn" type="button">Auto 3x</button>
+              <button class="btn" id="autoSeqBtn" type="button">Auto Sequence</button>
               <label class="btn btn-ghost" for="fileUploadInput">Upload</label>
               <input id="fileUploadInput" type="file" accept="image/*" multiple hidden />
             </div>
@@ -811,9 +866,10 @@
 
         <div class="card-panel">
           <div class="camera-controls" style="margin-top:0;">
-            <strong>Captured Shots (<span id="shotCountLabel">0 / 3</span>)</strong>
+            <strong>Shots (<span id="shotCountLabel">0 / 3</span>)</strong>
             <button class="btn btn-primary btn-sm" id="nextToDecorBtn" type="button">Next: Decor →</button>
           </div>
+          <p class="app-sub" id="cameraLayoutBadge">Layout #1 · 2x6" 3 PHOTO</p>
           <div class="shots-grid" id="shotsGrid"></div>
           <div class="camera-controls">
             <button class="btn btn-ghost btn-sm" id="backToLayoutBtn" type="button">← Layout</button>
@@ -832,16 +888,16 @@
             <span class="app-sub">Tap a sticker to add, drag to move.</span>
           </div>
           <div class="canvas-stage-box">
-            <canvas id="decorCanvas" width="1260" height="420"></canvas>
+            <canvas id="decorCanvas" width="600" height="1800"></canvas>
           </div>
         </div>
 
         <div class="card-panel">
-          <strong>Frame Backdrop</strong>
+          <strong>Frame & Footer Style</strong>
           <div class="theme-row" id="themeRow">
-            <button class="theme-chip active" data-theme="midnight" type="button">Midnight</button>
-            <button class="theme-chip" data-theme="cobalt" type="button">Cobalt</button>
-            <button class="theme-chip" data-theme="snow" type="button">Snow</button>
+            <button class="theme-chip active" data-theme="classic" type="button">Classic Black Bar</button>
+            <button class="theme-chip" data-theme="blush" type="button">Warm Blush Bar</button>
+            <button class="theme-chip" data-theme="cobalt" type="button">Cobalt Bar</button>
           </div>
 
           <strong style="display:block; margin-top:12px;">Add Stickers</strong>
@@ -872,7 +928,7 @@
             <button class="btn btn-primary btn-sm" id="downloadFinalBtn" type="button">Download PNG</button>
           </div>
           <div class="canvas-stage-box">
-            <canvas id="finalCanvas" width="1260" height="420"></canvas>
+            <canvas id="finalCanvas" width="600" height="1800"></canvas>
           </div>
           <div class="camera-controls" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" id="backToDecorBtn" type="button">← Decor</button>
@@ -904,7 +960,14 @@
   (() => {
     const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
     const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-    const MAX_SHOTS = 3;
+
+    const LAYOUT_SPECS = {
+      "1": { id: "1", title: '2x6" 3 PHOTO', shots: 3, width: 600, height: 1800, footerRatio: 0.16 },
+      "2": { id: "2", title: '2x6" 4 PHOTO', shots: 4, width: 600, height: 1800, footerRatio: 0.15 },
+      "3": { id: "3", title: '4x6" 6 PHOTO', shots: 6, width: 1200, height: 1800, footerRatio: 0.15 },
+      "4": { id: "4", title: '4x6" PORTRAIT 1 PHOTO', shots: 1, width: 1200, height: 1800, footerRatio: 0.14 },
+      "5": { id: "5", title: '4x6" LANDSCAPE 1 PHOTO', shots: 1, width: 1800, height: 1200, footerRatio: 0.16 }
+    };
 
     const FILTER_ASSETS = {
       dog: "1f.jpg",
@@ -921,9 +984,9 @@
     };
 
     const THEMES = {
-      midnight: { bg: "#0b1120", card: "#f8fafc", text: "#334155" },
-      cobalt: { bg: "#172554", card: "#eff6ff", text: "#1e3a8a" },
-      snow: { bg: "#f1f5f9", card: "#ffffff", text: "#0f172a" }
+      classic: { frame: "#f8fafc", footer: "#090d16", footerText: "#f8fafc", slotBg: "#1e293b" },
+      blush: { frame: "#fdf2f8", footer: "#831843", footerText: "#fdf2f8", slotBg: "#334155" },
+      cobalt: { frame: "#eff6ff", footer: "#1e3a8a", footerText: "#eff6ff", slotBg: "#1e293b" }
     };
 
     const keyedFilterCache = new Map();
@@ -936,11 +999,12 @@
     let latestVideoFaces = [];
     let lastVideoDetectMs = -1;
     let dragStickerIdx = null;
+    let cachedImgs = [];
 
     const state = {
       step: "layout",
-      layout: "strip",
-      theme: "midnight",
+      layout: "1",
+      theme: "classic",
       arLens: "none",
       adjustments: {
         dog: { scale: 100, tilt: 0, x: 0, y: 0 },
@@ -959,6 +1023,10 @@
     const $ = (sel) => document.querySelector(sel);
     const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+    function getActiveLayoutSpec() {
+      return LAYOUT_SPECS[state.layout] || LAYOUT_SPECS["1"];
+    }
+
     function showToast(msg) {
       const el = $("#toastEl");
       el.textContent = msg;
@@ -967,10 +1035,18 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
+    function syncLayoutLabels() {
+      const spec = getActiveLayoutSpec();
+      $("#selectedLayoutSummary").textContent = `Selected: #${spec.id} · ${spec.title}`;
+      $("#cameraLayoutBadge").textContent = `Layout #${spec.id} · ${spec.title}`;
+      $("#shotProgress").textContent = `${Math.min(state.shots.length, spec.shots)}/${spec.shots}`;
+      $("#shotCountLabel").textContent = `${Math.min(state.shots.length, spec.shots)} / ${spec.shots}`;
+    }
+
     function setStep(nextStep) {
       state.step = nextStep;
       const map = {
-        layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout to start." },
+        layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop & stickers." },
         done: { el: "#viewDone", sub: "Step 4 of 4: Save or scan QR code." }
@@ -1517,82 +1593,78 @@
       });
     }
 
-    function drawComposedScene(canvas, imgs) {
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      applyHighQualityContext(ctx);
-      const pal = THEMES[state.theme] || THEMES.midnight;
+    function computeLayoutSlots(spec) {
+      const padX = Math.round(spec.width * 0.055);
+      const padTop = Math.round(spec.height * 0.032);
+      const footerH = Math.round(spec.height * spec.footerRatio);
+      const gap = Math.round(Math.min(spec.width, spec.height) * 0.022);
+      const usableW = spec.width - padX * 2;
+      const usableH = spec.height - padTop - footerH - gap;
 
-      if (state.layout === "grid2") {
-        canvas.width = 1000;
-        canvas.height = 760;
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const pad = 24;
-        const gap = 20;
-        const cellW = (canvas.width - pad * 2 - gap) / 2;
-        const cellH = (canvas.height - pad * 2 - gap) / 2;
-        const slots = [
-          [pad, pad, cellW, cellH],
-          [pad + cellW + gap, pad, cellW, cellH],
-          [pad, pad + cellH + gap, cellW, cellH],
-          [pad + cellW + gap, pad + cellH + gap, cellW, cellH]
-        ];
-        slots.forEach(([x, y, w, h], idx) => {
-          ctx.fillStyle = "#1e293b";
-          ctx.fillRect(x, y, w, h);
-          if (imgs[idx]) drawCover(ctx, imgs[idx], x, y, w, h);
-        });
-      } else if (state.layout === "polaroid") {
-        canvas.width = 1260;
-        canvas.height = 520;
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const cardW = 376;
-        const cardH = 440;
-        const gap = 28;
-        const startX = (canvas.width - (cardW * 3 + gap * 2)) / 2;
-        const tilts = [-0.02, 0.015, -0.012];
-        for (let i = 0; i < MAX_SHOTS; i += 1) {
-          const cx = startX + i * (cardW + gap) + cardW / 2;
-          const cy = canvas.height / 2;
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(tilts[i]);
-          ctx.fillStyle = pal.card;
-          ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
-          const photoX = -cardW / 2 + 18;
-          const photoY = -cardH / 2 + 18;
-          const photoW = cardW - 36;
-          const photoH = (photoW * 3) / 4;
-          ctx.fillStyle = "#1e293b";
-          ctx.fillRect(photoX, photoY, photoW, photoH);
-          if (imgs[i]) drawCover(ctx, imgs[i], photoX, photoY, photoW, photoH);
-          ctx.fillStyle = pal.text;
-          ctx.font = "700 20px sans-serif";
-          ctx.fillText(`Shot #${i + 1}`, photoX, photoY + photoH + 42);
-          ctx.restore();
+      const slots = [];
+      if (spec.id === "1" || spec.id === "2") {
+        const rows = spec.shots;
+        const cellH = (usableH - gap * (rows - 1)) / rows;
+        for (let r = 0; r < rows; r += 1) {
+          slots.push({ x: padX, y: padTop + r * (cellH + gap), w: usableW, h: cellH });
+        }
+      } else if (spec.id === "3") {
+        const cols = 2;
+        const rows = 3;
+        const cellW = (usableW - gap * (cols - 1)) / cols;
+        const cellH = (usableH - gap * (rows - 1)) / rows;
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            slots.push({
+              x: padX + c * (cellW + gap),
+              y: padTop + r * (cellH + gap),
+              w: cellW,
+              h: cellH
+            });
+          }
         }
       } else {
-        canvas.width = 1260;
-        canvas.height = 420;
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const pad = 20;
-        const gap = 16;
-        const cellW = (canvas.width - pad * 2 - gap * 2) / 3;
-        const cellH = canvas.height - pad * 2;
-        for (let i = 0; i < MAX_SHOTS; i += 1) {
-          const x = pad + i * (cellW + gap);
-          ctx.fillStyle = "#1e293b";
-          ctx.fillRect(x, pad, cellW, cellH);
-          if (imgs[i]) drawCover(ctx, imgs[i], x, pad, cellW, cellH);
-        }
+        slots.push({ x: padX, y: padTop, w: usableW, h: usableH });
       }
+
+      return { slots, padX, footerH, usableW };
+    }
+
+    function drawComposedScene(canvas, imgs) {
+      if (!canvas) return;
+      const spec = getActiveLayoutSpec();
+      const pal = THEMES[state.theme] || THEMES.classic;
+      canvas.width = spec.width;
+      canvas.height = spec.height;
+
+      const ctx = canvas.getContext("2d");
+      applyHighQualityContext(ctx);
+
+      ctx.fillStyle = pal.frame;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const { slots, padX, footerH, usableW } = computeLayoutSlots(spec);
+      slots.forEach((s, idx) => {
+        ctx.fillStyle = pal.slotBg;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        if (imgs[idx]) {
+          drawCover(ctx, imgs[idx], s.x, s.y, s.w, s.h);
+        }
+      });
+
+      const footerY = canvas.height - footerH - Math.round(spec.height * 0.02);
+      ctx.fillStyle = pal.footer;
+      ctx.fillRect(padX, footerY, usableW, footerH);
+
+      ctx.fillStyle = pal.footerText;
+      ctx.font = `700 ${Math.max(18, Math.round(footerH * 0.28))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`LAZUBOOTH · ${spec.title}`, canvas.width / 2, footerY + footerH / 2);
 
       state.stickers.forEach((st) => {
         ctx.save();
-        ctx.font = `${Math.round(canvas.width * 0.055)}px sans-serif`;
+        ctx.font = `${Math.round(Math.min(canvas.width, canvas.height) * 0.085)}px sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(st.emoji, st.nx * canvas.width, st.ny * canvas.height);
@@ -1600,10 +1672,10 @@
       });
     }
 
-    let cachedImgs = [null, null, null];
     async function renderComposedCanvases() {
+      const spec = getActiveLayoutSpec();
       cachedImgs = await Promise.all(
-        Array.from({ length: MAX_SHOTS }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
+        Array.from({ length: spec.shots }, (_, i) => (state.shots[i] ? loadPhotoImg(state.shots[i]) : Promise.resolve(null)))
       );
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
@@ -1652,26 +1724,29 @@
     }
 
     function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false) {
-      if (targetSlot !== null && targetSlot < state.shots.length) {
+      const spec = getActiveLayoutSpec();
+      if (targetSlot !== null) {
         state.shots[targetSlot] = dataUrl;
-      } else if (state.shots.length < MAX_SHOTS) {
+      } else if (state.shots.length < spec.shots) {
         state.shots.push(dataUrl);
       }
       renderShotsGrid();
-      if (autoNextWhenFull && state.shots.length >= MAX_SHOTS) {
+      const filledCount = Math.min(state.shots.length, spec.shots);
+      if (autoNextWhenFull && filledCount >= spec.shots) {
         setStep("decor");
       }
     }
 
     async function takeSingleShot(targetSlot = null) {
       if (state.busy) return;
+      const spec = getActiveLayoutSpec();
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       }
       state.busy = true;
       await runCountdown(3);
       triggerFlash();
-      const idx = targetSlot !== null ? targetSlot : state.shots.length;
+      const idx = targetSlot !== null ? targetSlot : Math.min(state.shots.length, spec.shots - 1);
       const dataUrl = captureFrameDataUrl(idx);
       state.busy = false;
       recordShot(dataUrl, targetSlot, targetSlot === null);
@@ -1679,12 +1754,13 @@
 
     async function takeAllShots() {
       if (state.busy) return;
+      const spec = getActiveLayoutSpec();
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       }
       state.shots = [];
       renderShotsGrid();
-      for (let i = 0; i < MAX_SHOTS; i += 1) {
+      for (let i = 0; i < spec.shots; i += 1) {
         state.busy = true;
         await runCountdown(3);
         triggerFlash();
@@ -1696,12 +1772,11 @@
     }
 
     function renderShotsGrid() {
-      const label = `${state.shots.length} / ${MAX_SHOTS}`;
-      $("#shotProgress").textContent = `${state.shots.length}/${MAX_SHOTS}`;
-      $("#shotCountLabel").textContent = label;
+      const spec = getActiveLayoutSpec();
+      syncLayoutLabels();
       const grid = $("#shotsGrid");
       grid.innerHTML = "";
-      for (let i = 0; i < MAX_SHOTS; i += 1) {
+      for (let i = 0; i < spec.shots; i += 1) {
         const card = document.createElement("div");
         card.className = "shot-tile";
         const src = state.shots[i];
@@ -1742,7 +1817,8 @@
       card.addEventListener("click", () => {
         $$(".layout-option-card").forEach((c) => c.classList.remove("selected"));
         card.classList.add("selected");
-        state.layout = card.dataset.layout || "strip";
+        state.layout = card.dataset.layout || "1";
+        syncLayoutLabels();
       });
     });
 
@@ -1772,7 +1848,7 @@
       chip.addEventListener("click", () => {
         $$(".theme-chip").forEach((c) => c.classList.remove("active"));
         chip.classList.add("active");
-        state.theme = chip.dataset.theme || "midnight";
+        state.theme = chip.dataset.theme || "classic";
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
       });
@@ -1783,8 +1859,8 @@
         const emoji = btn.dataset.sticker || "⭐";
         state.stickers.push({
           emoji,
-          nx: 0.2 + ((state.stickers.length * 0.14) % 0.6),
-          ny: 0.25 + ((state.stickers.length * 0.17) % 0.5)
+          nx: 0.22 + ((state.stickers.length * 0.14) % 0.56),
+          ny: 0.22 + ((state.stickers.length * 0.16) % 0.52)
         });
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
@@ -1839,7 +1915,7 @@
     $("#downloadFinalBtn").addEventListener("click", () => {
       drawComposedScene($("#finalCanvas"), cachedImgs);
       const link = document.createElement("a");
-      link.download = `lazubooth-${state.layout}.png`;
+      link.download = `lazubooth-layout-${state.layout}.png`;
       link.href = $("#finalCanvas").toDataURL("image/png");
       link.click();
       showToast("Photobooth image saved");
@@ -1906,9 +1982,10 @@
     });
 
     $("#fileUploadInput").addEventListener("change", (e) => {
+      const spec = getActiveLayoutSpec();
       const files = Array.from(e.target.files || []);
       files.forEach((file) => {
-        if (state.shots.length >= MAX_SHOTS) return;
+        if (state.shots.length >= spec.shots) return;
         const reader = new FileReader();
         reader.onload = async () => {
           const processed = await applyActiveLensToImageDataUrl(reader.result);
@@ -1924,6 +2001,7 @@
     });
 
     syncTuneUi();
+    syncLayoutLabels();
     renderShotsGrid();
     renderComposedCanvases();
     updateQrCode();
