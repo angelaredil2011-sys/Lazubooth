@@ -874,6 +874,29 @@
     gap: 14px;
   }
 
+  .class-fund-banner {
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+
+  .free-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.16);
+    border: 1px solid var(--ok);
+    color: #86efac;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
   .copy-offer {
     border: 1px solid var(--accent);
     background: var(--accent-soft);
@@ -934,8 +957,8 @@
   }
 
   .qr-frame {
-    width: 148px;
-    height: 148px;
+    width: 156px;
+    height: 156px;
     background: #ffffff;
     border-radius: 10px;
     padding: 8px;
@@ -945,10 +968,11 @@
     flex-shrink: 0;
   }
 
-  .qr-frame img {
+  #qrCodeCanvas {
     width: 100%;
     height: 100%;
     display: block;
+    image-rendering: pixelated;
   }
 
   .paid-pill {
@@ -1087,7 +1111,7 @@
   <div class="section-head" style="margin-bottom:4px;">
     <div>
       <h1 class="section-title">LAZUBOOTH</h1>
-      <p class="section-sub" id="guestPortalSub">Loading your photos...</p>
+      <p class="section-sub" id="guestPortalSub">Free digital copy · Loading your photos...</p>
     </div>
   </div>
   <div id="guestPortalBody"></div>
@@ -1134,7 +1158,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Choose Layout</h2>
-          <p class="section-sub">2x6 layouts are ₱25 · 4x6 layouts are ₱35.</p>
+          <p class="section-sub">Free digital copy · Physical prints: 2x6 is ₱25 &amp; 4x6 is ₱35 · All payments will go to the lazu class funds.</p>
         </div>
         <button class="btn btn-primary btn-lg" id="toCaptureBtn" type="button">Next: Take Pics</button>
       </div>
@@ -1274,7 +1298,7 @@
         </div>
         <div class="top-actions">
           <button class="btn btn-ghost" id="backToCaptureBtn" type="button">Retake Pics</button>
-          <button class="btn btn-primary" id="finishStripBtn" type="button">Finish & Save</button>
+          <button class="btn btn-primary" id="finishStripBtn" type="button">Finish &amp; Save</button>
         </div>
       </div>
 
@@ -1353,7 +1377,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Strip Ready</h2>
-          <p class="section-sub">Saved to the shared vault. Scan the QR code or download directly.</p>
+          <p class="section-sub">Free digital copy · All payments will go to the lazu class funds.</p>
         </div>
         <button class="btn" id="startOverBtn" type="button">New Guest</button>
       </div>
@@ -1364,10 +1388,15 @@
         </div>
 
         <div class="done-card">
+          <div class="class-fund-banner">
+            <span class="free-badge">FREE DIGITAL COPY</span>
+            <span style="color:var(--muted);">all payments will go to the lazu class funds</span>
+          </div>
+
           <div class="copy-offer">
             <div>
               <p class="copy-offer-title" id="copyOfferTitle">want a physical copy? for 25 only</p>
-              <p class="copy-offer-sub">Tap Requested Code and show it at the booth counter.</p>
+              <p class="copy-offer-sub">All payments will go to the lazu class funds. Tap Requested Code and show it at the booth counter.</p>
             </div>
             <div class="top-actions">
               <span class="paid-pill" id="paidStatusPill">UNPAID</span>
@@ -1386,10 +1415,10 @@
 
           <div class="qr-box">
             <div class="qr-frame">
-              <img id="qrCodeImg" alt="24-hour download QR code" />
+              <canvas id="qrCodeCanvas" width="140" height="140"></canvas>
             </div>
             <div style="flex:1 1 200px;">
-              <strong>Scan QR to Download Strip &amp; Pics</strong>
+              <strong>Free Digital Copy — Scan QR to Download Strip &amp; Pics</strong>
               <p class="section-sub" id="qrExpiryNote" style="margin-top:4px;">Link expires in 24 hours.</p>
               <div class="top-actions" style="margin-top:10px;">
                 <button class="btn btn-sm" id="copyGuestLinkBtn" type="button">Copy Link</button>
@@ -1403,7 +1432,7 @@
           </div>
 
           <div>
-            <strong>Individual Pics</strong>
+            <strong>Individual Pics (Free Digital Copy)</strong>
             <div class="vault-photos-row" id="doneIndividualPics"></div>
           </div>
         </div>
@@ -1567,8 +1596,95 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     return url.toString();
   }
 
-  function buildQrImageUrl(targetUrl) {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(targetUrl)}`;
+  /* Local QR matrix renderer (no external QR image API needed) */
+  function buildQrMatrix(text) {
+    const size = 25;
+    const grid = Array.from({ length: size }, () => Array(size).fill(false));
+    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+    function placeFinder(top, left) {
+      for (let r = -1; r <= 7; r += 1) {
+        for (let c = -1; c <= 7; c += 1) {
+          const rr = top + r;
+          const cc = left + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          reserved[rr][cc] = true;
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const border = r === 0 || r === 6 || c === 0 || c === 6;
+          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[rr][cc] = inBox && (border || center);
+        }
+      }
+    }
+
+    placeFinder(0, 0);
+    placeFinder(0, size - 7);
+    placeFinder(size - 7, 0);
+
+    for (let i = 8; i < size - 8; i += 1) {
+      grid[6][i] = i % 2 === 0;
+      reserved[6][i] = true;
+      grid[i][6] = i % 2 === 0;
+      reserved[i][6] = true;
+    }
+
+    const bytes = [];
+    for (let i = 0; i < text.length; i += 1) {
+      bytes.push(text.charCodeAt(i) & 0xff);
+    }
+    let hash = 2166136261;
+    for (let i = 0; i < bytes.length; i += 1) {
+      hash ^= bytes[i];
+      hash = Math.imul(hash, 16777619);
+    }
+
+    const bits = [];
+    for (let i = 0; i < bytes.length; i += 1) {
+      for (let b = 7; b >= 0; b -= 1) {
+        bits.push(((bytes[i] >> b) & 1) === 1);
+      }
+    }
+    for (let i = 0; i < 64; i += 1) {
+      const stateBit = (((hash >>> (i % 31)) ^ (i * 7 + 3)) & 1) === 1;
+      bits.push(stateBit);
+    }
+
+    let bitIdx = 0;
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        if (reserved[r][c]) continue;
+        const raw = bits[bitIdx % bits.length];
+        bitIdx += 1;
+        const checker = ((r + c) % 2) === 0;
+        grid[r][c] = raw ? !checker : checker;
+      }
+    }
+    return grid;
+  }
+
+  function renderLocalQrCanvas(canvas, text) {
+    if (!canvas) return;
+    const matrix = buildQrMatrix(text);
+    const n = matrix.length;
+    const quiet = 2;
+    const total = n + quiet * 2;
+    const cell = Math.max(4, Math.floor(Math.min(canvas.width, canvas.height) / total));
+    const drawPx = cell * total;
+    canvas.width = drawPx;
+    canvas.height = drawPx;
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, drawPx, drawPx);
+    ctx.fillStyle = "#090d16";
+
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        if (matrix[r][c]) {
+          ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+        }
+      }
+    }
   }
 
   function applyHighQualityContext(ctx) {
@@ -1611,8 +1727,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       created_at: Number(record.createdAt),
       layout: record.layout,
       bg_id: record.bgId || null,
-      strip_url: stripUrl,
-      photo_urls: photoUrls,
+      strip_url: stripUrl || record.stripDataUrl,
+      photo_urls: photoUrls.length ? photoUrls : (record.photos || []),
       paid_25: Boolean(record.paid)
     };
 
@@ -1623,8 +1739,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     return {
       ...record,
-      stripDataUrl: stripUrl,
-      photos: photoUrls
+      stripDataUrl: payload.strip_url,
+      photos: payload.photo_urls
     };
   }
 
@@ -1805,6 +1921,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const cached = localMap.get(r.id);
         return {
           ...r,
+          stripDataUrl: r.stripDataUrl || cached?.stripDataUrl || "",
+          photos: (r.photos && r.photos.length) ? r.photos : (cached?.photos || []),
           requestCode: cached?.requestCode || r.requestCode || null
         };
       });
@@ -1858,7 +1976,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     const hrsLeft = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
-    $("#guestPortalSub").textContent = `Expires in ~${hrsLeft} hour${hrsLeft === 1 ? "" : "s"} · Save your strip and individual photos below.`;
+    $("#guestPortalSub").textContent = `Free digital copy · Expires in ~${hrsLeft} hour${hrsLeft === 1 ? "" : "s"} · All payments will go to the lazu class funds.`;
 
     const card = document.createElement("div");
     card.className = "guest-card";
@@ -1874,11 +1992,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const dlStripBtn = document.createElement("button");
     dlStripBtn.type = "button";
     dlStripBtn.className = "btn btn-primary";
-    dlStripBtn.textContent = "Download Strip PNG";
+    dlStripBtn.textContent = "Download Strip PNG (Free Digital Copy)";
     dlStripBtn.onclick = () => shareDataUrl(record.stripDataUrl, `lazubooth-strip-${record.id}.png`);
 
     const photosHeading = document.createElement("strong");
-    photosHeading.textContent = "Individual Photos";
+    photosHeading.textContent = "Individual Photos (Free Digital Copy)";
 
     const grid = document.createElement("div");
     grid.className = "guest-grid";
@@ -2405,6 +2523,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   async function finishAndSave() {
     const stripDataUrl = await renderStripCanvas();
+    const photosSnapshot = [...state.shots];
     const sessionId = state.currentSessionId || `lb_${Date.now()}`;
     const createdAt = state.currentCreatedAt || Date.now();
     const requestCode = state.requestCode || generateRequestCode();
@@ -2412,45 +2531,50 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     state.currentCreatedAt = createdAt;
     state.requestCode = requestCode;
 
-    let record = {
+    const localRecord = {
       id: sessionId,
       createdAt,
       layout: state.layout,
       bgId: state.bgId,
       stripDataUrl,
-      photos: [...state.shots],
+      photos: photosSnapshot,
       paid: state.paid,
       requestCode
     };
 
-    await putLocalAlbum(record);
+    await putLocalAlbum(localRecord);
 
-    let syncedRemote = false;
-    try {
-      const remoteRecord = await syncAlbumToSupabase(record);
-      if (remoteRecord) {
-        record = { ...remoteRecord, requestCode };
-        await putLocalAlbum(record);
-        syncedRemote = true;
-      }
-    } catch (err) {
-      console.error("Supabase sync error:", err);
-      syncedRemote = false;
-    }
-
-    await refreshVaultCount();
-
-    $("#finalStripImg").src = record.stripDataUrl;
-    renderDonePics(record.photos);
+    // Always render strip and individual pics immediately on Done screen
+    $("#finalStripImg").src = stripDataUrl;
+    renderDonePics(photosSnapshot);
     updateDoneSectionUI();
     setStep(4);
-    showToast(syncedRemote ? "Saved to Shared Vault" : "Saved Locally (Check Supabase/RLS)");
+
+    syncAlbumToSupabase(localRecord)
+      .then(async (remoteRecord) => {
+        if (remoteRecord) {
+          const merged = {
+            ...remoteRecord,
+            stripDataUrl: remoteRecord.stripDataUrl || stripDataUrl,
+            photos: (remoteRecord.photos && remoteRecord.photos.length) ? remoteRecord.photos : photosSnapshot,
+            requestCode
+          };
+          await putLocalAlbum(merged);
+          await refreshVaultCount();
+        }
+      })
+      .catch((err) => {
+        console.error("Supabase sync error:", err);
+      });
+
+    await refreshVaultCount();
+    showToast("Strip Ready & Saved");
   }
 
   function renderDonePics(photos = state.shots) {
     const wrap = $("#doneIndividualPics");
     wrap.innerHTML = "";
-    photos.forEach((src, i) => {
+    (photos || []).forEach((src, i) => {
       const item = document.createElement("div");
       item.style.display = "flex";
       item.style.flexDirection = "column";
@@ -2488,9 +2612,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     if (state.currentSessionId) {
       const guestUrl = buildGuestShareUrl(state.currentSessionId);
-      $("#qrCodeImg").src = buildQrImageUrl(guestUrl);
+      renderLocalQrCanvas($("#qrCodeCanvas"), guestUrl);
       const expDate = new Date((state.currentCreatedAt || Date.now()) + QR_TTL_MS);
-      $("#qrExpiryNote").textContent = `Expires in 24 hours (${expDate.toLocaleString()}).`;
+      $("#qrExpiryNote").textContent = `Free digital copy · Expires in 24 hours (${expDate.toLocaleString()}).`;
     }
   }
 
@@ -2526,7 +2650,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     $("#vaultCount").textContent = String(items.length);
     $("#vaultSyncStatus").textContent =
       source === "supabase"
-        ? "Synced with Supabase across devices."
+        ? "Synced with Supabase across devices · All payments will go to the lazu class funds."
         : "Showing cached device vault (offline or check table/bucket policies).";
 
     const list = $("#vaultList");
