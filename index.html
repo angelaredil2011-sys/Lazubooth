@@ -876,11 +876,30 @@
     user-select: none;
   }
 
+  .gallery-filter-bar {
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .gallery-filter-meta {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
   .folders-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .session-folder-card {
@@ -911,6 +930,12 @@
     font-size: 10.5px;
     font-weight: 700;
     color: var(--muted);
+  }
+
+  .folder-layout-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #93c5fd;
   }
 
   .folder-strip-wrap {
@@ -1027,6 +1052,8 @@
 
   body.qr-session-only .header-actions,
   body.qr-session-only #galleryToolbarActions,
+  body.qr-session-only #galleryFilterBar,
+  body.qr-session-only #galleryFilterMeta,
   body.qr-session-only #foldersGridContainer,
   body.qr-session-only #closeOpenedFolderBtn,
   body.qr-session-only .qr-box {
@@ -1043,6 +1070,12 @@
 
     .layout-cards-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 680px) {
+    .gallery-filter-bar {
+      grid-template-columns: 1fr;
     }
   }
 
@@ -1491,6 +1524,26 @@
           </div>
         </div>
 
+        <div class="gallery-filter-bar" id="galleryFilterBar" role="search" aria-label="Search and filter session folders">
+          <input
+            id="gallerySearchInput"
+            class="text-input"
+            type="search"
+            placeholder="Search folder name (e.g., 11591)..."
+            aria-label="Search session folder name"
+          />
+          <select id="galleryLayoutFilter" class="select-input" aria-label="Filter folders by layout">
+            <option value="all">All Layouts (#1–#5)</option>
+            <option value="1">#1 · 2x6" 3 PHOTO</option>
+            <option value="2">#2 · 2x6" 4 PHOTO</option>
+            <option value="3">#3 · 4x6" 6 PHOTO</option>
+            <option value="4">#4 · 4x6" PORTRAIT 1 PHOTO</option>
+            <option value="5">#5 · 4x6" LANDSCAPE 1 PHOTO</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="resetGalleryFilterBtn" type="button">Reset</button>
+        </div>
+        <div class="gallery-filter-meta" id="galleryFilterMeta">Showing 0 of 0 session folders</div>
+
         <div id="openedFolderContainer"></div>
         <div id="foldersGridContainer"></div>
       </div>
@@ -1617,7 +1670,7 @@
         id: raw.id || `sess_${createdAt}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         minuteKey: raw.minuteKey || name.slice(0, 4),
-        layoutId: raw.layoutId || raw.layout_id || "1",
+        layoutId: String(raw.layoutId || raw.layout_id || "1"),
         indivPics,
         stripDataUrl,
         remoteStripUrl: remoteStrip || (stripDataUrl && !stripDataUrl.startsWith("data:") ? stripDataUrl : null),
@@ -1668,6 +1721,8 @@
       busy: false,
       shareUrl: "",
       qrScopedSessionOnly: false,
+      gallerySearchQuery: "",
+      galleryLayoutFilter: "all",
       activeSessionFolderId: null,
       openedFolderId: initialFolders[0]?.id || null,
       folders: initialFolders
@@ -1864,6 +1919,7 @@
             if (existingIdx >= 0) {
               const ex = state.folders[existingIdx];
               if (row.folder_name && !ex.name) ex.name = row.folder_name;
+              if (row.layout_id && !ex.layoutId) ex.layoutId = String(row.layout_id);
               if (row.strip_url) {
                 ex.remoteStripUrl = row.strip_url;
                 if (!ex.stripDataUrl || ex.remoteStripUrl === row.strip_url) {
@@ -2034,7 +2090,7 @@
         id: `sess_${now}_${Math.random().toString(36).slice(2, 7)}`,
         name,
         minuteKey,
-        layoutId: state.layout,
+        layoutId: String(state.layout),
         indivPics: [],
         stripDataUrl: null,
         remoteStripUrl: null,
@@ -2069,7 +2125,7 @@
 
     async function recordIndivInSessionFolder(dataUrl, slotIndex, folderOverride = null) {
       const folder = folderOverride || ensureSessionFolder(false);
-      folder.layoutId = state.layout;
+      folder.layoutId = String(state.layout);
       folder.updatedAt = Date.now();
       const compactUrl = await compressDataUrlToJpeg(dataUrl, 0.82, 1280);
       const shotNum = (typeof slotIndex === "number" ? slotIndex : folder.indivPics.length) + 1;
@@ -2092,7 +2148,7 @@
     async function saveStripToSessionFolder(stripDataUrl, folderOverride = null) {
       if (!stripDataUrl) return null;
       const folder = folderOverride || ensureSessionFolder(false);
-      folder.layoutId = state.layout;
+      folder.layoutId = String(state.layout);
       const compactStrip = await compressDataUrlToJpeg(stripDataUrl, 0.84, 1440);
       if (folder.stripDataUrl !== compactStrip) {
         folder.stripDataUrl = compactStrip;
@@ -2110,6 +2166,32 @@
 
     function getActiveLayoutSpec() {
       return LAYOUT_SPECS[state.layout] || LAYOUT_SPECS["1"];
+    }
+
+    function getLayoutLabel(layoutId) {
+      const spec = LAYOUT_SPECS[String(layoutId || "1")] || LAYOUT_SPECS["1"];
+      return `#${spec.id} · ${spec.title}`;
+    }
+
+    function getFilteredFolders() {
+      const query = (state.gallerySearchQuery || "").trim().toLowerCase();
+      const layoutFilter = state.galleryLayoutFilter || "all";
+
+      return state.folders.filter((folder) => {
+        if (!folder) return false;
+        const folderLayout = String(folder.layoutId || "1");
+        if (layoutFilter !== "all" && folderLayout !== layoutFilter) {
+          return false;
+        }
+        if (query) {
+          const fname = String(folder.name || "").toLowerCase();
+          const layoutText = getLayoutLabel(folderLayout).toLowerCase();
+          if (!fname.includes(query) && !layoutText.includes(query)) {
+            return false;
+          }
+        }
+        return true;
+      });
     }
 
     function showToast(msg) {
@@ -2386,8 +2468,6 @@
 
       const leftEyeOuter = toCanvasPt(33);
       const rightEyeOuter = toCanvasPt(263);
-      const leftEyeInner = toCanvasPt(133);
-      const rightEyeInner = toCanvasPt(362);
       const noseBridge = toCanvasPt(168);
       const noseTip = toCanvasPt(4);
       const chin = toCanvasPt(152);
@@ -2411,8 +2491,6 @@
         faceHeight,
         angle,
         eyeCenter,
-        leftEyeInner,
-        rightEyeInner,
         noseBridge,
         noseTip,
         chin,
@@ -3179,11 +3257,13 @@
       syncQrScopedMode();
       const openedBox = $("#openedFolderContainer");
       const gridBox = $("#foldersGridContainer");
+      const metaEl = $("#galleryFilterMeta");
       openedBox.innerHTML = "";
       gridBox.innerHTML = "";
 
       if (!state.folders.length) {
         state.openedFolderId = null;
+        if (metaEl) metaEl.textContent = "Showing 0 of 0 session folders";
         const empty = document.createElement("div");
         empty.className = "empty-state";
         empty.textContent = state.qrScopedSessionOnly
@@ -3209,7 +3289,7 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
+        sub.textContent = `${getLayoutLabel(openedFolder.layoutId)} · ${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -3405,10 +3485,26 @@
         return;
       }
 
+      const filteredFolders = getFilteredFolders();
+      if (metaEl) {
+        const hasFilter = Boolean((state.gallerySearchQuery || "").trim()) || (state.galleryLayoutFilter && state.galleryLayoutFilter !== "all");
+        metaEl.textContent = hasFilter
+          ? `Showing ${filteredFolders.length} of ${state.folders.length} session folders`
+          : `Showing ${state.folders.length} session folder(s)`;
+      }
+
+      if (!filteredFolders.length) {
+        const noMatch = document.createElement("div");
+        noMatch.className = "empty-state";
+        noMatch.textContent = "No matching session folders found for that search or layout filter.";
+        gridBox.appendChild(noMatch);
+        return;
+      }
+
       const grid = document.createElement("div");
       grid.className = "folders-grid";
 
-      state.folders.forEach((folder) => {
+      filteredFolders.forEach((folder) => {
         const card = document.createElement("div");
         card.className = "session-folder-card";
 
@@ -3425,6 +3521,11 @@
         top.appendChild(nameEl);
         top.appendChild(badgeEl);
         card.appendChild(top);
+
+        const layoutTag = document.createElement("div");
+        layoutTag.className = "folder-layout-tag";
+        layoutTag.textContent = getLayoutLabel(folder.layoutId);
+        card.appendChild(layoutTag);
 
         if (stripSrc) {
           const stripBox = document.createElement("div");
@@ -3582,6 +3683,24 @@
         updateQrCode();
       }
     }
+
+    $("#gallerySearchInput").addEventListener("input", (e) => {
+      state.gallerySearchQuery = e.target.value || "";
+      renderFoldersGallery();
+    });
+
+    $("#galleryLayoutFilter").addEventListener("change", (e) => {
+      state.galleryLayoutFilter = e.target.value || "all";
+      renderFoldersGallery();
+    });
+
+    $("#resetGalleryFilterBtn").addEventListener("click", () => {
+      state.gallerySearchQuery = "";
+      state.galleryLayoutFilter = "all";
+      $("#gallerySearchInput").value = "";
+      $("#galleryLayoutFilter").value = "all";
+      renderFoldersGallery();
+    });
 
     $("#syncGalleryBtn").addEventListener("click", syncGalleryNow);
 
