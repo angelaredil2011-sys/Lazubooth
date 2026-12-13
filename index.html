@@ -1690,7 +1690,7 @@
 
     async function syncGalleryNow() {
       if (!supabaseClient) {
-        showToast("Gallery saved locally in browser");
+        showToast("Supabase client not initialized");
         return;
       }
       if (isSyncingGallery) return;
@@ -1766,8 +1766,8 @@
         updateQrCode();
         showToast("Gallery synced");
       } catch (err) {
-        console.warn("Gallery sync error:", err);
-        showToast("Synced local gallery (check Supabase bucket/table)");
+        console.error("Gallery sync error:", err);
+        showToast(`Sync failed: ${err?.message || "check bucket/table"}`);
       } finally {
         isSyncingGallery = false;
         if (syncBtn) {
