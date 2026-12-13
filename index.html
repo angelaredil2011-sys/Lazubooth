@@ -1446,7 +1446,7 @@
             <div class="camera-controls" style="margin-top:0;">
               <div>
                 <strong>Hold or Tap to Save All Session Files</strong>
-                <div class="hold-hint">Auto-saved in Gallery · Hold any image or tap Save to download.</div>
+                <div class="hold-hint">Auto-saved in Gallery &amp; synced · Hold any image or tap Save to download.</div>
               </div>
               <button class="btn btn-ghost btn-sm" id="downloadAllBundleBtn" type="button">Download All</button>
             </div>
@@ -1482,7 +1482,7 @@
         <div class="camera-controls" style="margin-top:0;" id="galleryToolbarActions">
           <div>
             <strong>Session Gallery</strong>
-            <p class="app-sub">Photos &amp; strips auto-save in folders named <code>HHMM</code> + count (e.g., <code>11592</code>). Open a folder to scan its session-only QR.</p>
+            <p class="app-sub">Photos &amp; strips auto-save and sync in folders named <code>HHMM</code> + count (e.g., <code>11592</code>). Open a folder to scan its session-only QR.</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="syncGalleryBtn" type="button">🔄 Sync Gallery</button>
@@ -1573,6 +1573,7 @@
     let composeQueue = Promise.resolve();
     let supabaseClient = null;
     let isSyncingGallery = false;
+    let syncInFlightPromise = null;
 
     try {
       supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1679,6 +1680,39 @@
       document.body.classList.toggle("qr-session-only", Boolean(state.qrScopedSessionOnly));
     }
 
+    function compressDataUrlToJpeg(dataUrl, quality = 0.82, maxDim = 1280) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith("data:")) {
+          resolve(dataUrl || null);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width || 1200;
+          let h = img.naturalHeight || img.height || 900;
+          if (Math.max(w, h) > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(c.toDataURL("image/jpeg", quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     function dataUrlToCompressedBlob(dataUrl, mimeType = "image/jpeg", quality = 0.82) {
       return new Promise((resolve) => {
         if (!dataUrl || !dataUrl.startsWith("data:")) {
@@ -1750,7 +1784,8 @@
       const indivList = Array.isArray(folder.indivPics) ? folder.indivPics : [];
       const remoteList = Array.isArray(folder.remoteIndivUrls) ? folder.remoteIndivUrls : [];
       const hasUnsyncedIndiv = indivList.some((pic, idx) => Boolean(pic?.dataUrl && pic.dataUrl.startsWith("data:") && !remoteList[idx]));
-      return hasUnsyncedStrip || hasUnsyncedIndiv;
+      const hasMetadataOnly = Boolean((folder.stripDataUrl || indivList.length) && !folder.remoteStripUrl && !remoteList.length);
+      return hasUnsyncedStrip || hasUnsyncedIndiv || hasMetadataOnly;
     }
 
     async function pushFolderToSupabase(folder) {
@@ -1789,6 +1824,23 @@
       folder.remoteIndivUrls = indivUrls.filter(Boolean);
       await upsertSessionRecord(folder);
       persistFolders();
+    }
+
+    async function syncFolderBackground(folder) {
+      if (!supabaseClient || !folder) return;
+      syncInFlightPromise = (syncInFlightPromise || Promise.resolve())
+        .catch(() => {})
+        .then(async () => {
+          if (!folderNeedsUpload(folder)) return;
+          await pushFolderToSupabase(folder);
+          renderFoldersGallery();
+          renderHoldDownloadPanel();
+          updateQrCode();
+        })
+        .catch((err) => {
+          console.warn("Background Supabase sync queued for retry:", err);
+        });
+      return syncInFlightPromise;
     }
 
     async function hydrateFromSupabase(silent = false) {
@@ -1883,6 +1935,9 @@
       }
 
       try {
+        if (syncInFlightPromise) {
+          await syncInFlightPromise.catch(() => {});
+        }
         const foldersToPush = state.folders.filter(folderNeedsUpload);
         const pushResults = await Promise.allSettled(
           foldersToPush.map((folder) => pushFolderToSupabase(folder))
@@ -1907,12 +1962,16 @@
     }
 
     function persistFolders() {
-      const compactFolders = state.folders.map((f) => {
-        const safeIndiv = (f.indivPics || []).map((p, idx) => ({
-          ...p,
-          dataUrl: (f.remoteIndivUrls && f.remoteIndivUrls[idx]) || p.dataUrl
-        }));
-        const safeStrip = f.remoteStripUrl || f.stripDataUrl;
+      const compactFolders = state.folders.map((f, idx) => {
+        const keepLocalData = idx < 1;
+        const safeIndiv = (f.indivPics || []).map((p, pIdx) => {
+          const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[pIdx];
+          if (remoteUrl) return { ...p, dataUrl: remoteUrl };
+          if (keepLocalData && p.dataUrl) return p;
+          if (p.dataUrl && !p.dataUrl.startsWith("data:")) return p;
+          return { ...p, dataUrl: null };
+        });
+        const safeStrip = f.remoteStripUrl || (keepLocalData ? f.stripDataUrl : (f.stripDataUrl?.startsWith("data:") ? null : f.stripDataUrl));
         return {
           ...f,
           stripDataUrl: safeStrip,
@@ -1925,35 +1984,18 @@
         return;
       } catch {}
 
-      const urlOrRecentFolders = compactFolders.map((f, folderIdx) => {
-        const keepFullLocal = folderIdx < 2;
-        return {
-          ...f,
-          stripDataUrl: f.remoteStripUrl || (keepFullLocal ? f.stripDataUrl : (f.stripDataUrl?.startsWith("data:") ? null : f.stripDataUrl)),
-          indivPics: (f.indivPics || [])
-            .map((p, idx) => {
-              const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[idx];
-              if (remoteUrl) return { ...p, dataUrl: remoteUrl };
-              if (keepFullLocal && p.dataUrl) return p;
-              if (p.dataUrl && !p.dataUrl.startsWith("data:")) return p;
-              return null;
-            })
-            .filter(Boolean)
-        };
-      });
+      const remoteOnlyFolders = compactFolders.map((f) => ({
+        ...f,
+        stripDataUrl: f.remoteStripUrl || null,
+        indivPics: (f.indivPics || []).map((p, pIdx) => ({
+          ...p,
+          dataUrl: (f.remoteIndivUrls && f.remoteIndivUrls[pIdx]) || (p.dataUrl && !p.dataUrl.startsWith("data:") ? p.dataUrl : null)
+        }))
+      }));
 
       try {
-        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(urlOrRecentFolders));
-      } catch {
-        const minimalFolders = urlOrRecentFolders.map((f) => ({
-          ...f,
-          stripDataUrl: f.remoteStripUrl || null,
-          indivPics: (f.indivPics || []).filter((p) => p?.dataUrl && !p.dataUrl.startsWith("data:"))
-        }));
-        try {
-          localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(minimalFolders));
-        } catch {}
-      }
+        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(remoteOnlyFolders));
+      } catch {}
     }
 
     function nextMinuteFolderName() {
@@ -1998,29 +2040,36 @@
       return folder;
     }
 
-    function recordIndivInSessionFolder(dataUrl, slotIndex) {
+    async function recordIndivInSessionFolder(dataUrl, slotIndex) {
       const folder = ensureSessionFolder(false);
       folder.layoutId = state.layout;
       folder.updatedAt = Date.now();
+      const compactUrl = await compressDataUrlToJpeg(dataUrl, 0.82, 1280);
       const shotNum = (typeof slotIndex === "number" ? slotIndex : folder.indivPics.length) + 1;
-      folder.indivPics.push({
-        id: `pic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        fileName: `${folder.name}_pic${shotNum}`,
-        dataUrl
-      });
+      if (typeof slotIndex === "number" && folder.indivPics[slotIndex]) {
+        folder.indivPics[slotIndex].dataUrl = compactUrl;
+        folder.remoteIndivUrls[slotIndex] = null;
+      } else {
+        folder.indivPics.push({
+          id: `pic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          fileName: `${folder.name}_pic${shotNum}`,
+          dataUrl: compactUrl
+        });
+      }
       persistFolders();
       renderFoldersGallery();
       renderHoldDownloadPanel();
       return folder;
     }
 
-    function saveStripToSessionFolder(stripDataUrl) {
+    async function saveStripToSessionFolder(stripDataUrl) {
       if (!stripDataUrl) return null;
       const folder = ensureSessionFolder(false);
       folder.layoutId = state.layout;
-      if (folder.stripDataUrl !== stripDataUrl) {
-        folder.stripDataUrl = stripDataUrl;
-        if (stripDataUrl.startsWith("data:")) {
+      const compactStrip = await compressDataUrlToJpeg(stripDataUrl, 0.84, 1440);
+      if (folder.stripDataUrl !== compactStrip) {
+        folder.stripDataUrl = compactStrip;
+        if (compactStrip && compactStrip.startsWith("data:")) {
           folder.remoteStripUrl = null;
         }
       }
@@ -2196,6 +2245,7 @@
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
+      applyHighQualityContext(ctx);
       ctx.drawImage(img, 0, 0, w, h);
 
       try {
@@ -2208,12 +2258,13 @@
           const b = data[i + 2];
           const minCh = Math.min(r, g, b);
           const maxCh = Math.max(r, g, b);
+          const brightness = (r + g + b) / 3;
           const saturation = maxCh - minCh;
 
-          if (minCh > 236 && saturation < 22) {
+          if (minCh > 240 && saturation < 20) {
             data[i + 3] = 0;
-          } else if (minCh > 205 && saturation < 28) {
-            const t = (minCh - 205) / 31;
+          } else if (brightness > 190 && saturation < 30) {
+            const t = Math.min(1, Math.max(0, (brightness - 190) / 55));
             data[i + 3] = Math.round(data[i + 3] * (1 - t));
           }
         }
@@ -2308,20 +2359,40 @@
 
       const leftEyeOuter = toCanvasPt(33);
       const rightEyeOuter = toCanvasPt(263);
+      const leftEyeInner = toCanvasPt(133);
+      const rightEyeInner = toCanvasPt(362);
       const noseBridge = toCanvasPt(168);
-      const noseTip = toCanvasPt(1);
+      const noseTip = toCanvasPt(4);
       const chin = toCanvasPt(152);
       const forehead = toCanvasPt(10);
-      const leftCheek = toCanvasPt(50);
-      const rightCheek = toCanvasPt(280);
+      const leftCheek = toCanvasPt(205);
+      const rightCheek = toCanvasPt(425);
 
+      const eyeCenter = {
+        x: (leftEyeOuter.x + rightEyeOuter.x) * 0.5,
+        y: (leftEyeOuter.y + rightEyeOuter.y) * 0.5
+      };
       const eyeDx = rightEyeOuter.x - leftEyeOuter.x;
       const eyeDy = rightEyeOuter.y - leftEyeOuter.y;
-      const eyeDist = Math.max(24, Math.hypot(eyeDx, eyeDy));
+      const eyeDist = Math.max(20, Math.hypot(eyeDx, eyeDy));
       const angle = Math.atan2(eyeDy, eyeDx);
-      const faceHeight = Math.max(eyeDist * 1.35, Math.hypot(chin.x - forehead.x, chin.y - forehead.y));
+      const rawFaceH = Math.max(eyeDist * 1.3, Math.hypot(chin.x - forehead.x, chin.y - forehead.y));
+      const faceHeight = rawFaceH * 0.65 + eyeDist * 1.45 * 0.35;
 
-      return { eyeDist, faceHeight, angle, noseBridge, noseTip, chin, forehead, leftCheek, rightCheek };
+      return {
+        eyeDist,
+        faceHeight,
+        angle,
+        eyeCenter,
+        leftEyeInner,
+        rightEyeInner,
+        noseBridge,
+        noseTip,
+        chin,
+        forehead,
+        leftCheek,
+        rightCheek
+      };
     }
 
     function smoothAnchors(raw, faceIdx) {
@@ -2332,6 +2403,7 @@
           eyeDist: raw.eyeDist,
           faceHeight: raw.faceHeight,
           angle: raw.angle,
+          eyeCenter: { ...raw.eyeCenter },
           noseBridge: { ...raw.noseBridge },
           noseTip: { ...raw.noseTip },
           chin: { ...raw.chin },
@@ -2343,13 +2415,15 @@
         return copy;
       }
 
-      const posAlpha = 0.42;
-      const scaleAlpha = 0.35;
-      const angAlpha = 0.35;
+      const posAlpha = 0.52;
+      const scaleAlpha = 0.45;
+      const angAlpha = 0.42;
 
       prev.eyeDist = lerp(prev.eyeDist, raw.eyeDist, scaleAlpha);
       prev.faceHeight = lerp(prev.faceHeight, raw.faceHeight, scaleAlpha);
       prev.angle = lerpAngle(prev.angle, raw.angle, angAlpha);
+      prev.eyeCenter.x = lerp(prev.eyeCenter.x, raw.eyeCenter.x, posAlpha);
+      prev.eyeCenter.y = lerp(prev.eyeCenter.y, raw.eyeCenter.y, posAlpha);
       prev.noseBridge.x = lerp(prev.noseBridge.x, raw.noseBridge.x, posAlpha);
       prev.noseBridge.y = lerp(prev.noseBridge.y, raw.noseBridge.y, posAlpha);
       prev.noseTip.x = lerp(prev.noseTip.x, raw.noseTip.x, posAlpha);
@@ -2366,7 +2440,7 @@
       return prev;
     }
 
-    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle, adj, mirrored = false) {
+    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle, adj, mirrored = false, blendMode = "source-over") {
       if (!sprite) return;
       const scaleFactor = (adj?.scale ?? 100) / 100;
       const tiltRad = ((adj?.tilt ?? 0) * Math.PI) / 180;
@@ -2380,6 +2454,7 @@
 
       ctx.save();
       applyHighQualityContext(ctx);
+      ctx.globalCompositeOperation = blendMode;
       ctx.translate(cx + rotX, cy + rotY);
       ctx.rotate(angle + (mirrored ? -tiltRad : tiltRad));
       ctx.drawImage(
@@ -2398,24 +2473,23 @@
       if (!sprite) return;
 
       const adj = state.adjustments[lens] || { scale: 100, tilt: 0, x: 0, y: 0 };
-      const { eyeDist, faceHeight, angle, noseBridge, noseTip, forehead, leftCheek, rightCheek } = anchors;
+      const { eyeDist, faceHeight, angle, eyeCenter, noseBridge, forehead, leftCheek, rightCheek } = anchors;
 
       if (lens === "dog" || lens === "cat") {
-        const w = eyeDist * (lens === "dog" ? 3.1 : 3.05);
-        const h = faceHeight * (lens === "dog" ? 1.78 : 1.72);
-        const cx = (forehead.x + noseTip.x) * 0.5;
-        const cy = (forehead.y + noseTip.y) * 0.52;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, mirrored);
+        const w = eyeDist * (lens === "dog" ? 3.25 : 3.15);
+        const h = faceHeight * (lens === "dog" ? 1.85 : 1.78);
+        const cx = (forehead.x + noseBridge.x) * 0.5;
+        const cy = forehead.y + (noseBridge.y - forehead.y) * 0.32;
+        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, mirrored, "source-over");
       } else if (lens === "shades") {
-        const w = eyeDist * 2.55;
+        const w = eyeDist * 2.38;
         const h = w * (sprite.height / Math.max(1, sprite.width));
-        drawOrientedSprite(ctx, sprite, noseBridge.x, noseBridge.y, w, h, angle, adj, mirrored);
+        drawOrientedSprite(ctx, sprite, eyeCenter.x, eyeCenter.y + eyeDist * 0.04, w, h, angle, adj, mirrored, "source-over");
       } else if (lens === "blush") {
-        const cheekMidX = (leftCheek.x + rightCheek.x) * 0.5;
-        const cheekMidY = (leftCheek.y + rightCheek.y) * 0.5;
-        const w = Math.max(eyeDist * 2.45, Math.hypot(rightCheek.x - leftCheek.x) * 1.9);
-        const h = w * (sprite.height / Math.max(1, sprite.width));
-        drawOrientedSprite(ctx, sprite, cheekMidX, cheekMidY, w, h, angle, adj, mirrored);
+        const cheekSize = eyeDist * 0.88;
+        const h = cheekSize * (sprite.height / Math.max(1, sprite.width));
+        drawOrientedSprite(ctx, sprite, leftCheek.x, leftCheek.y, cheekSize, h, angle, adj, mirrored, "multiply");
+        drawOrientedSprite(ctx, sprite, rightCheek.x, rightCheek.y, cheekSize, h, angle, adj, mirrored, "multiply");
       }
     }
 
@@ -2591,7 +2665,6 @@
       applyHighQualityContext(ctx);
       const video = $("#videoEl");
       const fallback = $("#livePreviewCanvas");
-      const overlay = $("#arOverlayCanvas");
 
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
@@ -2608,37 +2681,18 @@
         ctx.restore();
 
         if (state.arLens !== "none") {
-          let drewOverlay = false;
-          if (overlay && overlay.width > 0 && overlay.height > 0) {
-            const ovCtx = overlay.getContext("2d");
-            const px = ovCtx ? ovCtx.getImageData(0, 0, overlay.width, overlay.height).data : null;
-            const hasPixels = px ? px.some((v, idx) => idx % 4 === 3 && v > 0) : false;
-            if (hasPixels) {
-              ctx.save();
-              if (mirror) {
-                ctx.translate(out.width, 0);
-                ctx.scale(-1, 1);
-              }
-              drawCover(ctx, overlay, 0, 0, out.width, out.height);
-              ctx.restore();
-              drewOverlay = true;
-            }
+          const faces = detectCurrentVideoFaces(video, performance.now());
+          ctx.save();
+          if (mirror) {
+            ctx.translate(out.width, 0);
+            ctx.scale(-1, 1);
           }
-
-          if (!drewOverlay) {
-            const faces = detectCurrentVideoFaces(video, performance.now());
-            ctx.save();
-            if (mirror) {
-              ctx.translate(out.width, 0);
-              ctx.scale(-1, 1);
-            }
-            faces.forEach((lm, idx) => {
-              const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
-              const anchors = smoothedFaces[idx] || raw;
-              renderArLensOnCanvas(ctx, anchors, state.arLens, mirror);
-            });
-            ctx.restore();
-          }
+          faces.forEach((lm, idx) => {
+            const raw = extractFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, 0, 0);
+            const anchors = smoothAnchors(raw, idx);
+            renderArLensOnCanvas(ctx, anchors, state.arLens, mirror);
+          });
+          ctx.restore();
         }
       } else if (fallback && fallback.style.display !== "none" && fallback.width > 0) {
         drawCover(ctx, fallback, 0, 0, out.width, out.height);
@@ -2795,7 +2849,7 @@
       });
     }
 
-    function renderComposedCanvases({ syncFolder = false } = {}) {
+    function renderComposedCanvases({ syncFolder = false, pushRemote = false } = {}) {
       composeQueue = composeQueue.then(async () => {
         const spec = getActiveLayoutSpec();
         if (state.stripBg && !activeBgImg) {
@@ -2812,7 +2866,10 @@
         if (syncFolder && state.shots.length > 0) {
           const sourceCanvas = finalCanvas || decorCanvas;
           if (sourceCanvas && sourceCanvas.width && sourceCanvas.height) {
-            saveStripToSessionFolder(sourceCanvas.toDataURL("image/png"));
+            const folder = await saveStripToSessionFolder(sourceCanvas.toDataURL("image/png"));
+            if (pushRemote && folder) {
+              await syncFolderBackground(folder);
+            }
           }
         }
       });
@@ -2984,8 +3041,12 @@
       });
     }
 
-    function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false) {
+    async function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false, folderOverride = null) {
       const spec = getActiveLayoutSpec();
+      const folder = folderOverride || ensureSessionFolder(false);
+      state.activeSessionFolderId = folder.id;
+      state.openedFolderId = folder.id;
+
       let slotIdx = state.shots.length;
       if (targetSlot !== null) {
         state.shots[targetSlot] = dataUrl;
@@ -2993,14 +3054,19 @@
       } else if (state.shots.length < spec.shots) {
         state.shots.push(dataUrl);
       }
-      const folder = recordIndivInSessionFolder(dataUrl, slotIdx);
-      renderComposedCanvases({ syncFolder: true });
+
+      await recordIndivInSessionFolder(dataUrl, slotIdx);
+      await renderComposedCanvases({ syncFolder: true, pushRemote: false });
       renderShotsGrid();
-      showToast(`Auto-saved to Gallery (${folder.name})`);
+      syncFolderBackground(folder);
+      showToast(`Auto-saved in ${folder.name}`);
+
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
+        await syncFolderBackground(folder);
         setStep("decor");
       }
+      return folder;
     }
 
     async function takeSingleShot(targetSlot = null) {
@@ -3009,13 +3075,14 @@
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       }
+      const folder = ensureSessionFolder(false);
       state.busy = true;
       await runCountdown(3);
       triggerFlash();
       const idx = targetSlot !== null ? targetSlot : Math.min(state.shots.length, spec.shots - 1);
       const dataUrl = await captureFrameDataUrl(idx);
       state.busy = false;
-      recordShot(dataUrl, targetSlot, targetSlot === null);
+      await recordShot(dataUrl, targetSlot, targetSlot === null, folder);
     }
 
     async function takeAllShots() {
@@ -3026,6 +3093,7 @@
       }
       state.activeSessionFolderId = null;
       state.shots = [];
+      const batchFolder = ensureSessionFolder(true);
       renderShotsGrid();
       for (let i = 0; i < spec.shots; i += 1) {
         state.busy = true;
@@ -3033,9 +3101,9 @@
         triggerFlash();
         const dataUrl = await captureFrameDataUrl(i);
         state.busy = false;
-        recordShot(dataUrl, null, false);
+        await recordShot(dataUrl, null, false, batchFolder);
       }
-      await renderComposedCanvases({ syncFolder: true });
+      await renderComposedCanvases({ syncFolder: true, pushRemote: true });
       setStep("decor");
     }
 
@@ -3412,7 +3480,7 @@
       }
 
       let matched = state.folders.find((f) => f.id === sessionId) || null;
-      if (!matched && supabaseClient) {
+      if (supabaseClient) {
         try {
           const { data } = await supabaseClient
             .from(SUPABASE_TABLE)
@@ -3420,10 +3488,24 @@
             .eq("id", sessionId)
             .maybeSingle();
           if (data) {
-            matched = normalizeFolderRecord({
+            const remoteMatched = normalizeFolderRecord({
               ...data,
               expires_at: expMs || data.expires_at || (Date.now() + QR_TTL_MS)
             });
+            if (remoteMatched) {
+              if (!matched) {
+                matched = remoteMatched;
+                state.folders.unshift(matched);
+              } else {
+                matched.remoteStripUrl = remoteMatched.remoteStripUrl || matched.remoteStripUrl;
+                matched.stripDataUrl = remoteMatched.stripDataUrl || matched.stripDataUrl;
+                if (remoteMatched.remoteIndivUrls.length) {
+                  matched.remoteIndivUrls = remoteMatched.remoteIndivUrls;
+                  matched.indivPics = remoteMatched.indivPics;
+                }
+                matched.updatedAt = Math.max(matched.updatedAt || 0, remoteMatched.updatedAt || 0);
+              }
+            }
           }
         } catch {}
       }
@@ -3530,9 +3612,19 @@
 
     $("#nextToCameraBtn").addEventListener("click", () => setStep("camera"));
     $("#backToLayoutBtn").addEventListener("click", () => setStep("layout"));
-    $("#nextToDecorBtn").addEventListener("click", () => setStep("decor"));
+    $("#nextToDecorBtn").addEventListener("click", async () => {
+      const folder = getActiveFolderForQr();
+      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false });
+      if (folder) syncFolderBackground(folder);
+      setStep("decor");
+    });
     $("#backToCameraBtn").addEventListener("click", () => setStep("camera"));
-    $("#nextToDoneBtn").addEventListener("click", () => setStep("done"));
+    $("#nextToDoneBtn").addEventListener("click", async () => {
+      const folder = getActiveFolderForQr();
+      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false });
+      if (folder) await syncFolderBackground(folder);
+      setStep("done");
+    });
     $("#backToDecorBtn").addEventListener("click", () => setStep("decor"));
 
     function clearCurrentSessionShots() {
@@ -3665,11 +3757,12 @@
       drawComposedScene(decorCanvas, cachedImgs);
     });
 
-    decorCanvas.addEventListener("pointerup", () => {
+    decorCanvas.addEventListener("pointerup", async () => {
       dragStickerIdx = null;
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        const folder = await saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        if (folder) syncFolderBackground(folder);
       }
     });
 
@@ -3677,7 +3770,8 @@
       await renderComposedCanvases({ syncFolder: false });
       drawComposedScene($("#finalCanvas"), cachedImgs);
       const dataUrl = $("#finalCanvas").toDataURL("image/png");
-      const folder = saveStripToSessionFolder(dataUrl);
+      const folder = await saveStripToSessionFolder(dataUrl);
+      if (folder) await syncFolderBackground(folder);
       const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
       triggerFileDownload(dataUrl, filename);
       showToast(`Saved strip into gallery folder ${folder?.name || ""}`);
@@ -3754,12 +3848,13 @@
     $("#fileUploadInput").addEventListener("change", (e) => {
       const spec = getActiveLayoutSpec();
       const files = Array.from(e.target.files || []);
+      const folder = ensureSessionFolder(false);
       files.forEach((file) => {
         if (state.shots.length >= spec.shots) return;
         const reader = new FileReader();
         reader.onload = async () => {
           const processed = await applyActiveLensToImageDataUrl(reader.result);
-          recordShot(processed, null, true);
+          await recordShot(processed, null, true, folder);
         };
         reader.readAsDataURL(file);
       });
@@ -3782,8 +3877,10 @@
     renderFoldersGallery();
     renderHoldDownloadPanel();
     updateQrCode();
-    handleQrDeepLinkHash();
-    hydrateFromSupabase(true);
+    (async () => {
+      await hydrateFromSupabase(true);
+      await handleQrDeepLinkHash();
+    })();
     startArLoop();
   })();
   </script>
