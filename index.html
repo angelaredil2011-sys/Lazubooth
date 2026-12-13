@@ -374,14 +374,14 @@
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
-    max-height: 43dvh;
+    max-height: 46dvh;
     background: #05080f;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--line);
   }
 
-  video, #livePreviewCanvas, #arOverlayCanvas {
+  video, #livePreviewCanvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -390,38 +390,8 @@
     display: block;
   }
 
-  #arOverlayCanvas {
-    pointer-events: none;
-    z-index: 2;
-  }
-
   .mirrored {
     transform: scaleX(-1);
-  }
-
-  .ar-status-pill {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 3;
-    padding: 4px 9px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    background: rgba(9, 13, 22, 0.82);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    color: var(--ink);
-    pointer-events: none;
-  }
-
-  .ar-status-pill.ready {
-    border-color: rgba(34, 197, 94, 0.55);
-    color: #86efac;
-  }
-
-  .ar-status-pill.warn {
-    border-color: rgba(250, 204, 21, 0.55);
-    color: #fde047;
   }
 
   .camera-placeholder-msg {
@@ -471,97 +441,6 @@
 
   .flash-overlay.active {
     opacity: 0.92;
-  }
-
-  .ar-lens-bar {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 8px 2px 4px;
-    margin-top: 4px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    max-width: 100%;
-  }
-
-  .ar-lens-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .lens-chip {
-    min-height: 36px;
-    padding: 0 11px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-
-  .lens-chip.active {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--ink);
-  }
-
-  .tune-panel {
-    display: none;
-    margin-top: 8px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .tune-panel.show {
-    display: flex;
-  }
-
-  .tune-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
-  }
-
-  .tune-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
-  }
-
-  .tune-item {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  .tune-label-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .tune-item input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
-    margin: 0;
-    height: 18px;
-    cursor: pointer;
   }
 
   .camera-controls {
@@ -1110,7 +989,7 @@
     }
 
     .stage-wrap {
-      max-height: 36dvh;
+      max-height: 38dvh;
     }
 
     .camera-main-actions {
@@ -1181,7 +1060,7 @@
         <div class="cover-scrim">
           <span class="cover-kicker">Lazubooth · Photobooth</span>
           <h2 class="cover-heading">Snap, Decorate &amp; Save</h2>
-          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and save each session in its own folder.</p>
+          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots, decorate with stickers, and save each session in its own folder.</p>
           <div class="cover-actions">
             <button class="btn btn-primary" id="enterBoothBtn" type="button">Start Booth →</button>
             <button class="btn btn-ghost" id="coverToGalleryBtn" type="button">Open Gallery</button>
@@ -1266,8 +1145,6 @@
           <div class="stage-wrap">
             <video id="videoEl" autoplay playsinline muted class="mirrored"></video>
             <canvas id="livePreviewCanvas" class="mirrored" style="display:none;"></canvas>
-            <canvas id="arOverlayCanvas"></canvas>
-            <div class="ar-status-pill" id="arStatusPill">Face AR: Starting...</div>
             <div class="camera-placeholder-msg" id="cameraPlaceholderMsg">
               <strong id="cameraPlaceholderTitle">Starting camera...</strong>
               <span class="app-sub" id="cameraPlaceholderSub">Allow camera permission or upload a photo below.</span>
@@ -1275,40 +1152,6 @@
             </div>
             <div class="countdown-badge" id="countdownBadge">3</div>
             <div class="flash-overlay" id="flashOverlay"></div>
-          </div>
-
-          <div class="ar-lens-bar" id="arLensBar" role="tablist" aria-label="Face-tracking filters">
-            <button class="lens-chip active" data-lens="none" type="button">✨ Normal</button>
-            <button class="lens-chip" data-lens="dog" type="button">🐶 Puppy</button>
-            <button class="lens-chip" data-lens="cat" type="button">🐱 Kitty</button>
-            <button class="lens-chip" data-lens="shades" type="button">🕶️ Thug Shades</button>
-            <button class="lens-chip" data-lens="mustache" type="button">🥸 Mustache</button>
-            <button class="lens-chip" data-lens="animeEyes" type="button">👀 Anime Eyes</button>
-          </div>
-
-          <div class="tune-panel" id="tunePanel">
-            <div class="tune-header">
-              <span id="tuneFilterName">Adjust Filter</span>
-              <button class="btn btn-ghost btn-sm" id="resetTuneBtn" type="button">Reset</button>
-            </div>
-            <div class="tune-grid">
-              <label class="tune-item">
-                <span class="tune-label-row"><span>Scale</span><span id="valScale">100%</span></span>
-                <input id="tuneScale" type="range" min="60" max="150" step="1" value="100" />
-              </label>
-              <label class="tune-item">
-                <span class="tune-label-row"><span>Tilt</span><span id="valTilt">0°</span></span>
-                <input id="tuneTilt" type="range" min="-45" max="45" step="1" value="0" />
-              </label>
-              <label class="tune-item">
-                <span class="tune-label-row"><span>Offset X</span><span id="valX">0%</span></span>
-                <input id="tuneX" type="range" min="-35" max="35" step="1" value="0" />
-              </label>
-              <label class="tune-item">
-                <span class="tune-label-row"><span>Offset Y</span><span id="valY">0%</span></span>
-                <input id="tuneY" type="range" min="-35" max="35" step="1" value="0" />
-              </label>
-            </div>
           </div>
 
           <div class="camera-controls">
@@ -1566,16 +1409,13 @@
   <div class="toast" id="toastEl"></div>
 
   <script type="module">
-  import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
   import QRCode from "https://esm.sh/qrcode@1.5.4";
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   (() => {
-    const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm";
-    const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
     const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
+    const DELETED_IDS_STORAGE_KEY = "lazubooth_deleted_folder_ids_v1";
     const QR_TTL_MS = 24 * 60 * 60 * 1000;
-    const FILTER_BASE_PATH = "";
 
     const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
     const SUPABASE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
@@ -1604,38 +1444,14 @@
       mono: '"Space Mono", monospace'
     };
 
-    const FILTER_ASSETS = {
-      dog: `${FILTER_BASE_PATH}tf1.png`,
-      cat: `${FILTER_BASE_PATH}tf2.png`,
-      shades: `${FILTER_BASE_PATH}tf3.png`,
-      mustache: `${FILTER_BASE_PATH}tf4.png`,
-      animeEyes: `${FILTER_BASE_PATH}tf5.png`
-    };
-
-    const FILTER_LABELS = {
-      dog: "🐶 Puppy",
-      cat: "🐱 Kitty",
-      shades: "🕶️ Thug Shades",
-      mustache: "🥸 Mustache",
-      animeEyes: "👀 Anime Eyes"
-    };
-
     const THEMES = {
       classic: { frame: "#f8fafc", textColor: "#090d16", slotBg: "#1e293b" },
       blush: { frame: "#fdf2f8", textColor: "#831843", slotBg: "#334155" },
       cobalt: { frame: "#eff6ff", textColor: "#1e3a8a", slotBg: "#1e293b" }
     };
 
-    const keyedFilterCache = new Map();
     const bgAssetCache = new Map();
-    const smoothedFaces = [];
 
-    let videoLandmarker = null;
-    let imageLandmarker = null;
-    let arLoadingPromise = null;
-    let arRafId = null;
-    let latestVideoFaces = [];
-    let lastVideoDetectMs = -1;
     let dragStickerIdx = null;
     let cachedImgs = [];
     let activeBgImg = null;
@@ -1652,6 +1468,37 @@
 
     function generateQrNonce() {
       return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function loadDeletedIdsFromStorage() {
+      try {
+        const raw = localStorage.getItem(DELETED_IDS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return new Set(parsed.filter(Boolean));
+        }
+      } catch {}
+      return new Set();
+    }
+
+    const deletedFolderIds = loadDeletedIdsFromStorage();
+
+    function persistDeletedIds() {
+      try {
+        localStorage.setItem(DELETED_IDS_STORAGE_KEY, JSON.stringify(Array.from(deletedFolderIds)));
+      } catch {}
+    }
+
+    function markFolderDeleted(folderId) {
+      if (!folderId) return;
+      deletedFolderIds.add(String(folderId));
+      persistDeletedIds();
+    }
+
+    function unmarkFolderDeleted(folderId) {
+      if (!folderId) return;
+      deletedFolderIds.delete(String(folderId));
+      persistDeletedIds();
     }
 
     function normalizeFolderRecord(raw) {
@@ -1711,7 +1558,9 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            return parsed.map(normalizeFolderRecord).filter(Boolean);
+            return parsed
+              .map(normalizeFolderRecord)
+              .filter((f) => f && !deletedFolderIds.has(String(f.id)));
           }
         }
       } catch {}
@@ -1719,16 +1568,6 @@
     }
 
     const initialFolders = loadFoldersFromStorage();
-
-    function makeDefaultAdjustments() {
-      return {
-        dog: { scale: 100, tilt: 0, x: 0, y: 0 },
-        cat: { scale: 100, tilt: 0, x: 0, y: 0 },
-        shades: { scale: 100, tilt: 0, x: 0, y: 0 },
-        mustache: { scale: 100, tilt: 0, x: 0, y: 0 },
-        animeEyes: { scale: 100, tilt: 0, x: 0, y: 0 }
-      };
-    }
 
     const state = {
       step: "cover",
@@ -1739,8 +1578,6 @@
       topText: "",
       bottomText: "",
       bottomFont: "serif",
-      arLens: "none",
-      adjustments: makeDefaultAdjustments(),
       stickers: [],
       shots: [],
       stream: null,
@@ -1840,7 +1677,7 @@
     }
 
     async function upsertSessionRecord(folder) {
-      if (!supabaseClient || !folder) return;
+      if (!supabaseClient || !folder || deletedFolderIds.has(String(folder.id))) return;
       const expiresAt = folder.expiresAt || (Date.now() + QR_TTL_MS);
       const indivUrls = Array.isArray(folder.remoteIndivUrls) && folder.remoteIndivUrls.length
         ? folder.remoteIndivUrls
@@ -1860,8 +1697,41 @@
       if (error) throw error;
     }
 
+    async function deleteFolderFromSupabase(folder) {
+      if (!supabaseClient || !folder?.id) return;
+      const id = String(folder.id);
+      const storagePaths = [
+        `${id}/strip.jpg`,
+        `${id}/strip.png`,
+        ...Array.from({ length: 8 }, (_, i) => `${id}/pic_${i + 1}.jpg`),
+        ...Array.from({ length: 8 }, (_, i) => `${id}/pic_${i + 1}.png`)
+      ];
+      await supabaseClient.storage.from(SUPABASE_BUCKET).remove(storagePaths).catch(() => {});
+      const { error } = await supabaseClient.from(SUPABASE_TABLE).delete().eq("id", id);
+      if (error) throw error;
+    }
+
+    async function deleteAllFoldersFromSupabase(foldersList) {
+      if (!supabaseClient) return;
+      const ids = (foldersList || []).map((f) => f?.id).filter(Boolean);
+      if (ids.length) {
+        const allPaths = ids.flatMap((id) => [
+          `${id}/strip.jpg`,
+          `${id}/strip.png`,
+          ...Array.from({ length: 8 }, (_, i) => `${id}/pic_${i + 1}.jpg`),
+          ...Array.from({ length: 8 }, (_, i) => `${id}/pic_${i + 1}.png`)
+        ]);
+        await supabaseClient.storage.from(SUPABASE_BUCKET).remove(allPaths).catch(() => {});
+        const { error } = await supabaseClient.from(SUPABASE_TABLE).delete().in("id", ids);
+        if (error) throw error;
+      } else {
+        const { error } = await supabaseClient.from(SUPABASE_TABLE).delete().not("id", "is", null);
+        if (error) throw error;
+      }
+    }
+
     function folderNeedsUpload(folder) {
-      if (!folder) return false;
+      if (!folder || deletedFolderIds.has(String(folder.id))) return false;
       const hasUnsyncedStrip = Boolean(folder.stripDataUrl && folder.stripDataUrl.startsWith("data:") && !folder.remoteStripUrl);
       const indivList = Array.isArray(folder.indivPics) ? folder.indivPics : [];
       const remoteList = Array.isArray(folder.remoteIndivUrls) ? folder.remoteIndivUrls : [];
@@ -1871,7 +1741,7 @@
     }
 
     async function pushFolderToSupabase(folder) {
-      if (!supabaseClient || !folder) return;
+      if (!supabaseClient || !folder || deletedFolderIds.has(String(folder.id))) return;
       const indivUrls = Array.isArray(folder.remoteIndivUrls) ? [...folder.remoteIndivUrls] : [];
       const uploadTasks = [];
 
@@ -1903,17 +1773,18 @@
         await Promise.all(uploadTasks);
       }
 
+      if (deletedFolderIds.has(String(folder.id))) return;
       folder.remoteIndivUrls = indivUrls.filter(Boolean);
       await upsertSessionRecord(folder);
       persistFolders();
     }
 
     async function syncFolderBackground(folder) {
-      if (!supabaseClient || !folder) return;
+      if (!supabaseClient || !folder || deletedFolderIds.has(String(folder.id))) return;
       syncInFlightPromise = (syncInFlightPromise || Promise.resolve())
         .catch(() => {})
         .then(async () => {
-          if (!folderNeedsUpload(folder)) return;
+          if (deletedFolderIds.has(String(folder.id)) || !folderNeedsUpload(folder)) return;
           await pushFolderToSupabase(folder);
           renderFoldersGallery();
           renderHoldDownloadPanel();
@@ -1936,8 +1807,18 @@
         if (error) throw error;
 
         if (Array.isArray(data)) {
+          const remoteIds = new Set(data.map((r) => String(r?.id || "")).filter(Boolean));
+          Array.from(deletedFolderIds).forEach((delId) => {
+            if (!remoteIds.has(delId)) {
+              deletedFolderIds.delete(delId);
+            }
+          });
+          persistDeletedIds();
+
           data.forEach((row) => {
             if (!row || !row.id) return;
+            if (deletedFolderIds.has(String(row.id))) return;
+
             const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls.filter(Boolean) : [];
             const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
             const rowUpdated = row.updated_at ? Date.parse(row.updated_at) : Date.now();
@@ -1987,6 +1868,7 @@
           });
         }
 
+        state.folders = state.folders.filter((f) => f && !deletedFolderIds.has(String(f.id)));
         state.folders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
         if (!state.openedFolderId && state.folders[0]) {
@@ -2048,22 +1930,24 @@
 
     function persistFolders() {
       const activeId = state.activeSessionFolderId;
-      const compactFolders = state.folders.map((f) => {
-        const keepLocalData = activeId && f.id === activeId;
-        const safeIndiv = (f.indivPics || []).map((p, pIdx) => {
-          const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[pIdx];
-          if (remoteUrl) return { ...p, dataUrl: remoteUrl };
-          if (keepLocalData && p.dataUrl) return p;
-          if (p.dataUrl && !p.dataUrl.startsWith("data:")) return p;
-          return { ...p, dataUrl: null };
+      const compactFolders = state.folders
+        .filter((f) => f && !deletedFolderIds.has(String(f.id)))
+        .map((f) => {
+          const keepLocalData = activeId && f.id === activeId;
+          const safeIndiv = (f.indivPics || []).map((p, pIdx) => {
+            const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[pIdx];
+            if (remoteUrl) return { ...p, dataUrl: remoteUrl };
+            if (keepLocalData && p.dataUrl) return p;
+            if (p.dataUrl && !p.dataUrl.startsWith("data:")) return p;
+            return { ...p, dataUrl: null };
+          });
+          const safeStrip = f.remoteStripUrl || (keepLocalData ? f.stripDataUrl : (f.stripDataUrl?.startsWith("data:") ? null : f.stripDataUrl));
+          return {
+            ...f,
+            stripDataUrl: safeStrip,
+            indivPics: safeIndiv
+          };
         });
-        const safeStrip = f.remoteStripUrl || (keepLocalData ? f.stripDataUrl : (f.stripDataUrl?.startsWith("data:") ? null : f.stripDataUrl));
-        return {
-          ...f,
-          stripDataUrl: safeStrip,
-          indivPics: safeIndiv
-        };
-      });
 
       try {
         localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(compactFolders));
@@ -2107,7 +1991,7 @@
     function ensureSessionFolder(forceNew = false) {
       if (!forceNew && state.activeSessionFolderId) {
         const existing = state.folders.find((f) => f.id === state.activeSessionFolderId);
-        if (existing) {
+        if (existing && !deletedFolderIds.has(String(existing.id))) {
           if (!existing.qrNonce) existing.qrNonce = generateQrNonce();
           state.openedFolderId = existing.id;
           return existing;
@@ -2115,8 +1999,10 @@
       }
       const now = Date.now();
       const { minuteKey, name } = nextMinuteFolderName();
+      const folderId = `sess_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      unmarkFolderDeleted(folderId);
       const folder = {
-        id: `sess_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        id: folderId,
         name,
         minuteKey,
         layoutId: String(state.layout),
@@ -2155,6 +2041,7 @@
 
     async function recordIndivInSessionFolder(dataUrl, slotIndex, folderOverride = null) {
       const folder = folderOverride || ensureSessionFolder(false);
+      if (deletedFolderIds.has(String(folder.id))) return folder;
       folder.layoutId = String(state.layout);
       folder.updatedAt = Date.now();
       const compactUrl = await compressDataUrlToJpeg(dataUrl, 0.82, 1280);
@@ -2178,6 +2065,7 @@
     async function saveStripToSessionFolder(stripDataUrl, folderOverride = null) {
       if (!stripDataUrl) return null;
       const folder = folderOverride || ensureSessionFolder(false);
+      if (deletedFolderIds.has(String(folder.id))) return folder;
       folder.layoutId = String(state.layout);
       const compactStrip = await compressDataUrlToJpeg(stripDataUrl, 0.84, 1440);
       if (folder.stripDataUrl !== compactStrip) {
@@ -2208,7 +2096,7 @@
       const layoutFilter = state.galleryLayoutFilter || "all";
 
       return state.folders.filter((folder) => {
-        if (!folder) return false;
+        if (!folder || deletedFolderIds.has(String(folder.id))) return false;
         const folderLayout = String(folder.layoutId || "1");
         if (layoutFilter !== "all" && folderLayout !== layoutFilter) {
           return false;
@@ -2288,14 +2176,6 @@
       }
     }
 
-    function setArStatus(text, variant = "") {
-      const pill = $("#arStatusPill");
-      if (!pill) return;
-      pill.textContent = text;
-      pill.classList.remove("ready", "warn");
-      if (variant) pill.classList.add(variant);
-    }
-
     function setCameraPlaceholder(show, title = "", sub = "") {
       const box = $("#cameraPlaceholderMsg");
       if (!box) return;
@@ -2327,6 +2207,16 @@
       ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dw, dh);
     }
 
+    function loadPhotoImg(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
     async function loadBgAsset(src) {
       if (!src) return null;
       if (bgAssetCache.has(src)) {
@@ -2348,400 +2238,11 @@
       await renderComposedCanvases({ syncFolder: state.shots.length > 0 });
     }
 
-    function syncTuneUi() {
-      const panel = $("#tunePanel");
-      const lens = state.arLens;
-      if (!lens || lens === "none" || !state.adjustments[lens]) {
-        panel.classList.remove("show");
-        return;
-      }
-      panel.classList.add("show");
-      const adj = state.adjustments[lens];
-      $("#tuneFilterName").textContent = `Tune ${FILTER_LABELS[lens] || lens}`;
-      $("#tuneScale").value = String(adj.scale);
-      $("#tuneTilt").value = String(adj.tilt);
-      $("#tuneX").value = String(adj.x);
-      $("#tuneY").value = String(adj.y);
-      $("#valScale").textContent = `${adj.scale}%`;
-      $("#valTilt").textContent = `${adj.tilt > 0 ? "+" : ""}${adj.tilt}°`;
-      $("#valX").textContent = `${adj.x > 0 ? "+" : ""}${adj.x}%`;
-      $("#valY").textContent = `${adj.y > 0 ? "+" : ""}${adj.y}%`;
-    }
-
-    async function loadKeyedFilterCanvas(lensKey) {
-      const src = FILTER_ASSETS[lensKey];
-      if (!src) return null;
-      if (keyedFilterCache.has(lensKey)) {
-        return keyedFilterCache.get(lensKey);
-      }
-
-      const img = await loadPhotoImg(src);
-      if (!img) {
-        console.warn(`Filter image failed to load: ${src}`);
-        return null;
-      }
-
-      const w = img.naturalWidth || img.width;
-      const h = img.naturalHeight || img.height;
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      applyHighQualityContext(ctx);
-      ctx.drawImage(img, 0, 0, w, h);
-
-      keyedFilterCache.set(lensKey, canvas);
-      return canvas;
-    }
-
-    async function ensureFaceLandmarkers() {
-      if (videoLandmarker && imageLandmarker) {
-        return { videoLandmarker, imageLandmarker };
-      }
-      if (arLoadingPromise) return arLoadingPromise;
-
-      arLoadingPromise = (async () => {
-        try {
-          setArStatus("Face AR: Loading...", "");
-          const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-          let delegate = "GPU";
-          try {
-            videoLandmarker = await FaceLandmarker.createFromOptions(vision, {
-              baseOptions: { modelAssetPath: FACE_LANDMARKER_MODEL_URL, delegate },
-              runningMode: "VIDEO",
-              numFaces: 2,
-              outputFaceBlendshapes: false
-            });
-          } catch {
-            delegate = "CPU";
-            videoLandmarker = await FaceLandmarker.createFromOptions(vision, {
-              baseOptions: { modelAssetPath: FACE_LANDMARKER_MODEL_URL, delegate },
-              runningMode: "VIDEO",
-              numFaces: 2,
-              outputFaceBlendshapes: false
-            });
-          }
-
-          imageLandmarker = await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: FACE_LANDMARKER_MODEL_URL, delegate },
-            runningMode: "IMAGE",
-            numFaces: 2,
-            outputFaceBlendshapes: false
-          });
-
-          setArStatus(`Face AR: ${delegate}`, "ready");
-        } catch (err) {
-          console.warn("Face Landmarker unavailable:", err);
-          setArStatus("Face AR: Off", "warn");
-        }
-        return { videoLandmarker, imageLandmarker };
-      })();
-
-      return arLoadingPromise;
-    }
-
-    function lerp(a, b, t) {
-      return a + (b - a) * t;
-    }
-
-    function lerpAngle(a, b, t) {
-      let diff = b - a;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      return a + diff * t;
-    }
-
-    function computeCoverCropNorm(mediaW, mediaH, drawW, drawH) {
-      const sRatio = mediaW / Math.max(1, mediaH);
-      const dRatio = drawW / Math.max(1, drawH);
-      if (sRatio > dRatio) {
-        const cropW = dRatio / sRatio;
-        return { cropX: (1 - cropW) * 0.5, cropY: 0, cropW, cropH: 1 };
-      }
-      const cropH = sRatio / dRatio;
-      return { cropX: 0, cropY: (1 - cropH) * 0.5, cropW: 1, cropH };
-    }
-
-    function projectFaceAnchors(landmarks, mediaW, mediaH, drawW, drawH, mirrored = false, drawX = 0, drawY = 0) {
-      if (!landmarks || landmarks.length < 468 || !mediaW || !mediaH || !drawW || !drawH) {
-        return null;
-      }
-
-      const { cropX, cropY, cropW, cropH } = computeCoverCropNorm(mediaW, mediaH, drawW, drawH);
-
-      const toCanvasPt = (idx) => {
-        const lm = landmarks[idx] || landmarks[0];
-        const rawX = mirrored ? (1 - lm.x) : lm.x;
-        const rawY = lm.y;
-        const nx = (rawX - cropX) / Math.max(1e-6, cropW);
-        const ny = (rawY - cropY) / Math.max(1e-6, cropH);
-        return {
-          x: drawX + nx * drawW,
-          y: drawY + ny * drawH
-        };
-      };
-
-      const leftEyeOuter = toCanvasPt(33);
-      const rightEyeOuter = toCanvasPt(263);
-      const noseBridge = toCanvasPt(168);
-      const noseTip = toCanvasPt(4);
-      const upperLip = toCanvasPt(13);
-      const chin = toCanvasPt(152);
-      const forehead = toCanvasPt(10);
-      const leftTemple = toCanvasPt(234);
-      const rightTemple = toCanvasPt(454);
-
-      const eyeCenter = {
-        x: (leftEyeOuter.x + rightEyeOuter.x) * 0.5,
-        y: (leftEyeOuter.y + rightEyeOuter.y) * 0.5
-      };
-      const eyeDx = rightEyeOuter.x - leftEyeOuter.x;
-      const eyeDy = rightEyeOuter.y - leftEyeOuter.y;
-      const eyeDist = Math.max(18, Math.hypot(eyeDx, eyeDy));
-      const headWidth = Math.max(eyeDist * 1.65, Math.hypot(rightTemple.x - leftTemple.x, rightTemple.y - leftTemple.y));
-      const angle = Math.atan2(eyeDy, eyeDx);
-      const rawFaceH = Math.max(eyeDist * 1.35, Math.hypot(chin.x - forehead.x, chin.y - forehead.y));
-      const faceHeight = rawFaceH * 0.65 + eyeDist * 1.48 * 0.35;
-      const browToLipDist = Math.max(eyeDist * 0.85, Math.hypot(upperLip.x - forehead.x, upperLip.y - forehead.y));
-      const noseToLipDist = Math.max(eyeDist * 0.22, Math.hypot(upperLip.x - noseTip.x, upperLip.y - noseTip.y));
-
-      return {
-        eyeDist,
-        headWidth,
-        faceHeight,
-        browToLipDist,
-        noseToLipDist,
-        angle,
-        eyeCenter,
-        noseBridge,
-        noseTip,
-        upperLip,
-        chin,
-        forehead
-      };
-    }
-
-    function smoothAnchors(raw, faceIdx) {
-      if (!raw) return null;
-      const prev = smoothedFaces[faceIdx];
-      if (!prev) {
-        const copy = {
-          eyeDist: raw.eyeDist,
-          headWidth: raw.headWidth,
-          faceHeight: raw.faceHeight,
-          browToLipDist: raw.browToLipDist,
-          noseToLipDist: raw.noseToLipDist,
-          angle: raw.angle,
-          eyeCenter: { ...raw.eyeCenter },
-          noseBridge: { ...raw.noseBridge },
-          noseTip: { ...raw.noseTip },
-          upperLip: { ...raw.upperLip },
-          chin: { ...raw.chin },
-          forehead: { ...raw.forehead }
-        };
-        smoothedFaces[faceIdx] = copy;
-        return copy;
-      }
-
-      const jumpDist = Math.hypot(raw.eyeCenter.x - prev.eyeCenter.x, raw.eyeCenter.y - prev.eyeCenter.y);
-      const maxStep = Math.max(90, prev.eyeDist * 2.5);
-      if (jumpDist > maxStep) {
-        smoothedFaces[faceIdx] = null;
-        return smoothAnchors(raw, faceIdx);
-      }
-
-      const motionRatio = Math.min(1, jumpDist / Math.max(8, prev.eyeDist * 0.18));
-      const posAlpha = lerp(0.45, 0.85, motionRatio);
-      const scaleAlpha = lerp(0.38, 0.75, motionRatio);
-      const angAlpha = lerp(0.35, 0.72, motionRatio);
-
-      prev.eyeDist = lerp(prev.eyeDist, raw.eyeDist, scaleAlpha);
-      prev.headWidth = lerp(prev.headWidth, raw.headWidth, scaleAlpha);
-      prev.faceHeight = lerp(prev.faceHeight, raw.faceHeight, scaleAlpha);
-      prev.browToLipDist = lerp(prev.browToLipDist, raw.browToLipDist, scaleAlpha);
-      prev.noseToLipDist = lerp(prev.noseToLipDist, raw.noseToLipDist, scaleAlpha);
-      prev.angle = lerpAngle(prev.angle, raw.angle, angAlpha);
-      prev.eyeCenter.x = lerp(prev.eyeCenter.x, raw.eyeCenter.x, posAlpha);
-      prev.eyeCenter.y = lerp(prev.eyeCenter.y, raw.eyeCenter.y, posAlpha);
-      prev.noseBridge.x = lerp(prev.noseBridge.x, raw.noseBridge.x, posAlpha);
-      prev.noseBridge.y = lerp(prev.noseBridge.y, raw.noseBridge.y, posAlpha);
-      prev.noseTip.x = lerp(prev.noseTip.x, raw.noseTip.x, posAlpha);
-      prev.noseTip.y = lerp(prev.noseTip.y, raw.noseTip.y, posAlpha);
-      prev.upperLip.x = lerp(prev.upperLip.x, raw.upperLip.x, posAlpha);
-      prev.upperLip.y = lerp(prev.upperLip.y, raw.upperLip.y, posAlpha);
-      prev.chin.x = lerp(prev.chin.x, raw.chin.x, posAlpha);
-      prev.chin.y = lerp(prev.chin.y, raw.chin.y, posAlpha);
-      prev.forehead.x = lerp(prev.forehead.x, raw.forehead.x, posAlpha);
-      prev.forehead.y = lerp(prev.forehead.y, raw.forehead.y, posAlpha);
-
-      return prev;
-    }
-
-    function drawOrientedSprite(ctx, sprite, cx, cy, width, height, angle, adj, blendMode = "source-over") {
-      if (!sprite) return;
-      const scaleFactor = (adj?.scale ?? 100) / 100;
-      const tiltRad = ((adj?.tilt ?? 0) * Math.PI) / 180;
-      const offX = ((adj?.x ?? 0) / 100) * width;
-      const offY = ((adj?.y ?? 0) / 100) * height;
-
-      const cosA = Math.cos(angle);
-      const sinA = Math.sin(angle);
-      const rotX = offX * cosA - offY * sinA;
-      const rotY = offX * sinA + offY * cosA;
-
-      ctx.save();
-      applyHighQualityContext(ctx);
-      ctx.globalCompositeOperation = blendMode;
-      ctx.translate(cx + rotX, cy + rotY);
-      ctx.rotate(angle + tiltRad);
-      ctx.drawImage(
-        sprite,
-        (-width * scaleFactor) / 2,
-        (-height * scaleFactor) / 2,
-        width * scaleFactor,
-        height * scaleFactor
-      );
-      ctx.restore();
-    }
-
-    function renderArLensOnCanvas(ctx, anchors, lens) {
-      if (!lens || lens === "none" || !anchors) return;
-      const sprite = keyedFilterCache.get(lens);
-      if (!sprite) return;
-
-      const adj = state.adjustments[lens] || { scale: 100, tilt: 0, x: 0, y: 0 };
-      const { eyeDist, headWidth, browToLipDist, noseToLipDist, angle, eyeCenter, noseBridge, noseTip, upperLip, forehead } = anchors;
-
-      if (lens === "dog" || lens === "cat") {
-        const w = headWidth * 1.24 * 0.65 + eyeDist * 3.4 * 0.35;
-        const h = browToLipDist * 1.48;
-        const cx = (forehead.x + noseTip.x) * 0.5;
-        const cy = forehead.y + (upperLip.y - forehead.y) * 0.44;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, "source-over");
-      } else if (lens === "shades") {
-        const w = eyeDist * 2.45;
-        const h = w * (sprite.height / Math.max(1, sprite.width));
-        const cx = (eyeCenter.x + noseBridge.x) * 0.5;
-        const cy = (eyeCenter.y + noseBridge.y) * 0.5 + eyeDist * 0.02;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, "source-over");
-      } else if (lens === "mustache") {
-        const w = eyeDist * 1.45;
-        const h = w * (sprite.height / Math.max(1, sprite.width));
-        const cx = (noseTip.x + upperLip.x) * 0.5;
-        const cy = (noseTip.y + upperLip.y) * 0.5 + noseToLipDist * 0.1;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, "source-over");
-      } else if (lens === "animeEyes") {
-        const w = eyeDist * 2.38;
-        const h = w * (sprite.height / Math.max(1, sprite.width));
-        const cx = eyeCenter.x;
-        const cy = eyeCenter.y;
-        drawOrientedSprite(ctx, sprite, cx, cy, w, h, angle, adj, "source-over");
-      }
-    }
-
-    function detectCurrentVideoFaces(video, nowMs) {
-      if (!videoLandmarker || !state.stream || !video || video.readyState < 2 || video.videoWidth <= 0) {
-        return latestVideoFaces;
-      }
-      const ts = Math.max(lastVideoDetectMs + 1, Math.round(nowMs || performance.now()));
-      lastVideoDetectMs = ts;
-      try {
-        const res = videoLandmarker.detectForVideo(video, ts);
-        latestVideoFaces = (res && Array.isArray(res.faceLandmarks)) ? res.faceLandmarks : [];
-      } catch {}
-      return latestVideoFaces;
-    }
-
-    function startArLoop() {
-      if (arRafId) cancelAnimationFrame(arRafId);
-      const overlay = $("#arOverlayCanvas");
-      const video = $("#videoEl");
-      if (!overlay) return;
-
-      ensureFaceLandmarkers();
-
-      const tick = (nowMs) => {
-        arRafId = requestAnimationFrame(tick);
-        if (state.step !== "camera") return;
-
-        const rect = overlay.getBoundingClientRect();
-        const cw = Math.max(1, Math.round(rect.width));
-        const ch = Math.max(1, Math.round(rect.height));
-        if (overlay.width !== cw || overlay.height !== ch) {
-          overlay.width = cw;
-          overlay.height = ch;
-        }
-
-        const ctx = overlay.getContext("2d");
-        ctx.clearRect(0, 0, cw, ch);
-
-        if (state.arLens === "none") return;
-
-        const faces = detectCurrentVideoFaces(video, nowMs);
-        if (!faces.length) {
-          smoothedFaces.length = 0;
-          return;
-        }
-
-        const mirrored = state.facingMode === "user";
-        faces.forEach((lm, idx) => {
-          const raw = projectFaceAnchors(lm, video.videoWidth, video.videoHeight, cw, ch, mirrored, 0, 0);
-          const anchors = smoothAnchors(raw, idx);
-          renderArLensOnCanvas(ctx, anchors, state.arLens);
-        });
-      };
-
-      arRafId = requestAnimationFrame(tick);
-    }
-
-    function loadPhotoImg(src) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-    }
-
-    async function applyActiveLensToImageDataUrl(dataUrl) {
-      if (!state.arLens || state.arLens === "none" || !dataUrl) return dataUrl;
-      await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
-      const img = await loadPhotoImg(dataUrl);
-      if (!img) return dataUrl;
-
-      const w = img.naturalWidth || 1600;
-      const h = img.naturalHeight || 1200;
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      applyHighQualityContext(ctx);
-      ctx.drawImage(img, 0, 0, w, h);
-
-      if (imageLandmarker) {
-        try {
-          const res = imageLandmarker.detect(img);
-          const faces = (res && Array.isArray(res.faceLandmarks)) ? res.faceLandmarks : [];
-          faces.forEach((lm) => {
-            const anchors = projectFaceAnchors(lm, w, h, w, h, false, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
-          });
-        } catch (err) {
-          console.warn("Image AR detection skipped:", err);
-        }
-      }
-
-      return canvas.toDataURL("image/png");
-    }
-
     function stopCamera() {
       if (state.stream) {
         state.stream.getTracks().forEach((t) => t.stop());
         state.stream = null;
       }
-      latestVideoFaces = [];
-      smoothedFaces.length = 0;
     }
 
     function drawFallbackPreview(label = "Camera Ready") {
@@ -2808,7 +2309,7 @@
       }
     }
 
-    async function captureFrameDataUrl(shotIndex = 0) {
+    function captureFrameDataUrl(shotIndex = 0) {
       const out = document.createElement("canvas");
       out.width = 1600;
       out.height = 1200;
@@ -2816,10 +2317,6 @@
       applyHighQualityContext(ctx);
       const video = $("#videoEl");
       const fallback = $("#livePreviewCanvas");
-
-      if (state.arLens !== "none") {
-        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
-      }
 
       if (state.stream && video.readyState >= 2) {
         const mirror = state.facingMode === "user";
@@ -2830,34 +2327,6 @@
         }
         drawCover(ctx, video, 0, 0, out.width, out.height);
         ctx.restore();
-
-        if (state.arLens !== "none") {
-          let detected = false;
-          if (imageLandmarker) {
-            try {
-              const snapImg = await loadPhotoImg(out.toDataURL("image/png"));
-              if (snapImg) {
-                const imgRes = imageLandmarker.detect(snapImg);
-                const imgFaces = (imgRes && Array.isArray(imgRes.faceLandmarks)) ? imgRes.faceLandmarks : [];
-                if (imgFaces.length > 0) {
-                  detected = true;
-                  imgFaces.forEach((lm) => {
-                    const anchors = projectFaceAnchors(lm, out.width, out.height, out.width, out.height, false, 0, 0);
-                    renderArLensOnCanvas(ctx, anchors, state.arLens);
-                  });
-                }
-              }
-            } catch {}
-          }
-
-          if (!detected) {
-            const liveFaces = detectCurrentVideoFaces(video, performance.now());
-            liveFaces.forEach((lm) => {
-              const anchors = projectFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, mirror, 0, 0);
-              renderArLensOnCanvas(ctx, anchors, state.arLens);
-            });
-          }
-        }
       } else if (fallback && fallback.style.display !== "none" && fallback.width > 0) {
         drawCover(ctx, fallback, 0, 0, out.width, out.height);
       } else {
@@ -3258,15 +2727,12 @@
     async function takeSingleShot(targetSlot = null) {
       if (state.busy) return;
       const spec = getActiveLayoutSpec();
-      if (state.arLens !== "none") {
-        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
-      }
       const folder = ensureSessionFolder(false);
       state.busy = true;
       await runCountdown(3);
       triggerFlash();
       const idx = targetSlot !== null ? targetSlot : Math.min(state.shots.length, spec.shots - 1);
-      const dataUrl = await captureFrameDataUrl(idx);
+      const dataUrl = captureFrameDataUrl(idx);
       state.busy = false;
       await recordShot(dataUrl, targetSlot, targetSlot === null, folder);
     }
@@ -3274,9 +2740,6 @@
     async function takeAllShots() {
       if (state.busy) return;
       const spec = getActiveLayoutSpec();
-      if (state.arLens !== "none") {
-        await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
-      }
       state.shots = [];
       state.stickers = [];
       const batchFolder = ensureSessionFolder(true);
@@ -3285,7 +2748,7 @@
         state.busy = true;
         await runCountdown(3);
         triggerFlash();
-        const dataUrl = await captureFrameDataUrl(i);
+        const dataUrl = captureFrameDataUrl(i);
         state.busy = false;
         await recordShot(dataUrl, null, false, batchFolder);
       }
@@ -3328,6 +2791,37 @@
         row.appendChild(retakeBtn);
         card.appendChild(row);
         grid.appendChild(card);
+      }
+    }
+
+    async function handleDeleteFolder(folder) {
+      if (!folder?.id) return;
+      const folderId = String(folder.id);
+      const folderName = folder.name || folderId;
+
+      markFolderDeleted(folderId);
+      state.folders = state.folders.filter((f) => String(f.id) !== folderId);
+      if (String(state.activeSessionFolderId || "") === folderId) {
+        state.activeSessionFolderId = null;
+      }
+      if (String(state.openedFolderId || "") === folderId) {
+        state.openedFolderId = state.folders[0]?.id || null;
+      }
+      persistFolders();
+      renderFoldersGallery();
+      renderHoldDownloadPanel();
+      updateQrCode();
+
+      if (supabaseClient) {
+        try {
+          await deleteFolderFromSupabase(folder);
+          showToast(`Deleted ${folderName} & synced`);
+        } catch (err) {
+          console.warn("Remote delete failed, queued locally:", err);
+          showToast(`Deleted ${folderName} locally (remote sync pending)`);
+        }
+      } else {
+        showToast(`Deleted ${folderName}`);
       }
     }
 
@@ -3663,15 +3157,7 @@
         delBtn.type = "button";
         delBtn.className = "btn btn-ghost btn-sm";
         delBtn.textContent = "Delete";
-        delBtn.onclick = () => {
-          state.folders = state.folders.filter((f) => f.id !== folder.id);
-          if (state.activeSessionFolderId === folder.id) state.activeSessionFolderId = null;
-          if (state.openedFolderId === folder.id) state.openedFolderId = state.folders[0]?.id || null;
-          persistFolders();
-          renderFoldersGallery();
-          renderHoldDownloadPanel();
-          updateQrCode();
-        };
+        delBtn.onclick = () => handleDeleteFolder(folder);
 
         actions.appendChild(openBtn);
         actions.appendChild(delBtn);
@@ -3709,6 +3195,7 @@
             .eq("id", sessionId)
             .maybeSingle();
           if (data) {
+            unmarkFolderDeleted(data.id);
             const remoteMatched = normalizeFolderRecord({
               ...data,
               expires_at: expMs || data.expires_at || (Date.now() + QR_TTL_MS)
@@ -3821,7 +3308,9 @@
 
     $("#galleryHomeBtn").addEventListener("click", () => setStep("cover"));
 
-    $("#clearAllFoldersBtn").addEventListener("click", () => {
+    $("#clearAllFoldersBtn").addEventListener("click", async () => {
+      const existing = [...state.folders];
+      existing.forEach((f) => markFolderDeleted(f.id));
       state.folders = [];
       state.activeSessionFolderId = null;
       state.openedFolderId = null;
@@ -3829,7 +3318,17 @@
       renderFoldersGallery();
       renderHoldDownloadPanel();
       updateQrCode();
-      showToast("All session folders cleared");
+
+      if (supabaseClient) {
+        try {
+          await deleteAllFoldersFromSupabase(existing);
+          showToast("All session folders cleared & synced");
+        } catch {
+          showToast("Cleared locally (remote sync pending)");
+        }
+      } else {
+        showToast("All session folders cleared");
+      }
     });
 
     $("#enterBoothBtn").addEventListener("click", () => {
@@ -4030,48 +3529,6 @@
       showToast("QR image saved");
     });
 
-    $$(".lens-chip").forEach((chip) => {
-      chip.addEventListener("click", async () => {
-        $$(".lens-chip").forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        const nextLens = chip.dataset.lens || "none";
-        state.arLens = nextLens;
-        smoothedFaces.length = 0;
-        syncTuneUi();
-        if (nextLens !== "none") {
-          const [, sprite] = await Promise.all([
-            ensureFaceLandmarkers(),
-            loadKeyedFilterCanvas(nextLens)
-          ]);
-          if (!sprite && state.arLens === nextLens) {
-            showToast(`Missing image: ${FILTER_ASSETS[nextLens]}`);
-          }
-        }
-      });
-    });
-
-    function bindSlider(inputId, key) {
-      $(inputId).addEventListener("input", (e) => {
-        const lens = state.arLens;
-        if (!lens || lens === "none" || !state.adjustments[lens]) return;
-        state.adjustments[lens][key] = Number(e.target.value);
-        syncTuneUi();
-      });
-    }
-
-    bindSlider("#tuneScale", "scale");
-    bindSlider("#tuneTilt", "tilt");
-    bindSlider("#tuneX", "x");
-    bindSlider("#tuneY", "y");
-
-    $("#resetTuneBtn").addEventListener("click", () => {
-      const lens = state.arLens;
-      if (!lens || lens === "none" || !state.adjustments[lens]) return;
-      state.adjustments[lens] = { scale: 100, tilt: 0, x: 0, y: 0 };
-      syncTuneUi();
-      showToast("Filter tuning reset");
-    });
-
     $("#snapBtn").addEventListener("click", () => takeSingleShot(null));
     $("#autoSeqBtn").addEventListener("click", takeAllShots);
     $("#retryCameraBtn").addEventListener("click", () => startCamera());
@@ -4088,16 +3545,11 @@
         if (state.shots.length >= spec.shots) return;
         const reader = new FileReader();
         reader.onload = async () => {
-          const processed = await applyActiveLensToImageDataUrl(reader.result);
-          await recordShot(processed, null, true, folder);
+          await recordShot(reader.result, null, true, folder);
         };
         reader.readAsDataURL(file);
       });
       e.target.value = "";
-    });
-
-    Object.keys(FILTER_ASSETS).forEach((k) => {
-      loadKeyedFilterCanvas(k).catch(() => {});
     });
 
     STRIP_BG_ASSETS.forEach((src) => {
@@ -4105,7 +3557,6 @@
     });
 
     syncQrScopedMode();
-    syncTuneUi();
     syncLayoutLabels();
     renderShotsGrid();
     renderComposedCanvases({ syncFolder: false });
@@ -4116,7 +3567,6 @@
       await hydrateFromSupabase(true);
       await handleQrDeepLinkHash();
     })();
-    startArLoop();
   })();
   </script>
 </body>
