@@ -996,9 +996,13 @@
     align-items: start;
   }
 
+  body.qr-session-only .opened-folder-body {
+    grid-template-columns: 1fr;
+  }
+
   .opened-files-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
     gap: 10px;
   }
 
@@ -1019,11 +1023,19 @@
 
   .file-tile img {
     width: 100%;
-    max-height: 240px;
+    max-height: 260px;
     object-fit: contain;
     border-radius: 6px;
     background: #05080f;
     display: block;
+    -webkit-touch-callout: default;
+    user-select: none;
+  }
+
+  .hold-save-hint {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #93c5fd;
   }
 
   .file-label {
@@ -1479,7 +1491,7 @@
             <div class="camera-controls" style="margin-top:0;">
               <div>
                 <strong>Hold or Tap to Save All Session Files</strong>
-                <div class="hold-hint">Auto-saved in Gallery &amp; synced · Hold any image or tap Save to download.</div>
+                <div class="hold-hint">Auto-saved in Gallery &amp; synced · Press and hold any image or tap Save to download.</div>
               </div>
               <button class="btn btn-ghost btn-sm" id="downloadAllBundleBtn" type="button">Download All</button>
             </div>
@@ -1494,13 +1506,13 @@
 
         <div class="card-panel">
           <div class="qr-box">
-            <strong>Session-Only QR (24h Pass)</strong>
+            <strong>Unique Session QR (24h Pass)</strong>
             <span class="qr-expiry-badge" id="qrExpiryBadge">Expires in 24h</span>
-            <span class="app-sub" id="qrCaptionText">Scan to open only this session's strip and individual photos.</span>
+            <span class="app-sub" id="qrCaptionText">Scan to open only this session's strip and individual photos and hold to save.</span>
             <canvas id="qrCanvas" class="qr-canvas-el" width="196" height="196"></canvas>
             <span class="qr-link-text" id="qrLinkText"></span>
             <div class="camera-controls" style="justify-content:center; width:100%;">
-              <button class="btn btn-ghost btn-sm" id="regenQrBtn" type="button">New 24h QR</button>
+              <button class="btn btn-ghost btn-sm" id="regenQrBtn" type="button">Generate New QR</button>
               <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
               <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save QR</button>
             </div>
@@ -1634,6 +1646,10 @@
       console.warn("Supabase client init failed:", err);
     }
 
+    function generateQrNonce() {
+      return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
     function normalizeFolderRecord(raw) {
       if (!raw || typeof raw !== "object") return null;
       const remoteIndiv = Array.isArray(raw.remoteIndivUrls)
@@ -1665,12 +1681,14 @@
       const createdAt = raw.createdAt || (raw.updated_at ? Date.parse(raw.updated_at) : Date.now());
       const updatedAt = raw.updatedAt || (raw.updated_at ? Date.parse(raw.updated_at) : createdAt);
       const expiresAt = raw.expiresAt || (raw.expires_at ? Date.parse(raw.expires_at) : (createdAt + QR_TTL_MS));
+      const qrNonce = raw.qrNonce || generateQrNonce();
 
       return {
         id: raw.id || `sess_${createdAt}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         minuteKey: raw.minuteKey || name.slice(0, 4),
         layoutId: String(raw.layoutId || raw.layout_id || "1"),
+        qrNonce,
         indivPics,
         stripDataUrl,
         remoteStripUrl: remoteStrip || (stripDataUrl && !stripDataUrl.startsWith("data:") ? stripDataUrl : null),
@@ -1920,6 +1938,7 @@
               const ex = state.folders[existingIdx];
               if (row.folder_name && !ex.name) ex.name = row.folder_name;
               if (row.layout_id && !ex.layoutId) ex.layoutId = String(row.layout_id);
+              if (!ex.qrNonce) ex.qrNonce = generateQrNonce();
               if (row.strip_url) {
                 ex.remoteStripUrl = row.strip_url;
                 if (!ex.stripDataUrl || ex.remoteStripUrl === row.strip_url) {
@@ -2080,6 +2099,7 @@
       if (!forceNew && state.activeSessionFolderId) {
         const existing = state.folders.find((f) => f.id === state.activeSessionFolderId);
         if (existing) {
+          if (!existing.qrNonce) existing.qrNonce = generateQrNonce();
           state.openedFolderId = existing.id;
           return existing;
         }
@@ -2091,6 +2111,7 @@
         name,
         minuteKey,
         layoutId: String(state.layout),
+        qrNonce: generateQrNonce(),
         indivPics: [],
         stripDataUrl: null,
         remoteStripUrl: null,
@@ -2224,7 +2245,7 @@
         gallery: {
           el: "#viewGallery",
           sub: state.qrScopedSessionOnly
-            ? "Session QR View: Only this session's strip and individual photos."
+            ? "Session QR View: Only your strip & photos — press and hold any image to save."
             : "Gallery: Separate session folders, indiv pics & strips."
         }
       };
@@ -3004,15 +3025,33 @@
         folder.expiresAt = Date.now() + QR_TTL_MS;
         persistFolders();
       }
+      if (!folder.qrNonce) {
+        folder.qrNonce = generateQrNonce();
+        persistFolders();
+      }
       const params = new URLSearchParams({
         session: folder.id,
         exp: String(folder.expiresAt),
-        v: String(folder.updatedAt || Date.now())
+        v: String(folder.qrNonce)
       });
       if (sessionOnly) {
         params.set("qrView", "1");
       }
       return `${cleanBase}#${params.toString()}`;
+    }
+
+    async function rotateSessionQr(folder) {
+      if (!folder) return null;
+      folder.qrNonce = generateQrNonce();
+      folder.expiresAt = Date.now() + QR_TTL_MS;
+      folder.updatedAt = Date.now();
+      persistFolders();
+      await updateQrCode();
+      renderFoldersGallery();
+      if (supabaseClient) {
+        upsertSessionRecord(folder).catch(() => {});
+      }
+      return folder;
     }
 
     async function renderQrIntoCanvas(canvasEl, folder, sessionOnly = true) {
@@ -3047,9 +3086,11 @@
       badge.textContent = formatRemaining24h(folder?.expiresAt);
       badge.classList.toggle("expired", isExpired);
 
-      $("#qrCaptionText").textContent = isExpired
-        ? "This 24-hour QR link has expired. Tap 'New 24h QR' to generate a fresh code."
-        : "Scan to open only this session's strip and individual photos.";
+      $("#qrCaptionText").textContent = !folder
+        ? "Capture or upload shots to generate this session's unique QR code."
+        : isExpired
+          ? "This 24-hour QR link has expired. Tap 'Generate New QR' to create a fresh code."
+          : `Session ${folder.name} QR · Scan to open only this session's strip & photos and hold to save.`;
     }
 
     function triggerFileDownload(dataUrl, filename) {
@@ -3096,8 +3137,8 @@
         card.appendChild(lbl);
 
         const hint = document.createElement("div");
-        hint.className = "app-sub";
-        hint.textContent = "Saved in folder · Hold to save";
+        hint.className = "hold-save-hint";
+        hint.textContent = "Press & hold image or tap Save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -3133,8 +3174,8 @@
         card.appendChild(lbl);
 
         const hint = document.createElement("div");
-        hint.className = "app-sub";
-        hint.textContent = "Saved in folder · Hold to save";
+        hint.className = "hold-save-hint";
+        hint.textContent = "Press & hold image or tap Save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -3289,7 +3330,9 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${getLayoutLabel(openedFolder.layoutId)} · ${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
+        sub.textContent = state.qrScopedSessionOnly
+          ? "Press and hold any image below to save it to your device."
+          : `${getLayoutLabel(openedFolder.layoutId)} · ${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -3327,6 +3370,11 @@
           sLbl.textContent = `🎞️ Strip · ${openedFolder.name}_strip`;
           stripTile.appendChild(sLbl);
 
+          const sHold = document.createElement("div");
+          sHold.className = "hold-save-hint";
+          sHold.textContent = "Press & hold image to save";
+          stripTile.appendChild(sHold);
+
           const sAct = document.createElement("div");
           sAct.className = "gallery-actions";
           const sDl = document.createElement("button");
@@ -3356,6 +3404,11 @@
           pLbl.className = "file-label";
           pLbl.textContent = `Indiv #${idx + 1} (${openedFolder.name})`;
           pTile.appendChild(pLbl);
+
+          const pHold = document.createElement("div");
+          pHold.className = "hold-save-hint";
+          pHold.textContent = "Press & hold image to save";
+          pTile.appendChild(pHold);
 
           const pAct = document.createElement("div");
           pAct.className = "gallery-actions";
@@ -3399,7 +3452,7 @@
           folderQrBox.className = "qr-box";
 
           const qrTitle = document.createElement("strong");
-          qrTitle.textContent = `${openedFolder.name} QR (24h)`;
+          qrTitle.textContent = `${openedFolder.name} Session QR (24h)`;
           folderQrBox.appendChild(qrTitle);
 
           const isExp = Boolean(openedFolder.expiresAt && Date.now() > openedFolder.expiresAt);
@@ -3410,7 +3463,7 @@
 
           const qrHint = document.createElement("span");
           qrHint.className = "app-sub";
-          qrHint.textContent = "Scan to open only this folder's strip and indiv pics.";
+          qrHint.textContent = "Scan to open only this folder's strip and indiv pics and hold to save.";
           folderQrBox.appendChild(qrHint);
 
           const folderQrCanvas = document.createElement("canvas");
@@ -3434,13 +3487,10 @@
           const regenBtn = document.createElement("button");
           regenBtn.type = "button";
           regenBtn.className = "btn btn-ghost btn-sm";
-          regenBtn.textContent = "New 24h QR";
+          regenBtn.textContent = "Generate New QR";
           regenBtn.onclick = async () => {
-            openedFolder.expiresAt = Date.now() + QR_TTL_MS;
-            openedFolder.updatedAt = Date.now();
-            persistFolders();
-            renderFoldersGallery();
-            showToast(`New 24h QR for ${openedFolder.name}`);
+            await rotateSessionQr(openedFolder);
+            showToast(`Generated new QR for ${openedFolder.name}`);
           };
 
           const copyBtn = document.createElement("button");
@@ -3653,7 +3703,7 @@
           state.openedFolderId = matched.id;
           setStep("gallery");
           renderFoldersGallery();
-          showToast(`Showing only session ${matched.name} strip & individual photos`);
+          showToast(`Showing only session ${matched.name} strip & photos — hold to save`);
         } else {
           state.folders = [];
           state.activeSessionFolderId = null;
@@ -3922,11 +3972,8 @@
 
     $("#regenQrBtn").addEventListener("click", async () => {
       const folder = ensureSessionFolder(false);
-      folder.expiresAt = Date.now() + QR_TTL_MS;
-      folder.updatedAt = Date.now();
-      persistFolders();
-      await updateQrCode();
-      showToast("Generated fresh 24-hour QR code");
+      await rotateSessionQr(folder);
+      showToast("Generated new unique session QR code");
     });
 
     $("#copyQrLinkBtn").addEventListener("click", async () => {
