@@ -1028,7 +1028,8 @@
   body.qr-session-only .header-actions,
   body.qr-session-only #galleryToolbarActions,
   body.qr-session-only #foldersGridContainer,
-  body.qr-session-only #closeOpenedFolderBtn {
+  body.qr-session-only #closeOpenedFolderBtn,
+  body.qr-session-only .qr-box {
     display: none !important;
   }
 
@@ -1396,7 +1397,7 @@
           </div>
 
           <div class="field-group">
-            <input id="topTextInput" class="text-input" type="text" maxlength="42" placeholder="Optional top text (adds top space)..." />
+            <input id="topTextInput" class="text-input" type="text" maxlength="42" placeholder="Text right above 'lazubooth'..." />
             <label class="toggle-row">
               <input id="showLazuboothToggle" type="checkbox" checked />
               <span>Include "lazubooth" at bottom</span>
@@ -1460,9 +1461,9 @@
 
         <div class="card-panel">
           <div class="qr-box">
-            <strong>Session QR (24h Pass)</strong>
+            <strong>Session-Only QR (24h Pass)</strong>
             <span class="qr-expiry-badge" id="qrExpiryBadge">Expires in 24h</span>
-            <span class="app-sub" id="qrCaptionText">Scan to open this session's strip and all individual photos.</span>
+            <span class="app-sub" id="qrCaptionText">Scan to open only this session's strip and individual photos.</span>
             <canvas id="qrCanvas" class="qr-canvas-el" width="196" height="196"></canvas>
             <span class="qr-link-text" id="qrLinkText"></span>
             <div class="camera-controls" style="justify-content:center; width:100%;">
@@ -1892,7 +1893,7 @@
         cover: { el: "#viewCover", sub: "Cover Page: Welcome to Lazubooth." },
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
-        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, top/bottom text & stickers." },
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, text above 'lazubooth', bottom note & stickers." },
         done: { el: "#viewDone", sub: "Step 4 of 4: Auto-saved in Gallery · Hold images or scan 24h QR." },
         gallery: {
           el: "#viewGallery",
@@ -2510,11 +2511,9 @@
     }
 
     function computeLayoutSlots(spec) {
-      const hasTopText = Boolean(state.topText && state.topText.trim());
-      const topBandH = hasTopText ? Math.round(spec.height * 0.068) : 0;
       const padX = Math.round(spec.width * 0.055);
-      const padTop = Math.round(spec.height * 0.028) + topBandH;
-      const padBottom = Math.round(spec.height * 0.046);
+      const padTop = Math.round(spec.height * 0.028);
+      const padBottom = Math.round(spec.height * 0.052);
       const gap = Math.round(Math.min(spec.width, spec.height) * 0.022);
       const usableW = spec.width - padX * 2;
       const usableH = Math.max(120, spec.height - padTop - padBottom);
@@ -2545,7 +2544,7 @@
         slots.push({ x: padX, y: padTop, w: usableW, h: usableH });
       }
 
-      return { slots, padX, padTop, padBottom, topBandH, usableW };
+      return { slots, padX, padTop, padBottom, usableW };
     }
 
     function fitTextToWidth(ctx, text, maxWidth, startPx, minPx = 11) {
@@ -2575,20 +2574,10 @@
         drawCover(ctx, activeBgImg, 0, 0, canvas.width, canvas.height);
       }
 
-      const { slots, padBottom, topBandH, usableW } = computeLayoutSlots(spec);
+      const { slots, padBottom, usableW } = computeLayoutSlots(spec);
       const italicPrefix = state.bottomFont === "italic" ? "italic " : "";
+      const fontFamily = FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif;
       const innerMaxW = usableW - 24;
-
-      const customTopText = (state.topText || "").trim();
-      if (customTopText && topBandH > 0) {
-        const topBaseSize = Math.max(14, Math.round(topBandH * 0.56));
-        const topPx = fitTextToWidth(ctx, customTopText, innerMaxW, topBaseSize, 12);
-        ctx.fillStyle = pal.textColor;
-        ctx.font = `${italicPrefix}700 ${topPx}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(customTopText, canvas.width / 2, topBandH * 0.58);
-      }
 
       slots.forEach((s, idx) => {
         ctx.fillStyle = pal.slotBg;
@@ -2599,17 +2588,33 @@
       });
 
       const brandText = state.showLazubooth ? "lazubooth" : "";
-      const customText = state.bottomText.trim();
-      const combined = brandText && customText ? `${brandText} · ${customText}` : (brandText || customText);
+      const customBottomText = (state.bottomText || "").trim();
+      const combinedBottom = brandText && customBottomText
+        ? `${brandText} · ${customBottomText}`
+        : (brandText || customBottomText);
+      const movedTopText = (state.topText || "").trim();
+      const footerTopY = canvas.height - padBottom;
 
-      if (combined) {
-        const baseSize = Math.max(14, Math.round(padBottom * 0.52));
-        const px = fitTextToWidth(ctx, combined, innerMaxW, baseSize, 12);
-        ctx.fillStyle = pal.textColor;
-        ctx.font = `${italicPrefix}700 ${px}px ${FONT_FAMILIES[state.bottomFont] || FONT_FAMILIES.serif}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(combined, canvas.width / 2, canvas.height - padBottom / 2);
+      ctx.fillStyle = pal.textColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (movedTopText && combinedBottom) {
+        const topPx = fitTextToWidth(ctx, movedTopText, innerMaxW, Math.max(12, Math.round(padBottom * 0.28)), 10);
+        ctx.font = `${italicPrefix}700 ${topPx}px ${fontFamily}`;
+        ctx.fillText(movedTopText, canvas.width / 2, footerTopY + padBottom * 0.32);
+
+        const bottomPx = fitTextToWidth(ctx, combinedBottom, innerMaxW, Math.max(13, Math.round(padBottom * 0.38)), 11);
+        ctx.font = `${italicPrefix}700 ${bottomPx}px ${fontFamily}`;
+        ctx.fillText(combinedBottom, canvas.width / 2, footerTopY + padBottom * 0.72);
+      } else if (movedTopText) {
+        const topPx = fitTextToWidth(ctx, movedTopText, innerMaxW, Math.max(14, Math.round(padBottom * 0.45)), 11);
+        ctx.font = `${italicPrefix}700 ${topPx}px ${fontFamily}`;
+        ctx.fillText(movedTopText, canvas.width / 2, footerTopY + padBottom * 0.5);
+      } else if (combinedBottom) {
+        const bottomPx = fitTextToWidth(ctx, combinedBottom, innerMaxW, Math.max(14, Math.round(padBottom * 0.5)), 12);
+        ctx.font = `${italicPrefix}700 ${bottomPx}px ${fontFamily}`;
+        ctx.fillText(combinedBottom, canvas.width / 2, footerTopY + padBottom * 0.5);
       }
 
       state.stickers.forEach((st) => {
@@ -2659,7 +2664,7 @@
       return `Expires in ${hrs}h ${mins}m (24h)`;
     }
 
-    function buildSessionQrUrl(folder, sessionOnly = false) {
+    function buildSessionQrUrl(folder, sessionOnly = true) {
       const baseHref = window.location.href || "https://lazubooth.app";
       const cleanBase = baseHref.split("#")[0];
       if (!folder) return cleanBase;
@@ -2678,7 +2683,7 @@
       return `${cleanBase}#${params.toString()}`;
     }
 
-    async function renderQrIntoCanvas(canvasEl, folder, sessionOnly = false) {
+    async function renderQrIntoCanvas(canvasEl, folder, sessionOnly = true) {
       if (!canvasEl) return "";
       const url = buildSessionQrUrl(folder, sessionOnly);
       try {
@@ -2701,7 +2706,7 @@
       const qrCanvas = $("#qrCanvas");
       if (!qrCanvas) return;
       const folder = getActiveFolderForQr();
-      const url = await renderQrIntoCanvas(qrCanvas, folder, false);
+      const url = await renderQrIntoCanvas(qrCanvas, folder, true);
       state.shareUrl = url;
       $("#qrLinkText").textContent = url;
 
@@ -2712,7 +2717,7 @@
 
       $("#qrCaptionText").textContent = isExpired
         ? "This 24-hour QR link has expired. Tap 'New 24h QR' to generate a fresh code."
-        : "Scan to open this session's strip and all individual photos (hold any image to save).";
+        : "Scan to open only this session's strip and individual photos.";
     }
 
     function triggerFileDownload(dataUrl, filename) {
@@ -2916,7 +2921,9 @@
         state.openedFolderId = null;
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "No session folders yet. Take or upload pictures to auto-save a folder named like 11591, 11592.";
+        empty.textContent = state.qrScopedSessionOnly
+          ? "Session photos or strip not found."
+          : "No session folders yet. Take or upload pictures to auto-save a folder named like 11591, 11592.";
         gridBox.appendChild(empty);
         return;
       }
@@ -2935,7 +2942,7 @@
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl || openedFolder.remoteStripUrl ? "Strip auto-saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl || openedFolder.remoteStripUrl ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -3037,86 +3044,91 @@
 
         bodyRow.appendChild(filesGrid);
 
-        const folderQrBox = document.createElement("div");
-        folderQrBox.className = "qr-box";
+        if (!state.qrScopedSessionOnly) {
+          const folderQrBox = document.createElement("div");
+          folderQrBox.className = "qr-box";
 
-        const qrTitle = document.createElement("strong");
-        qrTitle.textContent = `${openedFolder.name} QR (24h)`;
-        folderQrBox.appendChild(qrTitle);
+          const qrTitle = document.createElement("strong");
+          qrTitle.textContent = `${openedFolder.name} QR (24h)`;
+          folderQrBox.appendChild(qrTitle);
 
-        const isExp = Boolean(openedFolder.expiresAt && Date.now() > openedFolder.expiresAt);
-        const expBadge = document.createElement("span");
-        expBadge.className = `qr-expiry-badge${isExp ? " expired" : ""}`;
-        expBadge.textContent = formatRemaining24h(openedFolder.expiresAt);
-        folderQrBox.appendChild(expBadge);
+          const isExp = Boolean(openedFolder.expiresAt && Date.now() > openedFolder.expiresAt);
+          const expBadge = document.createElement("span");
+          expBadge.className = `qr-expiry-badge${isExp ? " expired" : ""}`;
+          expBadge.textContent = formatRemaining24h(openedFolder.expiresAt);
+          folderQrBox.appendChild(expBadge);
 
-        const qrHint = document.createElement("span");
-        qrHint.className = "app-sub";
-        qrHint.textContent = "Scan to open only this folder's strip and indiv pics.";
-        folderQrBox.appendChild(qrHint);
+          const qrHint = document.createElement("span");
+          qrHint.className = "app-sub";
+          qrHint.textContent = "Scan to open only this folder's strip and indiv pics.";
+          folderQrBox.appendChild(qrHint);
 
-        const folderQrCanvas = document.createElement("canvas");
-        folderQrCanvas.id = "openedFolderQrCanvas";
-        folderQrCanvas.className = "qr-canvas-el";
-        folderQrCanvas.width = 196;
-        folderQrCanvas.height = 196;
-        folderQrBox.appendChild(folderQrCanvas);
+          const folderQrCanvas = document.createElement("canvas");
+          folderQrCanvas.id = "openedFolderQrCanvas";
+          folderQrCanvas.className = "qr-canvas-el";
+          folderQrCanvas.width = 196;
+          folderQrCanvas.height = 196;
+          folderQrBox.appendChild(folderQrCanvas);
 
-        const qrUrl = buildSessionQrUrl(openedFolder, true);
-        const linkEl = document.createElement("span");
-        linkEl.className = "qr-link-text";
-        linkEl.textContent = qrUrl;
-        folderQrBox.appendChild(linkEl);
+          const qrUrl = buildSessionQrUrl(openedFolder, true);
+          const linkEl = document.createElement("span");
+          linkEl.className = "qr-link-text";
+          linkEl.textContent = qrUrl;
+          folderQrBox.appendChild(linkEl);
 
-        const qrBtns = document.createElement("div");
-        qrBtns.className = "camera-controls";
-        qrBtns.style.justifyContent = "center";
-        qrBtns.style.width = "100%";
+          const qrBtns = document.createElement("div");
+          qrBtns.className = "camera-controls";
+          qrBtns.style.justifyContent = "center";
+          qrBtns.style.width = "100%";
 
-        const regenBtn = document.createElement("button");
-        regenBtn.type = "button";
-        regenBtn.className = "btn btn-ghost btn-sm";
-        regenBtn.textContent = "New 24h QR";
-        regenBtn.onclick = async () => {
-          openedFolder.expiresAt = Date.now() + QR_TTL_MS;
-          openedFolder.updatedAt = Date.now();
-          persistFolders();
-          renderFoldersGallery();
-          showToast(`New 24h QR for ${openedFolder.name}`);
-        };
+          const regenBtn = document.createElement("button");
+          regenBtn.type = "button";
+          regenBtn.className = "btn btn-ghost btn-sm";
+          regenBtn.textContent = "New 24h QR";
+          regenBtn.onclick = async () => {
+            openedFolder.expiresAt = Date.now() + QR_TTL_MS;
+            openedFolder.updatedAt = Date.now();
+            persistFolders();
+            renderFoldersGallery();
+            showToast(`New 24h QR for ${openedFolder.name}`);
+          };
 
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "btn btn-ghost btn-sm";
-        copyBtn.textContent = "Copy Link";
-        copyBtn.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(qrUrl);
-            showToast("Session QR link copied");
-          } catch {
-            showToast("Long-press link to copy");
-          }
-        };
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn btn-ghost btn-sm";
+          copyBtn.textContent = "Copy Link";
+          copyBtn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(qrUrl);
+              showToast("Session QR link copied");
+            } catch {
+              showToast("Long-press link to copy");
+            }
+          };
 
-        const saveQrBtn = document.createElement("button");
-        saveQrBtn.type = "button";
-        saveQrBtn.className = "btn btn-primary btn-sm";
-        saveQrBtn.textContent = "Save QR";
-        saveQrBtn.onclick = () => {
-          triggerFileDownload(folderQrCanvas.toDataURL("image/png"), `${openedFolder.name}_session_qr.png`);
-          showToast("Folder QR saved");
-        };
+          const saveQrBtn = document.createElement("button");
+          saveQrBtn.type = "button";
+          saveQrBtn.className = "btn btn-primary btn-sm";
+          saveQrBtn.textContent = "Save QR";
+          saveQrBtn.onclick = () => {
+            triggerFileDownload(folderQrCanvas.toDataURL("image/png"), `${openedFolder.name}_session_qr.png`);
+            showToast("Folder QR saved");
+          };
 
-        qrBtns.appendChild(regenBtn);
-        qrBtns.appendChild(copyBtn);
-        qrBtns.appendChild(saveQrBtn);
-        folderQrBox.appendChild(qrBtns);
+          qrBtns.appendChild(regenBtn);
+          qrBtns.appendChild(copyBtn);
+          qrBtns.appendChild(saveQrBtn);
+          folderQrBox.appendChild(qrBtns);
 
-        bodyRow.appendChild(folderQrBox);
-        panel.appendChild(bodyRow);
-        openedBox.appendChild(panel);
+          bodyRow.appendChild(folderQrBox);
+          panel.appendChild(bodyRow);
+          openedBox.appendChild(panel);
 
-        renderQrIntoCanvas(folderQrCanvas, openedFolder, true);
+          renderQrIntoCanvas(folderQrCanvas, openedFolder, true);
+        } else {
+          panel.appendChild(bodyRow);
+          openedBox.appendChild(panel);
+        }
       }
 
       if (state.qrScopedSessionOnly) {
@@ -3211,14 +3223,15 @@
       const params = new URLSearchParams(hash);
       const sessionId = params.get("session");
       const expRaw = params.get("exp");
-      const isSessionOnlyView = params.get("qrView") === "1";
+      const isSessionOnlyView = params.get("qrView") === "1" || Boolean(sessionId);
       if (!sessionId) return;
 
       const expMs = expRaw ? Number(expRaw) : null;
       if (expMs && Date.now() > expMs) {
+        state.qrScopedSessionOnly = true;
+        syncQrScopedMode();
+        setStep("gallery");
         showToast("This 24-hour QR session link has expired");
-        setStep("done");
-        updateQrCode();
         return;
       }
 
@@ -3248,9 +3261,30 @@
               expiresAt: expMs || (Date.now() + QR_TTL_MS),
               updatedAt: data.updated_at ? Date.parse(data.updated_at) : Date.now()
             };
-            state.folders.unshift(matched);
           }
         } catch {}
+      }
+
+      if (isSessionOnlyView) {
+        state.qrScopedSessionOnly = true;
+        syncQrScopedMode();
+        if (matched) {
+          if (expMs) matched.expiresAt = expMs;
+          state.folders = [matched];
+          state.activeSessionFolderId = matched.id;
+          state.openedFolderId = matched.id;
+          setStep("gallery");
+          renderFoldersGallery();
+          showToast(`Showing only session ${matched.name} strip & individual photos`);
+        } else {
+          state.folders = [];
+          state.activeSessionFolderId = null;
+          state.openedFolderId = null;
+          setStep("gallery");
+          renderFoldersGallery();
+          showToast("Session not found or expired");
+        }
+        return;
       }
 
       if (matched) {
@@ -3261,19 +3295,11 @@
           state.shots = matched.indivPics.map((p) => p.dataUrl);
         }
         persistFolders();
-        if (isSessionOnlyView) {
-          state.qrScopedSessionOnly = true;
-          syncQrScopedMode();
-          setStep("gallery");
-          renderFoldersGallery();
-          showToast(`Showing only session ${matched.name} photos & strip`);
-        } else {
-          renderHoldDownloadPanel();
-          renderFoldersGallery();
-          setStep("done");
-          updateQrCode();
-          showToast(`Loaded session ${matched.name} — hold any photo to save`);
-        }
+        renderHoldDownloadPanel();
+        renderFoldersGallery();
+        setStep("done");
+        updateQrCode();
+        showToast(`Loaded session ${matched.name} — hold any photo to save`);
       } else {
         setStep("done");
         updateQrCode();
