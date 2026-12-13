@@ -2642,7 +2642,9 @@
       lastVideoDetectMs = ts;
       try {
         const res = videoLandmarker.detectForVideo(video, ts);
-        latestVideoFaces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
+        if (res && Array.isArray(res.faceLandmarks) && res.faceLandmarks.length > 0) {
+          latestVideoFaces = res.faceLandmarks;
+        }
       } catch {}
       return latestVideoFaces;
     }
@@ -2674,7 +2676,6 @@
 
         const faces = detectCurrentVideoFaces(video, nowMs);
         if (!faces.length) {
-          smoothedFaces.length = 0;
           return;
         }
 
@@ -2714,18 +2715,25 @@
       applyHighQualityContext(ctx);
       ctx.drawImage(img, 0, 0, w, h);
 
+      let faces = [];
       if (imageLandmarker) {
         try {
           const res = imageLandmarker.detect(img);
-          const faces = (res && res.faceLandmarks) ? res.faceLandmarks : [];
-          faces.forEach((lm) => {
-            const anchors = projectFaceAnchors(lm, w, h, w, h, false, 0, 0);
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
-          });
+          if (res && Array.isArray(res.faceLandmarks) && res.faceLandmarks.length > 0) {
+            faces = res.faceLandmarks;
+          }
         } catch (err) {
           console.warn("Image AR detection skipped:", err);
         }
       }
+      if (!faces.length && latestVideoFaces.length > 0) {
+        faces = latestVideoFaces;
+      }
+
+      faces.forEach((lm) => {
+        const anchors = projectFaceAnchors(lm, w, h, w, h, false, 0, 0);
+        renderArLensOnCanvas(ctx, anchors, state.arLens);
+      });
 
       return canvas.toDataURL("image/png");
     }
@@ -2735,6 +2743,7 @@
         state.stream.getTracks().forEach((t) => t.stop());
         state.stream = null;
       }
+      latestVideoFaces = [];
       smoothedFaces.length = 0;
     }
 
@@ -2826,10 +2835,28 @@
         ctx.restore();
 
         if (state.arLens !== "none") {
-          const faces = detectCurrentVideoFaces(video, performance.now());
+          let faces = detectCurrentVideoFaces(video, performance.now());
+          if (!faces.length && latestVideoFaces.length > 0) {
+            faces = latestVideoFaces;
+          }
+          if (!faces.length && imageLandmarker) {
+            try {
+              const snapImg = await loadPhotoImg(out.toDataURL("image/png"));
+              if (snapImg) {
+                const imgRes = imageLandmarker.detect(snapImg);
+                if (imgRes && Array.isArray(imgRes.faceLandmarks) && imgRes.faceLandmarks.length > 0) {
+                  imgRes.faceLandmarks.forEach((lm) => {
+                    const anchors = projectFaceAnchors(lm, out.width, out.height, out.width, out.height, false, 0, 0);
+                    renderArLensOnCanvas(ctx, anchors, state.arLens);
+                  });
+                  faces = [];
+                }
+              }
+            } catch {}
+          }
           faces.forEach((lm, idx) => {
             const raw = projectFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, mirror, 0, 0);
-            const anchors = smoothAnchors(raw, idx);
+            const anchors = smoothAnchors(raw, idx) || raw;
             renderArLensOnCanvas(ctx, anchors, state.arLens);
           });
         }
