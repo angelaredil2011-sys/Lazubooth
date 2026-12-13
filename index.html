@@ -1457,6 +1457,7 @@
     let activeBgImg = null;
     let composeQueue = Promise.resolve();
     let supabaseClient = null;
+    let realtimeChannel = null;
     let isSyncingGallery = false;
     let syncInFlightPromise = null;
 
@@ -1794,6 +1795,125 @@
           console.warn("Background Supabase sync queued for retry:", err);
         });
       return syncInFlightPromise;
+    }
+
+    function applyRealtimeRowUpsert(row) {
+      if (!row || !row.id) return;
+      const rowId = String(row.id);
+      if (deletedFolderIds.has(rowId)) return;
+
+      const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls.filter(Boolean) : [];
+      const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
+      const rowUpdated = row.updated_at ? Date.parse(row.updated_at) : Date.now();
+      const existingIdx = state.folders.findIndex((f) => String(f.id) === rowId);
+
+      if (existingIdx >= 0) {
+        const ex = state.folders[existingIdx];
+        if (row.folder_name) ex.name = row.folder_name;
+        if (row.layout_id) ex.layoutId = String(row.layout_id);
+        if (!ex.qrNonce) ex.qrNonce = generateQrNonce();
+        if (row.strip_url) {
+          ex.remoteStripUrl = row.strip_url;
+          if (!ex.stripDataUrl || !ex.stripDataUrl.startsWith("data:")) {
+            ex.stripDataUrl = row.strip_url;
+          }
+        }
+        if (remoteIndiv.length) {
+          ex.remoteIndivUrls = remoteIndiv;
+          if (!ex.indivPics.length) {
+            ex.indivPics = remoteIndiv.map((u, idx) => ({
+              id: `rem_${rowId}_${idx}`,
+              fileName: `${row.folder_name || rowId}_pic${idx + 1}`,
+              dataUrl: u
+            }));
+          } else {
+            ex.indivPics.forEach((pic, idx) => {
+              if (remoteIndiv[idx] && (!pic.dataUrl || !pic.dataUrl.startsWith("data:"))) {
+                pic.dataUrl = remoteIndiv[idx];
+              }
+            });
+          }
+        }
+        ex.expiresAt = rowExp;
+        ex.updatedAt = Math.max(ex.updatedAt || 0, rowUpdated);
+      } else {
+        const hydrated = normalizeFolderRecord({
+          id: row.id,
+          folder_name: row.folder_name || "00001",
+          layout_id: row.layout_id || "1",
+          indiv_urls: remoteIndiv,
+          strip_url: row.strip_url || null,
+          expires_at: rowExp,
+          updated_at: rowUpdated
+        });
+        if (hydrated) {
+          state.folders.push(hydrated);
+          if (!state.openedFolderId) {
+            state.openedFolderId = hydrated.id;
+          }
+        }
+      }
+
+      state.folders = state.folders.filter((f) => f && !deletedFolderIds.has(String(f.id)));
+      state.folders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      persistFolders();
+      renderFoldersGallery();
+      renderHoldDownloadPanel();
+      updateQrCode();
+    }
+
+    function applyRealtimeRowDelete(oldRow) {
+      const deletedId = String(oldRow?.id || "");
+      if (!deletedId) return;
+      markFolderDeleted(deletedId);
+      state.folders = state.folders.filter((f) => String(f.id) !== deletedId);
+      if (String(state.activeSessionFolderId || "") === deletedId) {
+        state.activeSessionFolderId = null;
+      }
+      if (String(state.openedFolderId || "") === deletedId) {
+        state.openedFolderId = state.folders[0]?.id || null;
+      }
+      persistFolders();
+      renderFoldersGallery();
+      renderHoldDownloadPanel();
+      updateQrCode();
+    }
+
+    function subscribeToBoothSessionsRealtime() {
+      if (!supabaseClient || typeof supabaseClient.channel !== "function") return;
+      if (realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel).catch(() => {});
+        realtimeChannel = null;
+      }
+
+      realtimeChannel = supabaseClient
+        .channel("lazubooth_booth_sessions_rt")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: SUPABASE_TABLE },
+          (payload) => {
+            if (payload?.new) applyRealtimeRowUpsert(payload.new);
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: SUPABASE_TABLE },
+          (payload) => {
+            if (payload?.new) applyRealtimeRowUpsert(payload.new);
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "DELETE", schema: "public", table: SUPABASE_TABLE },
+          (payload) => {
+            if (payload?.old) applyRealtimeRowDelete(payload.old);
+          }
+        )
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            hydrateFromSupabase(true).catch(() => {});
+          }
+        });
     }
 
     async function hydrateFromSupabase(silent = false) {
@@ -3563,6 +3683,7 @@
     renderFoldersGallery();
     renderHoldDownloadPanel();
     updateQrCode();
+    subscribeToBoothSessionsRealtime();
     (async () => {
       await hydrateFromSupabase(true);
       await handleQrDeepLinkHash();
