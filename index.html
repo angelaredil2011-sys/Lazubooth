@@ -1298,7 +1298,7 @@
               </label>
               <label class="tune-item">
                 <span class="tune-label-row"><span>Tilt</span><span id="valTilt">0°</span></span>
-                <input id="tuneTilt" type="range" min="-180" max="180" step="1" value="0" />
+                <input id="tuneTilt" type="range" min="-45" max="45" step="1" value="0" />
               </label>
               <label class="tune-item">
                 <span class="tune-label-row"><span>Offset X</span><span id="valX">0%</span></span>
@@ -1720,6 +1720,16 @@
 
     const initialFolders = loadFoldersFromStorage();
 
+    function makeDefaultAdjustments() {
+      return {
+        dog: { scale: 100, tilt: 0, x: 0, y: 0 },
+        cat: { scale: 100, tilt: 0, x: 0, y: 0 },
+        shades: { scale: 100, tilt: 0, x: 0, y: 0 },
+        mustache: { scale: 100, tilt: 0, x: 0, y: 0 },
+        animeEyes: { scale: 100, tilt: 0, x: 0, y: 0 }
+      };
+    }
+
     const state = {
       step: "cover",
       layout: "1",
@@ -1730,13 +1740,7 @@
       bottomText: "",
       bottomFont: "serif",
       arLens: "none",
-      adjustments: {
-        dog: { scale: 100, tilt: 180, x: 0, y: 0 },
-        cat: { scale: 100, tilt: 180, x: 0, y: 0 },
-        shades: { scale: 100, tilt: 180, x: 0, y: 0 },
-        mustache: { scale: 100, tilt: 180, x: 0, y: 0 },
-        animeEyes: { scale: 100, tilt: 180, x: 0, y: 0 }
-      },
+      adjustments: makeDefaultAdjustments(),
       stickers: [],
       shots: [],
       stream: null,
@@ -2494,7 +2498,7 @@
       const eyeDx = rightEyeOuter.x - leftEyeOuter.x;
       const eyeDy = rightEyeOuter.y - leftEyeOuter.y;
       const eyeDist = Math.max(18, Math.hypot(eyeDx, eyeDy));
-      const headWidth = Math.max(eyeDist * 1.6, Math.hypot(rightTemple.x - leftTemple.x, rightTemple.y - leftTemple.y));
+      const headWidth = Math.max(eyeDist * 1.65, Math.hypot(rightTemple.x - leftTemple.x, rightTemple.y - leftTemple.y));
       const angle = Math.atan2(eyeDy, eyeDx);
       const rawFaceH = Math.max(eyeDist * 1.35, Math.hypot(chin.x - forehead.x, chin.y - forehead.y));
       const faceHeight = rawFaceH * 0.65 + eyeDist * 1.48 * 0.35;
@@ -2540,15 +2544,16 @@
       }
 
       const jumpDist = Math.hypot(raw.eyeCenter.x - prev.eyeCenter.x, raw.eyeCenter.y - prev.eyeCenter.y);
-      const maxStep = Math.max(60, prev.eyeDist * 2.2);
+      const maxStep = Math.max(90, prev.eyeDist * 2.5);
       if (jumpDist > maxStep) {
-        return prev;
+        smoothedFaces[faceIdx] = null;
+        return smoothAnchors(raw, faceIdx);
       }
 
       const motionRatio = Math.min(1, jumpDist / Math.max(8, prev.eyeDist * 0.18));
-      const posAlpha = lerp(0.32, 0.78, motionRatio);
-      const scaleAlpha = lerp(0.28, 0.65, motionRatio);
-      const angAlpha = lerp(0.26, 0.62, motionRatio);
+      const posAlpha = lerp(0.45, 0.85, motionRatio);
+      const scaleAlpha = lerp(0.38, 0.75, motionRatio);
+      const angAlpha = lerp(0.35, 0.72, motionRatio);
 
       prev.eyeDist = lerp(prev.eyeDist, raw.eyeDist, scaleAlpha);
       prev.headWidth = lerp(prev.headWidth, raw.headWidth, scaleAlpha);
@@ -2604,7 +2609,7 @@
       const sprite = keyedFilterCache.get(lens);
       if (!sprite) return;
 
-      const adj = state.adjustments[lens] || { scale: 100, tilt: 180, x: 0, y: 0 };
+      const adj = state.adjustments[lens] || { scale: 100, tilt: 0, x: 0, y: 0 };
       const { eyeDist, headWidth, browToLipDist, noseToLipDist, angle, eyeCenter, noseBridge, noseTip, upperLip, forehead } = anchors;
 
       if (lens === "dog" || lens === "cat") {
@@ -2642,9 +2647,7 @@
       lastVideoDetectMs = ts;
       try {
         const res = videoLandmarker.detectForVideo(video, ts);
-        if (res && Array.isArray(res.faceLandmarks) && res.faceLandmarks.length > 0) {
-          latestVideoFaces = res.faceLandmarks;
-        }
+        latestVideoFaces = (res && Array.isArray(res.faceLandmarks)) ? res.faceLandmarks : [];
       } catch {}
       return latestVideoFaces;
     }
@@ -2676,6 +2679,7 @@
 
         const faces = detectCurrentVideoFaces(video, nowMs);
         if (!faces.length) {
+          smoothedFaces.length = 0;
           return;
         }
 
@@ -2715,25 +2719,18 @@
       applyHighQualityContext(ctx);
       ctx.drawImage(img, 0, 0, w, h);
 
-      let faces = [];
       if (imageLandmarker) {
         try {
           const res = imageLandmarker.detect(img);
-          if (res && Array.isArray(res.faceLandmarks) && res.faceLandmarks.length > 0) {
-            faces = res.faceLandmarks;
-          }
+          const faces = (res && Array.isArray(res.faceLandmarks)) ? res.faceLandmarks : [];
+          faces.forEach((lm) => {
+            const anchors = projectFaceAnchors(lm, w, h, w, h, false, 0, 0);
+            renderArLensOnCanvas(ctx, anchors, state.arLens);
+          });
         } catch (err) {
           console.warn("Image AR detection skipped:", err);
         }
       }
-      if (!faces.length && latestVideoFaces.length > 0) {
-        faces = latestVideoFaces;
-      }
-
-      faces.forEach((lm) => {
-        const anchors = projectFaceAnchors(lm, w, h, w, h, false, 0, 0);
-        renderArLensOnCanvas(ctx, anchors, state.arLens);
-      });
 
       return canvas.toDataURL("image/png");
     }
@@ -2835,30 +2832,31 @@
         ctx.restore();
 
         if (state.arLens !== "none") {
-          let faces = detectCurrentVideoFaces(video, performance.now());
-          if (!faces.length && latestVideoFaces.length > 0) {
-            faces = latestVideoFaces;
-          }
-          if (!faces.length && imageLandmarker) {
+          let detected = false;
+          if (imageLandmarker) {
             try {
               const snapImg = await loadPhotoImg(out.toDataURL("image/png"));
               if (snapImg) {
                 const imgRes = imageLandmarker.detect(snapImg);
-                if (imgRes && Array.isArray(imgRes.faceLandmarks) && imgRes.faceLandmarks.length > 0) {
-                  imgRes.faceLandmarks.forEach((lm) => {
+                const imgFaces = (imgRes && Array.isArray(imgRes.faceLandmarks)) ? imgRes.faceLandmarks : [];
+                if (imgFaces.length > 0) {
+                  detected = true;
+                  imgFaces.forEach((lm) => {
                     const anchors = projectFaceAnchors(lm, out.width, out.height, out.width, out.height, false, 0, 0);
                     renderArLensOnCanvas(ctx, anchors, state.arLens);
                   });
-                  faces = [];
                 }
               }
             } catch {}
           }
-          faces.forEach((lm, idx) => {
-            const raw = projectFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, mirror, 0, 0);
-            const anchors = smoothAnchors(raw, idx) || raw;
-            renderArLensOnCanvas(ctx, anchors, state.arLens);
-          });
+
+          if (!detected) {
+            const liveFaces = detectCurrentVideoFaces(video, performance.now());
+            liveFaces.forEach((lm) => {
+              const anchors = projectFaceAnchors(lm, video.videoWidth, video.videoHeight, out.width, out.height, mirror, 0, 0);
+              renderArLensOnCanvas(ctx, anchors, state.arLens);
+            });
+          }
         }
       } else if (fallback && fallback.style.display !== "none" && fallback.width > 0) {
         drawCover(ctx, fallback, 0, 0, out.width, out.height);
@@ -4069,7 +4067,7 @@
     $("#resetTuneBtn").addEventListener("click", () => {
       const lens = state.arLens;
       if (!lens || lens === "none" || !state.adjustments[lens]) return;
-      state.adjustments[lens] = { scale: 100, tilt: 180, x: 0, y: 0 };
+      state.adjustments[lens] = { scale: 100, tilt: 0, x: 0, y: 0 };
       syncTuneUi();
       showToast("Filter tuning reset");
     });
