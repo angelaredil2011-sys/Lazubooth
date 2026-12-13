@@ -1669,23 +1669,43 @@
       if (error) throw error;
     }
 
+    function folderNeedsUpload(folder) {
+      if (!folder) return false;
+      const hasUnsyncedStrip = Boolean(folder.stripDataUrl && !folder.remoteStripUrl);
+      const indivList = Array.isArray(folder.indivPics) ? folder.indivPics : [];
+      const remoteList = Array.isArray(folder.remoteIndivUrls) ? folder.remoteIndivUrls : [];
+      const hasUnsyncedIndiv = indivList.some((pic, idx) => Boolean(pic?.dataUrl && !remoteList[idx]));
+      return hasUnsyncedStrip || hasUnsyncedIndiv;
+    }
+
     async function pushFolderToSupabase(folder) {
       if (!supabaseClient || !folder) return;
       const indivUrls = Array.isArray(folder.remoteIndivUrls) ? [...folder.remoteIndivUrls] : [];
-      for (let i = 0; i < folder.indivPics.length; i += 1) {
-        const pic = folder.indivPics[i];
+      const uploadTasks = [];
+
+      folder.indivPics.forEach((pic, i) => {
         if (pic?.dataUrl && !indivUrls[i]) {
-          const url = await uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.png`);
-          if (url) indivUrls[i] = url;
+          uploadTasks.push(
+            uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.png`).then((url) => {
+              if (url) indivUrls[i] = url;
+            })
+          );
         }
+      });
+
+      if (folder.stripDataUrl && !folder.remoteStripUrl) {
+        uploadTasks.push(
+          uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.png`).then((stripUrl) => {
+            if (stripUrl) folder.remoteStripUrl = stripUrl;
+          })
+        );
       }
+
+      if (uploadTasks.length) {
+        await Promise.all(uploadTasks);
+      }
+
       folder.remoteIndivUrls = indivUrls.filter(Boolean);
-
-      if (folder.stripDataUrl) {
-        const stripUrl = await uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.png`);
-        if (stripUrl) folder.remoteStripUrl = stripUrl;
-      }
-
       await upsertSessionRecord(folder);
     }
 
@@ -1703,10 +1723,13 @@
       }
 
       try {
-        for (const folder of state.folders) {
-          if (folder.stripDataUrl || (folder.indivPics && folder.indivPics.length)) {
-            await pushFolderToSupabase(folder);
-          }
+        const foldersToPush = state.folders.filter(folderNeedsUpload);
+        const pushResults = await Promise.allSettled(
+          foldersToPush.map((folder) => pushFolderToSupabase(folder))
+        );
+        const firstRejected = pushResults.find((r) => r.status === "rejected");
+        if (firstRejected && firstRejected.status === "rejected") {
+          throw firstRejected.reason;
         }
 
         const { data, error } = await supabaseClient
@@ -1765,7 +1788,7 @@
         renderFoldersGallery();
         renderHoldDownloadPanel();
         updateQrCode();
-        showToast("Gallery synced");
+        showToast(foldersToPush.length ? `Synced ${foldersToPush.length} new folder(s)` : "Gallery synced (already up to date)");
       } catch (err) {
         console.error("Gallery sync error:", err);
         showToast(`Sync failed: ${err?.message || "check bucket/table"}`);
@@ -1855,7 +1878,10 @@
       if (!stripDataUrl) return null;
       const folder = ensureSessionFolder(false);
       folder.layoutId = state.layout;
-      folder.stripDataUrl = stripDataUrl;
+      if (folder.stripDataUrl !== stripDataUrl) {
+        folder.stripDataUrl = stripDataUrl;
+        folder.remoteStripUrl = null;
+      }
       folder.updatedAt = Date.now();
       persistFolders();
       renderFoldersGallery();
