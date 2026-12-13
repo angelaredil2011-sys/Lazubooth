@@ -1136,7 +1136,7 @@
         <div class="cover-scrim">
           <span class="cover-kicker">Lazubooth · Photobooth</span>
           <h2 class="cover-heading">Snap, Decorate &amp; Save</h2>
-          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and auto-save each session's individual photos and strip in the gallery.</p>
+          <p class="cover-copy">Pick a strip or 4x6 layout, capture shots with live filters, decorate with stickers, and save each session in its own folder.</p>
           <div class="cover-actions">
             <button class="btn btn-primary" id="enterBoothBtn" type="button">Start Booth →</button>
             <button class="btn btn-ghost" id="coverToGalleryBtn" type="button">Open Gallery</button>
@@ -1208,7 +1208,7 @@
         </div>
 
         <div class="camera-controls" style="margin-top:12px;">
-          <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">Reset Shots</button>
+          <button class="btn btn-ghost btn-sm" id="clearShotsBtn" type="button">New Session</button>
           <button class="btn btn-primary" id="nextToCameraBtn" type="button">Next: Camera →</button>
         </div>
       </div>
@@ -1285,7 +1285,7 @@
           <div class="shots-grid" id="shotsGrid"></div>
           <div class="camera-controls">
             <button class="btn btn-ghost btn-sm" id="backToLayoutBtn" type="button">← Layout</button>
-            <button class="btn btn-ghost btn-sm" id="clearShotsBtn2" type="button">Clear</button>
+            <button class="btn btn-ghost btn-sm" id="clearShotsBtn2" type="button">New Session</button>
           </div>
         </div>
       </div>
@@ -1482,7 +1482,7 @@
         <div class="camera-controls" style="margin-top:0;" id="galleryToolbarActions">
           <div>
             <strong>Session Gallery</strong>
-            <p class="app-sub">Photos &amp; strips auto-save and sync in folders named <code>HHMM</code> + count (e.g., <code>11592</code>). Open a folder to scan its session-only QR.</p>
+            <p class="app-sub">Each session gets its own folder named <code>HHMM</code> + sequence (e.g., <code>11591</code>, <code>11592</code>). Open a folder to scan its session-only QR.</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="syncGalleryBtn" type="button">🔄 Sync Gallery</button>
@@ -1668,7 +1668,7 @@
       busy: false,
       shareUrl: "",
       qrScopedSessionOnly: false,
-      activeSessionFolderId: initialFolders[0]?.id || null,
+      activeSessionFolderId: null,
       openedFolderId: initialFolders[0]?.id || null,
       folders: initialFolders
     };
@@ -1796,7 +1796,7 @@
       folder.indivPics.forEach((pic, i) => {
         if (pic?.dataUrl && pic.dataUrl.startsWith("data:") && !indivUrls[i]) {
           uploadTasks.push(
-            uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.jpg`).then((url) => {
+            uploadDataUrlToStorage(pic.dataUrl, `${folder.id}/pic_${i + 1}.jpg`).then((url) => {
               if (url) {
                 indivUrls[i] = url;
                 pic.dataUrl = url;
@@ -1808,7 +1808,7 @@
 
       if (folder.stripDataUrl && folder.stripDataUrl.startsWith("data:") && !folder.remoteStripUrl) {
         uploadTasks.push(
-          uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.jpg`).then((stripUrl) => {
+          uploadDataUrlToStorage(folder.stripDataUrl, `${folder.id}/strip.jpg`).then((stripUrl) => {
             if (stripUrl) {
               folder.remoteStripUrl = stripUrl;
               folder.stripDataUrl = stripUrl;
@@ -1855,13 +1855,15 @@
 
         if (Array.isArray(data)) {
           data.forEach((row) => {
+            if (!row || !row.id) return;
             const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls.filter(Boolean) : [];
             const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
             const rowUpdated = row.updated_at ? Date.parse(row.updated_at) : Date.now();
-            const existingIdx = state.folders.findIndex((f) => f.id === row.id || f.name === row.folder_name);
+            const existingIdx = state.folders.findIndex((f) => f.id === row.id);
 
             if (existingIdx >= 0) {
               const ex = state.folders[existingIdx];
+              if (row.folder_name && !ex.name) ex.name = row.folder_name;
               if (row.strip_url) {
                 ex.remoteStripUrl = row.strip_url;
                 if (!ex.stripDataUrl || ex.remoteStripUrl === row.strip_url) {
@@ -1872,7 +1874,7 @@
                 ex.remoteIndivUrls = remoteIndiv;
                 if (!ex.indivPics.length) {
                   ex.indivPics = remoteIndiv.map((u, idx) => ({
-                    id: `rem_${row.id || row.folder_name}_${idx}`,
+                    id: `rem_${row.id}_${idx}`,
                     fileName: `${row.folder_name || row.id}_pic${idx + 1}`,
                     dataUrl: u
                   }));
@@ -1888,7 +1890,7 @@
               ex.updatedAt = Math.max(ex.updatedAt || 0, rowUpdated);
             } else {
               const hydrated = normalizeFolderRecord({
-                id: row.id || `db_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                id: row.id,
                 folder_name: row.folder_name || "00001",
                 layout_id: row.layout_id || "1",
                 indiv_urls: remoteIndiv,
@@ -1901,9 +1903,8 @@
           });
         }
 
-        if (!state.activeSessionFolderId && state.folders[0]) {
-          state.activeSessionFolderId = state.folders[0].id;
-        }
+        state.folders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
         if (!state.openedFolderId && state.folders[0]) {
           state.openedFolderId = state.folders[0].id;
         }
@@ -1948,7 +1949,7 @@
         }
 
         await hydrateFromSupabase(false);
-        showToast(foldersToPush.length ? `Synced ${foldersToPush.length} new folder(s)` : "Gallery synced (already up to date)");
+        showToast(foldersToPush.length ? `Synced ${foldersToPush.length} folder(s)` : "Gallery synced (already up to date)");
       } catch (err) {
         console.error("Gallery sync error:", err);
         showToast(`Sync failed: ${err?.message || "check bucket/table"}`);
@@ -1962,8 +1963,9 @@
     }
 
     function persistFolders() {
-      const compactFolders = state.folders.map((f, idx) => {
-        const keepLocalData = idx < 1;
+      const activeId = state.activeSessionFolderId;
+      const compactFolders = state.folders.map((f) => {
+        const keepLocalData = activeId && f.id === activeId;
         const safeIndiv = (f.indivPics || []).map((p, pIdx) => {
           const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[pIdx];
           if (remoteUrl) return { ...p, dataUrl: remoteUrl };
@@ -2003,8 +2005,19 @@
       const hh = String(now.getHours()).padStart(2, "0");
       const mm = String(now.getMinutes()).padStart(2, "0");
       const minuteKey = `${hh}${mm}`;
-      const countInMinute = state.folders.filter((f) => f.minuteKey === minuteKey).length + 1;
-      return { minuteKey, name: `${minuteKey}${countInMinute}` };
+
+      let maxSeq = 0;
+      state.folders.forEach((f) => {
+        const fname = String(f?.name || "");
+        if (f?.minuteKey === minuteKey || fname.startsWith(minuteKey)) {
+          const parsedSuffix = parseInt(fname.slice(minuteKey.length), 10);
+          if (!Number.isNaN(parsedSuffix) && parsedSuffix > maxSeq) {
+            maxSeq = parsedSuffix;
+          }
+        }
+      });
+
+      return { minuteKey, name: `${minuteKey}${maxSeq + 1}` };
     }
 
     function ensureSessionFolder(forceNew = false) {
@@ -2018,7 +2031,7 @@
       const now = Date.now();
       const { minuteKey, name } = nextMinuteFolderName();
       const folder = {
-        id: `sess_${now}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `sess_${now}_${Math.random().toString(36).slice(2, 7)}`,
         name,
         minuteKey,
         layoutId: state.layout,
@@ -2040,8 +2053,22 @@
       return folder;
     }
 
-    async function recordIndivInSessionFolder(dataUrl, slotIndex) {
-      const folder = ensureSessionFolder(false);
+    function beginNewSession({ clearShots = true, toastMsg = "" } = {}) {
+      if (clearShots) {
+        state.shots = [];
+        state.stickers = [];
+      }
+      state.activeSessionFolderId = null;
+      state.openedFolderId = state.folders[0]?.id || null;
+      renderShotsGrid();
+      renderComposedCanvases({ syncFolder: false });
+      renderHoldDownloadPanel();
+      updateQrCode();
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    async function recordIndivInSessionFolder(dataUrl, slotIndex, folderOverride = null) {
+      const folder = folderOverride || ensureSessionFolder(false);
       folder.layoutId = state.layout;
       folder.updatedAt = Date.now();
       const compactUrl = await compressDataUrlToJpeg(dataUrl, 0.82, 1280);
@@ -2051,7 +2078,7 @@
         folder.remoteIndivUrls[slotIndex] = null;
       } else {
         folder.indivPics.push({
-          id: `pic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `pic_${folder.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           fileName: `${folder.name}_pic${shotNum}`,
           dataUrl: compactUrl
         });
@@ -2062,9 +2089,9 @@
       return folder;
     }
 
-    async function saveStripToSessionFolder(stripDataUrl) {
+    async function saveStripToSessionFolder(stripDataUrl, folderOverride = null) {
       if (!stripDataUrl) return null;
-      const folder = ensureSessionFolder(false);
+      const folder = folderOverride || ensureSessionFolder(false);
       folder.layoutId = state.layout;
       const compactStrip = await compressDataUrlToJpeg(stripDataUrl, 0.84, 1440);
       if (folder.stripDataUrl !== compactStrip) {
@@ -2111,12 +2138,12 @@
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, text above 'lazubooth', bottom note & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Auto-saved in Gallery · Hold images or scan 24h QR." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Saved in session folder · Hold images or scan 24h QR." },
         gallery: {
           el: "#viewGallery",
           sub: state.qrScopedSessionOnly
             ? "Session QR View: Only this session's strip and individual photos."
-            : "Gallery: Auto-saved session folders, indiv pics & strips."
+            : "Gallery: Separate session folders, indiv pics & strips."
         }
       };
       Object.entries(map).forEach(([key, cfg]) => {
@@ -2849,7 +2876,7 @@
       });
     }
 
-    function renderComposedCanvases({ syncFolder = false, pushRemote = false } = {}) {
+    function renderComposedCanvases({ syncFolder = false, pushRemote = false, folderOverride = null } = {}) {
       composeQueue = composeQueue.then(async () => {
         const spec = getActiveLayoutSpec();
         if (state.stripBg && !activeBgImg) {
@@ -2864,11 +2891,12 @@
         drawComposedScene(finalCanvas, cachedImgs);
 
         if (syncFolder && state.shots.length > 0) {
+          const targetFolder = folderOverride || getActiveFolderForQr() || ensureSessionFolder(false);
           const sourceCanvas = finalCanvas || decorCanvas;
-          if (sourceCanvas && sourceCanvas.width && sourceCanvas.height) {
-            const folder = await saveStripToSessionFolder(sourceCanvas.toDataURL("image/png"));
-            if (pushRemote && folder) {
-              await syncFolderBackground(folder);
+          if (sourceCanvas && sourceCanvas.width && sourceCanvas.height && targetFolder) {
+            await saveStripToSessionFolder(sourceCanvas.toDataURL("image/png"), targetFolder);
+            if (pushRemote) {
+              await syncFolderBackground(targetFolder);
             }
           }
         }
@@ -2877,7 +2905,8 @@
     }
 
     function getActiveFolderForQr() {
-      return state.folders.find((f) => f.id === state.activeSessionFolderId) || state.folders[0] || null;
+      if (!state.activeSessionFolderId) return null;
+      return state.folders.find((f) => f.id === state.activeSessionFolderId) || null;
     }
 
     function formatRemaining24h(expiresAt) {
@@ -2990,7 +3019,7 @@
 
         const hint = document.createElement("div");
         hint.className = "app-sub";
-        hint.textContent = "Auto-saved · Hold to save";
+        hint.textContent = "Saved in folder · Hold to save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -3027,7 +3056,7 @@
 
         const hint = document.createElement("div");
         hint.className = "app-sub";
-        hint.textContent = "Auto-saved · Hold to save";
+        hint.textContent = "Saved in folder · Hold to save";
         card.appendChild(hint);
 
         const dlBtn = document.createElement("button");
@@ -3055,11 +3084,11 @@
         state.shots.push(dataUrl);
       }
 
-      await recordIndivInSessionFolder(dataUrl, slotIdx);
-      await renderComposedCanvases({ syncFolder: true, pushRemote: false });
+      await recordIndivInSessionFolder(dataUrl, slotIdx, folder);
+      await renderComposedCanvases({ syncFolder: true, pushRemote: false, folderOverride: folder });
       renderShotsGrid();
       syncFolderBackground(folder);
-      showToast(`Auto-saved in ${folder.name}`);
+      showToast(`Saved in session folder ${folder.name}`);
 
       const filledCount = Math.min(state.shots.length, spec.shots);
       if (autoNextWhenFull && filledCount >= spec.shots) {
@@ -3091,8 +3120,8 @@
       if (state.arLens !== "none") {
         await Promise.all([ensureFaceLandmarkers(), loadKeyedFilterCanvas(state.arLens)]);
       }
-      state.activeSessionFolderId = null;
       state.shots = [];
+      state.stickers = [];
       const batchFolder = ensureSessionFolder(true);
       renderShotsGrid();
       for (let i = 0; i < spec.shots; i += 1) {
@@ -3103,7 +3132,7 @@
         state.busy = false;
         await recordShot(dataUrl, null, false, batchFolder);
       }
-      await renderComposedCanvases({ syncFolder: true, pushRemote: true });
+      await renderComposedCanvases({ syncFolder: true, pushRemote: true, folderOverride: batchFolder });
       setStep("decor");
     }
 
@@ -3159,7 +3188,7 @@
         empty.className = "empty-state";
         empty.textContent = state.qrScopedSessionOnly
           ? "Session photos or strip not found."
-          : "No session folders yet. Take or upload pictures to auto-save a folder named like 11591, 11592.";
+          : "No session folders yet. Take or upload pictures to create a folder named like 11591, 11592.";
         gridBox.appendChild(empty);
         return;
       }
@@ -3263,9 +3292,10 @@
             const useBtn = document.createElement("button");
             useBtn.type = "button";
             useBtn.className = "btn btn-ghost btn-sm";
-            useBtn.textContent = "Use";
+            useBtn.textContent = "Use in Current";
             useBtn.onclick = () => {
               const spec = getActiveLayoutSpec();
+              ensureSessionFolder(false);
               if (state.shots.length >= spec.shots) {
                 state.shots[spec.shots - 1] = picSrc;
               } else {
@@ -3273,7 +3303,7 @@
               }
               renderShotsGrid();
               renderComposedCanvases({ syncFolder: true });
-              showToast("Loaded pic into layout");
+              showToast("Loaded pic into current session");
             };
             pAct.appendChild(useBtn);
           }
@@ -3447,9 +3477,11 @@
         delBtn.onclick = () => {
           state.folders = state.folders.filter((f) => f.id !== folder.id);
           if (state.activeSessionFolderId === folder.id) state.activeSessionFolderId = null;
-          if (state.openedFolderId === folder.id) state.openedFolderId = null;
+          if (state.openedFolderId === folder.id) state.openedFolderId = state.folders[0]?.id || null;
           persistFolders();
           renderFoldersGallery();
+          renderHoldDownloadPanel();
+          updateQrCode();
         };
 
         actions.appendChild(openBtn);
@@ -3593,7 +3625,10 @@
       showToast("All session folders cleared");
     });
 
-    $("#enterBoothBtn").addEventListener("click", () => setStep("layout"));
+    $("#enterBoothBtn").addEventListener("click", () => {
+      beginNewSession({ clearShots: true });
+      setStep("layout");
+    });
     $("#coverToGalleryBtn").addEventListener("click", () => setStep("gallery"));
 
     $$(".step-pill").forEach((pill) => {
@@ -3605,8 +3640,8 @@
         $$(".layout-option-card").forEach((c) => c.classList.remove("selected"));
         card.classList.add("selected");
         state.layout = card.dataset.layout || "1";
+        beginNewSession({ clearShots: true });
         syncLayoutLabels();
-        renderComposedCanvases({ syncFolder: state.shots.length > 0 });
       });
     });
 
@@ -3614,34 +3649,23 @@
     $("#backToLayoutBtn").addEventListener("click", () => setStep("layout"));
     $("#nextToDecorBtn").addEventListener("click", async () => {
       const folder = getActiveFolderForQr();
-      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false });
+      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false, folderOverride: folder });
       if (folder) syncFolderBackground(folder);
       setStep("decor");
     });
     $("#backToCameraBtn").addEventListener("click", () => setStep("camera"));
     $("#nextToDoneBtn").addEventListener("click", async () => {
       const folder = getActiveFolderForQr();
-      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false });
+      await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false, folderOverride: folder });
       if (folder) await syncFolderBackground(folder);
       setStep("done");
     });
     $("#backToDecorBtn").addEventListener("click", () => setStep("decor"));
 
-    function clearCurrentSessionShots() {
-      state.shots = [];
-      state.stickers = [];
-      state.activeSessionFolderId = null;
-      renderShotsGrid();
-      renderComposedCanvases({ syncFolder: false });
-      renderHoldDownloadPanel();
-      updateQrCode();
-      showToast("Started fresh session");
-    }
-
-    $("#clearShotsBtn").addEventListener("click", clearCurrentSessionShots);
-    $("#clearShotsBtn2").addEventListener("click", clearCurrentSessionShots);
+    $("#clearShotsBtn").addEventListener("click", () => beginNewSession({ clearShots: true, toastMsg: "Started fresh session folder" }));
+    $("#clearShotsBtn2").addEventListener("click", () => beginNewSession({ clearShots: true, toastMsg: "Started fresh session folder" }));
     $("#startOverBtn").addEventListener("click", () => {
-      clearCurrentSessionShots();
+      beginNewSession({ clearShots: true, toastMsg: "Started fresh session folder" });
       setStep("layout");
     });
 
@@ -3657,7 +3681,7 @@
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
         if (state.shots.length > 0) {
-          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
         }
       });
     });
@@ -3667,7 +3691,7 @@
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
       }
     });
 
@@ -3676,7 +3700,7 @@
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
       }
     });
 
@@ -3685,7 +3709,7 @@
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
       }
     });
 
@@ -3694,7 +3718,7 @@
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
       }
     });
 
@@ -3709,7 +3733,7 @@
         drawComposedScene($("#decorCanvas"), cachedImgs);
         drawComposedScene($("#finalCanvas"), cachedImgs);
         if (state.shots.length > 0) {
-          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+          saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
         }
       });
     });
@@ -3719,7 +3743,7 @@
       drawComposedScene($("#decorCanvas"), cachedImgs);
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
       }
       showToast("Stickers cleared");
     });
@@ -3761,7 +3785,7 @@
       dragStickerIdx = null;
       drawComposedScene($("#finalCanvas"), cachedImgs);
       if (state.shots.length > 0) {
-        const folder = await saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"));
+        const folder = await saveStripToSessionFolder($("#finalCanvas").toDataURL("image/png"), getActiveFolderForQr());
         if (folder) syncFolderBackground(folder);
       }
     });
@@ -3770,11 +3794,11 @@
       await renderComposedCanvases({ syncFolder: false });
       drawComposedScene($("#finalCanvas"), cachedImgs);
       const dataUrl = $("#finalCanvas").toDataURL("image/png");
-      const folder = await saveStripToSessionFolder(dataUrl);
+      const folder = await saveStripToSessionFolder(dataUrl, getActiveFolderForQr());
       if (folder) await syncFolderBackground(folder);
       const filename = folder ? `${folder.name}_strip.png` : `lazubooth-layout-${state.layout}.png`;
       triggerFileDownload(dataUrl, filename);
-      showToast(`Saved strip into gallery folder ${folder?.name || ""}`);
+      showToast(`Saved strip into session folder ${folder?.name || ""}`);
     });
 
     $("#regenQrBtn").addEventListener("click", async () => {
