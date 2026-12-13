@@ -1580,12 +1580,63 @@
       console.warn("Supabase client init failed:", err);
     }
 
+    function normalizeFolderRecord(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const remoteIndiv = Array.isArray(raw.remoteIndivUrls)
+        ? raw.remoteIndivUrls.filter(Boolean)
+        : (Array.isArray(raw.indiv_urls) ? raw.indiv_urls.filter(Boolean) : []);
+      const remoteStrip = raw.remoteStripUrl || raw.strip_url || null;
+      const rawIndiv = Array.isArray(raw.indivPics) ? raw.indivPics : [];
+
+      const indivPics = rawIndiv.length
+        ? rawIndiv
+            .map((p, idx) => {
+              const src = (typeof p === "string" ? p : p?.dataUrl) || remoteIndiv[idx] || null;
+              if (!src) return null;
+              return {
+                id: p?.id || `pic_${raw.id || "f"}_${idx}`,
+                fileName: p?.fileName || `${raw.name || raw.folder_name || "session"}_pic${idx + 1}`,
+                dataUrl: src
+              };
+            })
+            .filter(Boolean)
+        : remoteIndiv.map((u, idx) => ({
+            id: `rem_${raw.id || "f"}_${idx}`,
+            fileName: `${raw.name || raw.folder_name || "session"}_pic${idx + 1}`,
+            dataUrl: u
+          }));
+
+      const stripDataUrl = raw.stripDataUrl || remoteStrip || null;
+      const name = raw.name || raw.folder_name || "00001";
+      const createdAt = raw.createdAt || (raw.updated_at ? Date.parse(raw.updated_at) : Date.now());
+      const updatedAt = raw.updatedAt || (raw.updated_at ? Date.parse(raw.updated_at) : createdAt);
+      const expiresAt = raw.expiresAt || (raw.expires_at ? Date.parse(raw.expires_at) : (createdAt + QR_TTL_MS));
+
+      return {
+        id: raw.id || `sess_${createdAt}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        minuteKey: raw.minuteKey || name.slice(0, 4),
+        layoutId: raw.layoutId || raw.layout_id || "1",
+        indivPics,
+        stripDataUrl,
+        remoteStripUrl: remoteStrip || (stripDataUrl && !stripDataUrl.startsWith("data:") ? stripDataUrl : null),
+        remoteIndivUrls: remoteIndiv.length
+          ? remoteIndiv
+          : indivPics.map((p) => p.dataUrl).filter((u) => u && !u.startsWith("data:")),
+        createdAt,
+        expiresAt,
+        updatedAt
+      };
+    }
+
     function loadFoldersFromStorage() {
       try {
         const raw = localStorage.getItem(FOLDERS_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : [];
+          if (Array.isArray(parsed)) {
+            return parsed.map(normalizeFolderRecord).filter(Boolean);
+          }
         }
       } catch {}
       return [];
@@ -1628,40 +1679,64 @@
       document.body.classList.toggle("qr-session-only", Boolean(state.qrScopedSessionOnly));
     }
 
-    function dataUrlToBlob(dataUrl) {
-      const [header, base64] = dataUrl.split(",");
-      const mimeMatch = header && header.match(/data:(.*?);base64/);
-      const mime = mimeMatch ? mimeMatch[1] : "image/png";
-      const binary = atob(base64 || "");
-      const len = binary.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i += 1) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new Blob([bytes], { type: mime });
+    function dataUrlToCompressedBlob(dataUrl, mimeType = "image/jpeg", quality = 0.82) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith("data:")) {
+          resolve(null);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.naturalWidth || img.width || 1200;
+          let h = img.naturalHeight || img.height || 900;
+          if (Math.max(w, h) > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          c.toBlob((blob) => resolve(blob), mimeType, quality);
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
     }
 
     async function uploadDataUrlToStorage(dataUrl, objectPath) {
       if (!supabaseClient || !dataUrl) return null;
       if (!dataUrl.startsWith("data:")) return dataUrl;
-      const blob = dataUrlToBlob(dataUrl);
+      const blob = await dataUrlToCompressedBlob(dataUrl, "image/jpeg", 0.82);
+      if (!blob) return null;
+      const jpgPath = objectPath.replace(/\.png$/i, ".jpg");
       const { error } = await supabaseClient.storage
         .from(SUPABASE_BUCKET)
-        .upload(objectPath, blob, { contentType: blob.type || "image/png", upsert: true });
+        .upload(jpgPath, blob, { contentType: "image/jpeg", upsert: true });
       if (error) throw error;
-      const { data } = supabaseClient.storage.from(SUPABASE_BUCKET).getPublicUrl(objectPath);
+      const { data } = supabaseClient.storage.from(SUPABASE_BUCKET).getPublicUrl(jpgPath);
       return data?.publicUrl || null;
     }
 
     async function upsertSessionRecord(folder) {
       if (!supabaseClient || !folder) return;
       const expiresAt = folder.expiresAt || (Date.now() + QR_TTL_MS);
+      const indivUrls = Array.isArray(folder.remoteIndivUrls) && folder.remoteIndivUrls.length
+        ? folder.remoteIndivUrls
+        : (folder.indivPics || []).map((p) => p.dataUrl).filter((u) => u && !u.startsWith("data:"));
+      const stripUrl = folder.remoteStripUrl || (folder.stripDataUrl && !folder.stripDataUrl.startsWith("data:") ? folder.stripDataUrl : null);
+
       const payload = {
         id: folder.id,
         folder_name: folder.name,
         layout_id: folder.layoutId || state.layout,
-        strip_url: folder.remoteStripUrl || (folder.stripDataUrl && !folder.stripDataUrl.startsWith("data:") ? folder.stripDataUrl : null),
-        indiv_urls: folder.remoteIndivUrls || [],
+        strip_url: stripUrl,
+        indiv_urls: indivUrls,
         expires_at: new Date(expiresAt).toISOString(),
         updated_at: new Date(folder.updatedAt || Date.now()).toISOString()
       };
@@ -1671,10 +1746,10 @@
 
     function folderNeedsUpload(folder) {
       if (!folder) return false;
-      const hasUnsyncedStrip = Boolean(folder.stripDataUrl && !folder.remoteStripUrl);
+      const hasUnsyncedStrip = Boolean(folder.stripDataUrl && folder.stripDataUrl.startsWith("data:") && !folder.remoteStripUrl);
       const indivList = Array.isArray(folder.indivPics) ? folder.indivPics : [];
       const remoteList = Array.isArray(folder.remoteIndivUrls) ? folder.remoteIndivUrls : [];
-      const hasUnsyncedIndiv = indivList.some((pic, idx) => Boolean(pic?.dataUrl && !remoteList[idx]));
+      const hasUnsyncedIndiv = indivList.some((pic, idx) => Boolean(pic?.dataUrl && pic.dataUrl.startsWith("data:") && !remoteList[idx]));
       return hasUnsyncedStrip || hasUnsyncedIndiv;
     }
 
@@ -1684,19 +1759,25 @@
       const uploadTasks = [];
 
       folder.indivPics.forEach((pic, i) => {
-        if (pic?.dataUrl && !indivUrls[i]) {
+        if (pic?.dataUrl && pic.dataUrl.startsWith("data:") && !indivUrls[i]) {
           uploadTasks.push(
-            uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.png`).then((url) => {
-              if (url) indivUrls[i] = url;
+            uploadDataUrlToStorage(pic.dataUrl, `${folder.name}/pic_${i + 1}.jpg`).then((url) => {
+              if (url) {
+                indivUrls[i] = url;
+                pic.dataUrl = url;
+              }
             })
           );
         }
       });
 
-      if (folder.stripDataUrl && !folder.remoteStripUrl) {
+      if (folder.stripDataUrl && folder.stripDataUrl.startsWith("data:") && !folder.remoteStripUrl) {
         uploadTasks.push(
-          uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.png`).then((stripUrl) => {
-            if (stripUrl) folder.remoteStripUrl = stripUrl;
+          uploadDataUrlToStorage(folder.stripDataUrl, `${folder.name}/strip.jpg`).then((stripUrl) => {
+            if (stripUrl) {
+              folder.remoteStripUrl = stripUrl;
+              folder.stripDataUrl = stripUrl;
+            }
           })
         );
       }
@@ -1707,6 +1788,85 @@
 
       folder.remoteIndivUrls = indivUrls.filter(Boolean);
       await upsertSessionRecord(folder);
+      persistFolders();
+    }
+
+    async function hydrateFromSupabase(silent = false) {
+      if (!supabaseClient) return false;
+      try {
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select("*")
+          .order("updated_at", { ascending: false })
+          .limit(40);
+        if (error) throw error;
+
+        if (Array.isArray(data)) {
+          data.forEach((row) => {
+            const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls.filter(Boolean) : [];
+            const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
+            const rowUpdated = row.updated_at ? Date.parse(row.updated_at) : Date.now();
+            const existingIdx = state.folders.findIndex((f) => f.id === row.id || f.name === row.folder_name);
+
+            if (existingIdx >= 0) {
+              const ex = state.folders[existingIdx];
+              if (row.strip_url) {
+                ex.remoteStripUrl = row.strip_url;
+                if (!ex.stripDataUrl || ex.remoteStripUrl === row.strip_url) {
+                  ex.stripDataUrl = row.strip_url;
+                }
+              }
+              if (remoteIndiv.length) {
+                ex.remoteIndivUrls = remoteIndiv;
+                if (!ex.indivPics.length) {
+                  ex.indivPics = remoteIndiv.map((u, idx) => ({
+                    id: `rem_${row.id || row.folder_name}_${idx}`,
+                    fileName: `${row.folder_name || row.id}_pic${idx + 1}`,
+                    dataUrl: u
+                  }));
+                } else {
+                  ex.indivPics.forEach((pic, idx) => {
+                    if (remoteIndiv[idx] && (!pic.dataUrl || !pic.dataUrl.startsWith("data:"))) {
+                      pic.dataUrl = remoteIndiv[idx];
+                    }
+                  });
+                }
+              }
+              ex.expiresAt = rowExp;
+              ex.updatedAt = Math.max(ex.updatedAt || 0, rowUpdated);
+            } else {
+              const hydrated = normalizeFolderRecord({
+                id: row.id || `db_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                folder_name: row.folder_name || "00001",
+                layout_id: row.layout_id || "1",
+                indiv_urls: remoteIndiv,
+                strip_url: row.strip_url || null,
+                expires_at: rowExp,
+                updated_at: rowUpdated
+              });
+              if (hydrated) state.folders.push(hydrated);
+            }
+          });
+        }
+
+        if (!state.activeSessionFolderId && state.folders[0]) {
+          state.activeSessionFolderId = state.folders[0].id;
+        }
+        if (!state.openedFolderId && state.folders[0]) {
+          state.openedFolderId = state.folders[0].id;
+        }
+
+        persistFolders();
+        renderFoldersGallery();
+        renderHoldDownloadPanel();
+        updateQrCode();
+        return true;
+      } catch (err) {
+        if (!silent) {
+          console.warn("Supabase hydrate error:", err);
+        }
+        return false;
+      }
     }
 
     async function syncGalleryNow() {
@@ -1732,62 +1892,7 @@
           throw firstRejected.reason;
         }
 
-        const { data, error } = await supabaseClient
-          .from(SUPABASE_TABLE)
-          .select("*")
-          .order("updated_at", { ascending: false })
-          .limit(40);
-        if (error) throw error;
-
-        if (Array.isArray(data)) {
-          data.forEach((row) => {
-            const remoteIndiv = Array.isArray(row.indiv_urls) ? row.indiv_urls.filter(Boolean) : [];
-            const rowExp = row.expires_at ? Date.parse(row.expires_at) : (Date.now() + QR_TTL_MS);
-            const existingIdx = state.folders.findIndex((f) => f.id === row.id || f.name === row.folder_name);
-
-            if (existingIdx >= 0) {
-              const ex = state.folders[existingIdx];
-              ex.remoteStripUrl = row.strip_url || ex.remoteStripUrl || null;
-              ex.remoteIndivUrls = remoteIndiv.length ? remoteIndiv : (ex.remoteIndivUrls || []);
-              if (!ex.stripDataUrl && row.strip_url) ex.stripDataUrl = row.strip_url;
-              if (!ex.indivPics.length && remoteIndiv.length) {
-                ex.indivPics = remoteIndiv.map((u, idx) => ({
-                  id: `rem_${row.id}_${idx}`,
-                  fileName: `${row.folder_name || row.id}_pic${idx + 1}`,
-                  dataUrl: u
-                }));
-              }
-            } else {
-              state.folders.push({
-                id: row.id || `db_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                name: row.folder_name || "00001",
-                minuteKey: (row.folder_name || "0000").slice(0, 4),
-                layoutId: row.layout_id || "1",
-                indivPics: remoteIndiv.map((u, idx) => ({
-                  id: `rem_${idx}`,
-                  fileName: `${row.folder_name || "session"}_pic${idx + 1}`,
-                  dataUrl: u
-                })),
-                stripDataUrl: row.strip_url || null,
-                remoteStripUrl: row.strip_url || null,
-                remoteIndivUrls: remoteIndiv,
-                createdAt: row.updated_at ? Date.parse(row.updated_at) : Date.now(),
-                expiresAt: rowExp,
-                updatedAt: row.updated_at ? Date.parse(row.updated_at) : Date.now()
-              });
-            }
-          });
-        }
-
-        if (!state.activeSessionFolderId && state.folders[0]) {
-          state.activeSessionFolderId = state.folders[0].id;
-          state.openedFolderId = state.folders[0].id;
-        }
-
-        persistFolders();
-        renderFoldersGallery();
-        renderHoldDownloadPanel();
-        updateQrCode();
+        await hydrateFromSupabase(false);
         showToast(foldersToPush.length ? `Synced ${foldersToPush.length} new folder(s)` : "Gallery synced (already up to date)");
       } catch (err) {
         console.error("Gallery sync error:", err);
@@ -1802,17 +1907,52 @@
     }
 
     function persistFolders() {
+      const compactFolders = state.folders.map((f) => {
+        const safeIndiv = (f.indivPics || []).map((p, idx) => ({
+          ...p,
+          dataUrl: (f.remoteIndivUrls && f.remoteIndivUrls[idx]) || p.dataUrl
+        }));
+        const safeStrip = f.remoteStripUrl || f.stripDataUrl;
+        return {
+          ...f,
+          stripDataUrl: safeStrip,
+          indivPics: safeIndiv
+        };
+      });
+
       try {
-        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
-      } catch (err) {
-        console.warn("Storage quota reached, trimming oldest folders to keep gallery saved:", err);
-        while (state.folders.length > 1) {
-          state.folders.pop();
-          try {
-            localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(state.folders));
-            break;
-          } catch {}
-        }
+        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(compactFolders));
+        return;
+      } catch {}
+
+      const urlOrRecentFolders = compactFolders.map((f, folderIdx) => {
+        const keepFullLocal = folderIdx < 2;
+        return {
+          ...f,
+          stripDataUrl: f.remoteStripUrl || (keepFullLocal ? f.stripDataUrl : (f.stripDataUrl?.startsWith("data:") ? null : f.stripDataUrl)),
+          indivPics: (f.indivPics || [])
+            .map((p, idx) => {
+              const remoteUrl = f.remoteIndivUrls && f.remoteIndivUrls[idx];
+              if (remoteUrl) return { ...p, dataUrl: remoteUrl };
+              if (keepFullLocal && p.dataUrl) return p;
+              if (p.dataUrl && !p.dataUrl.startsWith("data:")) return p;
+              return null;
+            })
+            .filter(Boolean)
+        };
+      });
+
+      try {
+        localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(urlOrRecentFolders));
+      } catch {
+        const minimalFolders = urlOrRecentFolders.map((f) => ({
+          ...f,
+          stripDataUrl: f.remoteStripUrl || null,
+          indivPics: (f.indivPics || []).filter((p) => p?.dataUrl && !p.dataUrl.startsWith("data:"))
+        }));
+        try {
+          localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(minimalFolders));
+        } catch {}
       }
     }
 
@@ -1880,7 +2020,9 @@
       folder.layoutId = state.layout;
       if (folder.stripDataUrl !== stripDataUrl) {
         folder.stripDataUrl = stripDataUrl;
-        folder.remoteStripUrl = null;
+        if (stripDataUrl.startsWith("data:")) {
+          folder.remoteStripUrl = null;
+        }
       }
       folder.updatedAt = Date.now();
       persistFolders();
@@ -2764,7 +2906,7 @@
       grid.innerHTML = "";
 
       const folder = getActiveFolderForQr();
-      const stripSrc = folder?.stripDataUrl || folder?.remoteStripUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
+      const stripSrc = folder?.remoteStripUrl || folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
       const prefix = folder?.name || `layout_${state.layout}`;
 
       if (!stripSrc && (!folder || !folder.indivPics.length)) {
@@ -2781,12 +2923,12 @@
 
         const img = document.createElement("img");
         img.src = stripSrc;
-        img.alt = `${prefix}_strip.png`;
+        img.alt = `${prefix}_strip`;
         card.appendChild(img);
 
         const lbl = document.createElement("div");
         lbl.className = "file-label";
-        lbl.textContent = `🎞️ ${prefix}_strip.png`;
+        lbl.textContent = `🎞️ ${prefix}_strip`;
         card.appendChild(lbl);
 
         const hint = document.createElement("div");
@@ -2798,7 +2940,7 @@
         dlBtn.type = "button";
         dlBtn.className = "btn btn-primary btn-sm";
         dlBtn.textContent = "Save Strip";
-        dlBtn.onclick = () => triggerFileDownload(stripSrc, `${prefix}_strip.png`);
+        dlBtn.onclick = () => triggerFileDownload(stripSrc, `${prefix}_strip.jpg`);
         card.appendChild(dlBtn);
 
         grid.appendChild(card);
@@ -2809,9 +2951,9 @@
         : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
 
       indivList.forEach((pic, idx) => {
-        const src = pic.dataUrl;
+        const src = (folder?.remoteIndivUrls && folder.remoteIndivUrls[idx]) || pic.dataUrl;
         if (!src) return;
-        const fname = `${prefix}_pic${idx + 1}.png`;
+        const fname = `${prefix}_pic${idx + 1}.jpg`;
 
         const card = document.createElement("div");
         card.className = "hold-media-card";
@@ -2963,12 +3105,14 @@
         top.className = "camera-controls";
         top.style.marginTop = "0";
 
+        const stripSrc = openedFolder.remoteStripUrl || openedFolder.stripDataUrl || null;
+
         const titleWrap = document.createElement("div");
         const strong = document.createElement("strong");
         strong.textContent = `📂 ${openedFolder.name}`;
         const sub = document.createElement("div");
         sub.className = "app-sub";
-        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${openedFolder.stripDataUrl || openedFolder.remoteStripUrl ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
+        sub.textContent = `${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
         titleWrap.appendChild(strong);
         titleWrap.appendChild(sub);
 
@@ -2992,8 +3136,7 @@
         const filesGrid = document.createElement("div");
         filesGrid.className = "opened-files-grid";
 
-        if (openedFolder.stripDataUrl || openedFolder.remoteStripUrl) {
-          const stripSrc = openedFolder.stripDataUrl || openedFolder.remoteStripUrl;
+        if (stripSrc) {
           const stripTile = document.createElement("div");
           stripTile.className = "file-tile strip-tile";
 
@@ -3004,7 +3147,7 @@
 
           const sLbl = document.createElement("div");
           sLbl.className = "file-label";
-          sLbl.textContent = `🎞️ Strip · ${openedFolder.name}_strip.png`;
+          sLbl.textContent = `🎞️ Strip · ${openedFolder.name}_strip`;
           stripTile.appendChild(sLbl);
 
           const sAct = document.createElement("div");
@@ -3013,7 +3156,7 @@
           sDl.type = "button";
           sDl.className = "btn btn-primary btn-sm";
           sDl.textContent = "Save Strip";
-          sDl.onclick = () => triggerFileDownload(stripSrc, `${openedFolder.name}_strip.png`);
+          sDl.onclick = () => triggerFileDownload(stripSrc, `${openedFolder.name}_strip.jpg`);
           sAct.appendChild(sDl);
           stripTile.appendChild(sAct);
 
@@ -3021,11 +3164,14 @@
         }
 
         openedFolder.indivPics.forEach((pic, idx) => {
+          const picSrc = (openedFolder.remoteIndivUrls && openedFolder.remoteIndivUrls[idx]) || pic.dataUrl;
+          if (!picSrc) return;
+
           const pTile = document.createElement("div");
           pTile.className = "file-tile";
 
           const pImg = document.createElement("img");
-          pImg.src = pic.dataUrl;
+          pImg.src = picSrc;
           pImg.alt = pic.fileName || `Pic ${idx + 1}`;
           pTile.appendChild(pImg);
 
@@ -3041,7 +3187,7 @@
           pDl.type = "button";
           pDl.className = "btn btn-ghost btn-sm";
           pDl.textContent = "Save";
-          pDl.onclick = () => triggerFileDownload(pic.dataUrl, `${openedFolder.name}_${idx + 1}.png`);
+          pDl.onclick = () => triggerFileDownload(picSrc, `${openedFolder.name}_${idx + 1}.jpg`);
 
           pAct.appendChild(pDl);
 
@@ -3053,9 +3199,9 @@
             useBtn.onclick = () => {
               const spec = getActiveLayoutSpec();
               if (state.shots.length >= spec.shots) {
-                state.shots[spec.shots - 1] = pic.dataUrl;
+                state.shots[spec.shots - 1] = picSrc;
               } else {
-                state.shots.push(pic.dataUrl);
+                state.shots.push(picSrc);
               }
               renderShotsGrid();
               renderComposedCanvases({ syncFolder: true });
@@ -3168,6 +3314,8 @@
         const card = document.createElement("div");
         card.className = "session-folder-card";
 
+        const stripSrc = folder.remoteStripUrl || folder.stripDataUrl || null;
+
         const top = document.createElement("div");
         top.className = "folder-top";
         const nameEl = document.createElement("span");
@@ -3175,23 +3323,23 @@
         nameEl.textContent = `📁 ${folder.name}`;
         const badgeEl = document.createElement("span");
         badgeEl.className = "folder-badge";
-        badgeEl.textContent = `${folder.indivPics.length} pics${folder.stripDataUrl || folder.remoteStripUrl ? " + strip" : ""}`;
+        badgeEl.textContent = `${folder.indivPics.length} pics${stripSrc ? " + strip" : ""}`;
         top.appendChild(nameEl);
         top.appendChild(badgeEl);
         card.appendChild(top);
 
-        if (folder.stripDataUrl || folder.remoteStripUrl) {
+        if (stripSrc) {
           const stripBox = document.createElement("div");
           stripBox.className = "folder-strip-wrap";
 
           const stripCap = document.createElement("span");
           stripCap.className = "folder-strip-caption";
-          stripCap.textContent = `🎞️ ${folder.name}_strip.png`;
+          stripCap.textContent = `🎞️ ${folder.name}_strip`;
           stripBox.appendChild(stripCap);
 
           const stripImg = document.createElement("img");
           stripImg.className = "folder-preview-strip";
-          stripImg.src = folder.stripDataUrl || folder.remoteStripUrl;
+          stripImg.src = stripSrc;
           stripImg.alt = `${folder.name}_strip`;
           stripBox.appendChild(stripImg);
 
@@ -3201,9 +3349,11 @@
         if (folder.indivPics.length) {
           const miniRow = document.createElement("div");
           miniRow.className = "folder-mini-row";
-          folder.indivPics.slice(0, 3).forEach((p) => {
+          folder.indivPics.slice(0, 3).forEach((p, idx) => {
+            const pSrc = (folder.remoteIndivUrls && folder.remoteIndivUrls[idx]) || p.dataUrl;
+            if (!pSrc) return;
             const mImg = document.createElement("img");
-            mImg.src = p.dataUrl;
+            mImg.src = pSrc;
             mImg.alt = folder.name;
             miniRow.appendChild(mImg);
           });
@@ -3270,23 +3420,10 @@
             .eq("id", sessionId)
             .maybeSingle();
           if (data) {
-            const remoteIndiv = Array.isArray(data.indiv_urls) ? data.indiv_urls.filter(Boolean) : [];
-            matched = {
-              id: data.id,
-              name: data.folder_name || "Session",
-              minuteKey: (data.folder_name || "0000").slice(0, 4),
-              layoutId: data.layout_id || "1",
-              indivPics: remoteIndiv.map((u, idx) => ({
-                id: `rem_${data.id}_${idx}`,
-                fileName: `${data.folder_name || data.id}_pic${idx + 1}`,
-                dataUrl: u
-              })),
-              stripDataUrl: data.strip_url || null,
-              remoteStripUrl: data.strip_url || null,
-              remoteIndivUrls: remoteIndiv,
-              expiresAt: expMs || (Date.now() + QR_TTL_MS),
-              updatedAt: data.updated_at ? Date.parse(data.updated_at) : Date.now()
-            };
+            matched = normalizeFolderRecord({
+              ...data,
+              expires_at: expMs || data.expires_at || (Date.now() + QR_TTL_MS)
+            });
           }
         } catch {}
       }
@@ -3318,7 +3455,7 @@
         state.activeSessionFolderId = matched.id;
         state.openedFolderId = matched.id;
         if (matched.indivPics?.length) {
-          state.shots = matched.indivPics.map((p) => p.dataUrl);
+          state.shots = matched.indivPics.map((p, idx) => (matched.remoteIndivUrls && matched.remoteIndivUrls[idx]) || p.dataUrl);
         }
         persistFolders();
         renderHoldDownloadPanel();
@@ -3337,11 +3474,11 @@
     $("#downloadAllBundleBtn").addEventListener("click", () => {
       const folder = getActiveFolderForQr();
       const prefix = folder?.name || `layout_${state.layout}`;
-      const stripSrc = folder?.stripDataUrl || folder?.remoteStripUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
+      const stripSrc = folder?.remoteStripUrl || folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
       let count = 0;
 
       if (stripSrc) {
-        triggerFileDownload(stripSrc, `${prefix}_strip.png`);
+        triggerFileDownload(stripSrc, `${prefix}_strip.jpg`);
         count += 1;
       }
 
@@ -3350,9 +3487,10 @@
         : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
 
       indivList.forEach((pic, idx) => {
-        if (!pic?.dataUrl) return;
+        const src = (folder?.remoteIndivUrls && folder.remoteIndivUrls[idx]) || pic?.dataUrl;
+        if (!src) return;
         setTimeout(() => {
-          triggerFileDownload(pic.dataUrl, `${prefix}_pic${idx + 1}.png`);
+          triggerFileDownload(src, `${prefix}_pic${idx + 1}.jpg`);
         }, idx * 140);
         count += 1;
       });
@@ -3645,6 +3783,7 @@
     renderHoldDownloadPanel();
     updateQrCode();
     handleQrDeepLinkHash();
+    hydrateFromSupabase(true);
     startArLoop();
   })();
   </script>
