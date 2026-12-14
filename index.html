@@ -1313,6 +1313,7 @@
           <div class="camera-controls" style="margin-top:14px;">
             <button class="btn btn-ghost btn-sm" id="clearStickersBtn" type="button">Clear Stickers</button>
             <button class="btn btn-ghost btn-sm" id="backToCameraBtn" type="button">← Camera</button>
+            <button class="btn btn-ghost btn-sm" id="requestPrintBtn" type="button">🖨️ Request Print</button>
             <button class="btn btn-primary" id="nextToDoneBtn" type="button">Next: Done &amp; QR →</button>
           </div>
         </div>
@@ -1547,6 +1548,8 @@
         remoteIndivUrls: remoteIndiv.length
           ? remoteIndiv
           : indivPics.map((p) => p.dataUrl).filter((u) => u && !u.startsWith("data:")),
+        printRequested: Boolean(raw.printRequested),
+        printRequestedAt: raw.printRequestedAt || null,
         createdAt,
         expiresAt,
         updatedAt
@@ -2131,6 +2134,8 @@
         stripDataUrl: null,
         remoteStripUrl: null,
         remoteIndivUrls: [],
+        printRequested: false,
+        printRequestedAt: null,
         createdAt: now,
         expiresAt: now + QR_TTL_MS,
         updatedAt: now
@@ -2257,7 +2262,7 @@
         cover: { el: "#viewCover", sub: "Cover Page: Welcome to Lazubooth." },
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
-        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, text above 'lazubooth', bottom note & stickers." },
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Decorate strip, request print, or continue to QR." },
         done: { el: "#viewDone", sub: "Step 4 of 4: Saved in session folder · Hold images or scan 24h QR." },
         gallery: {
           el: "#viewGallery",
@@ -2732,6 +2737,50 @@
       document.body.removeChild(link);
     }
 
+    async function requestDecoratedStripPrint() {
+      const btn = $("#requestPrintBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        await renderComposedCanvases({ syncFolder: false });
+        const finalCanvas = $("#finalCanvas");
+        drawComposedScene(finalCanvas, cachedImgs);
+
+        const stripDataUrl = finalCanvas?.toDataURL("image/png") || "";
+        const folder = state.shots.length > 0
+          ? await saveStripToSessionFolder(stripDataUrl, getActiveFolderForQr())
+          : getActiveFolderForQr();
+
+        if (folder) {
+          folder.printRequested = true;
+          folder.printRequestedAt = Date.now();
+          folder.updatedAt = Date.now();
+          persistFolders();
+          if (state.shots.length > 0) {
+            await syncFolderBackground(folder);
+          }
+        }
+
+        if (stripDataUrl) {
+          triggerFileDownload(stripDataUrl, `${folder?.name || `layout_${state.layout}`}_print_strip.png`);
+        }
+
+        if (typeof window.print === "function") {
+          try {
+            window.print();
+          } catch {}
+        }
+
+        setStep("done");
+        showToast(folder ? `Print requested for session ${folder.name}` : "Print request sent");
+      } catch (err) {
+        console.warn("Print request error:", err);
+        showToast("Could not complete print request");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function renderHoldDownloadPanel() {
       const grid = $("#holdMediaGrid");
       if (!grid) return;
@@ -2760,7 +2809,7 @@
 
         const lbl = document.createElement("div");
         lbl.className = "file-label";
-        lbl.textContent = `🎞️ ${prefix}_strip`;
+        lbl.textContent = folder?.printRequested ? `🎞️ ${prefix}_strip · Print Requested` : `🎞️ ${prefix}_strip`;
         card.appendChild(lbl);
 
         const hint = document.createElement("div");
@@ -3235,7 +3284,7 @@
 
           const stripCap = document.createElement("span");
           stripCap.className = "folder-strip-caption";
-          stripCap.textContent = `🎞️ ${folder.name}_strip`;
+          stripCap.textContent = folder.printRequested ? `🎞️ ${folder.name}_strip · Print Requested` : `🎞️ ${folder.name}_strip`;
           stripBox.appendChild(stripCap);
 
           const stripImg = document.createElement("img");
@@ -3480,6 +3529,7 @@
       setStep("decor");
     });
     $("#backToCameraBtn").addEventListener("click", () => setStep("camera"));
+    $("#requestPrintBtn").addEventListener("click", requestDecoratedStripPrint);
     $("#nextToDoneBtn").addEventListener("click", async () => {
       const folder = getActiveFolderForQr();
       await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false, folderOverride: folder });
