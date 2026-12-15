@@ -795,7 +795,7 @@
     background: var(--bg);
     border: 1px solid var(--line);
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
   }
@@ -805,6 +805,38 @@
     font-size: 11.5px;
     color: var(--muted);
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .print-summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(245, 158, 11, 0.14);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.42);
+  }
+
+  .print-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    white-space: nowrap;
   }
 
   .folders-grid {
@@ -823,6 +855,10 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+  }
+
+  .session-folder-card.print-requested-card {
+    border-color: rgba(245, 158, 11, 0.65);
   }
 
   .folder-top {
@@ -848,6 +884,11 @@
     font-size: 10.5px;
     font-weight: 700;
     color: #93c5fd;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .folder-strip-wrap {
@@ -1437,9 +1478,17 @@
             <option value="4">#4 · 4x6" PORTRAIT 1 PHOTO</option>
             <option value="5">#5 · 4x6" LANDSCAPE 1 PHOTO</option>
           </select>
+          <select id="galleryPrintFilter" class="select-input" aria-label="Filter folders by printed copy request">
+            <option value="all">All Print States</option>
+            <option value="requested">₱20 Print Requested</option>
+            <option value="unrequested">Digital Only (No Print)</option>
+          </select>
           <button class="btn btn-ghost btn-sm" id="resetGalleryFilterBtn" type="button">Reset</button>
         </div>
-        <div class="gallery-filter-meta" id="galleryFilterMeta">Showing 0 of 0 session folders</div>
+        <div class="gallery-filter-meta" id="galleryFilterMeta">
+          <span id="galleryFilterCountText">Showing 0 of 0 session folders</span>
+          <span class="print-summary-pill" id="galleryPrintSummaryPill">🖨️ 0 ₱20 Prints · ₱0 Class Funds</span>
+        </div>
 
         <div id="openedFolderContainer"></div>
         <div id="foldersGridContainer"></div>
@@ -1457,6 +1506,7 @@
     const FOLDERS_STORAGE_KEY = "lazubooth_session_folders_v1";
     const DELETED_IDS_STORAGE_KEY = "lazubooth_deleted_folder_ids_v1";
     const QR_TTL_MS = 24 * 60 * 60 * 1000;
+    const PRINT_COPY_PRICE_PHP = 20;
 
     const SUPABASE_URL = "https://ifaejdaxafmjyreqzwdl.supabase.co";
     const SUPABASE_KEY = "sb_publishable_9v6liwZNzzILpWcsCTVEQQ_GvCd5gJh";
@@ -1631,6 +1681,7 @@
       qrScopedSessionOnly: false,
       gallerySearchQuery: "",
       galleryLayoutFilter: "all",
+      galleryPrintFilter: "all",
       activeSessionFolderId: null,
       openedFolderId: initialFolders[0]?.id || null,
       folders: initialFolders
@@ -2259,6 +2310,7 @@
     function getFilteredFolders() {
       const query = (state.gallerySearchQuery || "").trim().toLowerCase();
       const layoutFilter = state.galleryLayoutFilter || "all";
+      const printFilter = state.galleryPrintFilter || "all";
 
       return state.folders.filter((folder) => {
         if (!folder || deletedFolderIds.has(String(folder.id))) return false;
@@ -2266,10 +2318,17 @@
         if (layoutFilter !== "all" && folderLayout !== layoutFilter) {
           return false;
         }
+        if (printFilter === "requested" && !folder.printRequested) {
+          return false;
+        }
+        if (printFilter === "unrequested" && folder.printRequested) {
+          return false;
+        }
         if (query) {
           const fname = String(folder.name || "").toLowerCase();
           const layoutText = getLayoutLabel(folderLayout).toLowerCase();
-          if (!fname.includes(query) && !layoutText.includes(query)) {
+          const printText = folder.printRequested ? "print requested p20 20 class funds" : "digital only";
+          if (!fname.includes(query) && !layoutText.includes(query) && !printText.includes(query)) {
             return false;
           }
         }
@@ -3033,13 +3092,20 @@
       syncQrScopedMode();
       const openedBox = $("#openedFolderContainer");
       const gridBox = $("#foldersGridContainer");
-      const metaEl = $("#galleryFilterMeta");
+      const countTextEl = $("#galleryFilterCountText");
+      const printSummaryPillEl = $("#galleryPrintSummaryPill");
       openedBox.innerHTML = "";
       gridBox.innerHTML = "";
 
+      const requestedCount = state.folders.filter((f) => Boolean(f?.printRequested)).length;
+      const estimatedClassFunds = requestedCount * PRINT_COPY_PRICE_PHP;
+      if (printSummaryPillEl) {
+        printSummaryPillEl.textContent = `🖨️ ${requestedCount} ₱20 Print${requestedCount === 1 ? "" : "s"} · ₱${estimatedClassFunds} Class Funds`;
+      }
+
       if (!state.folders.length) {
         state.openedFolderId = null;
-        if (metaEl) metaEl.textContent = "Showing 0 of 0 session folders";
+        if (countTextEl) countTextEl.textContent = "Showing 0 of 0 session folders";
         const empty = document.createElement("div");
         empty.className = "empty-state";
         empty.textContent = state.qrScopedSessionOnly
@@ -3061,14 +3127,29 @@
         const stripSrc = openedFolder.remoteStripUrl || openedFolder.stripDataUrl || null;
 
         const titleWrap = document.createElement("div");
+        const titleRow = document.createElement("div");
+        titleRow.style.display = "flex";
+        titleRow.style.alignItems = "center";
+        titleRow.style.gap = "8px";
+        titleRow.style.flexWrap = "wrap";
+
         const strong = document.createElement("strong");
         strong.textContent = `📂 ${openedFolder.name}`;
+        titleRow.appendChild(strong);
+
+        if (openedFolder.printRequested) {
+          const openedPrintBadge = document.createElement("span");
+          openedPrintBadge.className = "print-badge";
+          openedPrintBadge.textContent = "🖨️ ₱20 Print Requested · Class Funds";
+          titleRow.appendChild(openedPrintBadge);
+        }
+
         const sub = document.createElement("div");
         sub.className = "app-sub";
         sub.textContent = state.qrScopedSessionOnly
           ? "Press and hold any image below to save it to your device."
           : `${getLayoutLabel(openedFolder.layoutId)} · ${openedFolder.indivPics.length} indiv pic(s) · ${stripSrc ? "Strip saved" : "Strip pending"} · ${formatRemaining24h(openedFolder.expiresAt)}`;
-        titleWrap.appendChild(strong);
+        titleWrap.appendChild(titleRow);
         titleWrap.appendChild(sub);
 
         const closeBtn = document.createElement("button");
@@ -3102,7 +3183,9 @@
 
           const sLbl = document.createElement("div");
           sLbl.className = "file-label";
-          sLbl.textContent = `🎞️ Strip · ${openedFolder.name}_strip`;
+          sLbl.textContent = openedFolder.printRequested
+            ? `🎞️ Strip · ${openedFolder.name}_strip · ₱20 Print`
+            : `🎞️ Strip · ${openedFolder.name}_strip`;
           stripTile.appendChild(sLbl);
 
           const sHold = document.createElement("div");
@@ -3271,9 +3354,11 @@
       }
 
       const filteredFolders = getFilteredFolders();
-      if (metaEl) {
-        const hasFilter = Boolean((state.gallerySearchQuery || "").trim()) || (state.galleryLayoutFilter && state.galleryLayoutFilter !== "all");
-        metaEl.textContent = hasFilter
+      if (countTextEl) {
+        const hasFilter = Boolean((state.gallerySearchQuery || "").trim())
+          || (state.galleryLayoutFilter && state.galleryLayoutFilter !== "all")
+          || (state.galleryPrintFilter && state.galleryPrintFilter !== "all");
+        countTextEl.textContent = hasFilter
           ? `Showing ${filteredFolders.length} of ${state.folders.length} session folders`
           : `Showing ${state.folders.length} session folder(s)`;
       }
@@ -3281,7 +3366,7 @@
       if (!filteredFolders.length) {
         const noMatch = document.createElement("div");
         noMatch.className = "empty-state";
-        noMatch.textContent = "No matching session folders found for that search or layout filter.";
+        noMatch.textContent = "No matching session folders found for that search or filter.";
         gridBox.appendChild(noMatch);
         return;
       }
@@ -3291,7 +3376,7 @@
 
       filteredFolders.forEach((folder) => {
         const card = document.createElement("div");
-        card.className = "session-folder-card";
+        card.className = `session-folder-card${folder.printRequested ? " print-requested-card" : ""}`;
 
         const stripSrc = folder.remoteStripUrl || folder.stripDataUrl || null;
 
@@ -3309,7 +3394,16 @@
 
         const layoutTag = document.createElement("div");
         layoutTag.className = "folder-layout-tag";
-        layoutTag.textContent = getLayoutLabel(folder.layoutId);
+        const layoutSpan = document.createElement("span");
+        layoutSpan.textContent = getLayoutLabel(folder.layoutId);
+        layoutTag.appendChild(layoutSpan);
+
+        if (folder.printRequested) {
+          const printBadge = document.createElement("span");
+          printBadge.className = "print-badge";
+          printBadge.textContent = "🖨️ ₱20 Print";
+          layoutTag.appendChild(printBadge);
+        }
         card.appendChild(layoutTag);
 
         if (stripSrc) {
@@ -3472,11 +3566,18 @@
       renderFoldersGallery();
     });
 
+    $("#galleryPrintFilter").addEventListener("change", (e) => {
+      state.galleryPrintFilter = e.target.value || "all";
+      renderFoldersGallery();
+    });
+
     $("#resetGalleryFilterBtn").addEventListener("click", () => {
       state.gallerySearchQuery = "";
       state.galleryLayoutFilter = "all";
+      state.galleryPrintFilter = "all";
       $("#gallerySearchInput").value = "";
       $("#galleryLayoutFilter").value = "all";
+      $("#galleryPrintFilter").value = "all";
       renderFoldersGallery();
     });
 
