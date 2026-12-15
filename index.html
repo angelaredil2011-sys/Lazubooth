@@ -463,6 +463,7 @@
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
+    width: 100%;
   }
 
   .print-offer-copy {
@@ -1384,14 +1385,6 @@
             <button class="sticker-btn" data-sticker="🕶️" type="button">🕶️</button>
           </div>
 
-          <div class="print-offer-box" id="printedCopyOfferBox">
-            <div class="print-offer-copy">
-              <span class="print-offer-title">Want a printed copy?</span>
-              <span class="print-offer-desc">Printed copies are ₱20 each, and all proceeds go straight to our class funds.</span>
-            </div>
-            <button class="btn btn-ghost btn-sm" id="printedCopyPromptBtn" type="button">🖨️ Want a Printed Copy?</button>
-          </div>
-
           <div class="camera-controls" style="margin-top:14px;">
             <button class="btn btn-ghost btn-sm" id="clearStickersBtn" type="button">Clear Stickers</button>
             <button class="btn btn-ghost btn-sm" id="backToCameraBtn" type="button">← Camera</button>
@@ -1442,6 +1435,14 @@
               <button class="btn btn-ghost btn-sm" id="copyQrLinkBtn" type="button">Copy Link</button>
               <button class="btn btn-primary btn-sm" id="downloadQrBtn" type="button">Save QR</button>
             </div>
+          </div>
+
+          <div class="print-offer-box" id="printedCopyOfferBox">
+            <div class="print-offer-copy">
+              <span class="print-offer-title">Want a printed copy?</span>
+              <span class="print-offer-desc">Printed copies are ₱20 each, and all proceeds go straight to our class funds.</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="printedCopyPromptBtn" type="button">🖨️ Want a Printed Copy?</button>
           </div>
         </div>
       </div>
@@ -2864,7 +2865,8 @@
           triggerFileDownload(stripDataUrl, `${folder?.name || `layout_${state.layout}`}_print_strip.png`);
         }
 
-        setStep("done");
+        renderFoldersGallery();
+        renderHoldDownloadPanel();
         showToast("Printed copy noted (₱20 each · goes to class funds)");
       } catch (err) {
         console.warn("Printed copy request error:", err);
