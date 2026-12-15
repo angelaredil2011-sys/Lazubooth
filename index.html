@@ -2793,10 +2793,6 @@
           }
         }
 
-        if (stripDataUrl) {
-          triggerFileDownload(stripDataUrl, `${folder?.name || `layout_${state.layout}`}_print_strip.png`);
-        }
-
         renderFoldersGallery();
         showToast("Printed copy noted (₱20 each · goes to class funds)");
       } catch (err) {
