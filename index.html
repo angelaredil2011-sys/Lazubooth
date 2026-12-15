@@ -452,6 +452,39 @@
     justify-content: space-between;
   }
 
+  .print-offer-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .print-offer-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+
+  .print-offer-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .print-offer-desc {
+    font-size: 11.5px;
+    color: #93c5fd;
+    line-height: 1.35;
+  }
+
   .camera-main-actions {
     display: flex;
     gap: 6px;
@@ -1310,10 +1343,17 @@
             <button class="sticker-btn" data-sticker="🕶️" type="button">🕶️</button>
           </div>
 
+          <div class="print-offer-box" id="printedCopyOfferBox">
+            <div class="print-offer-copy">
+              <span class="print-offer-title">Want a printed copy?</span>
+              <span class="print-offer-desc">Printed copies are ₱20 each, and all proceeds go straight to our class funds.</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="printedCopyPromptBtn" type="button">🖨️ Want a Printed Copy?</button>
+          </div>
+
           <div class="camera-controls" style="margin-top:14px;">
             <button class="btn btn-ghost btn-sm" id="clearStickersBtn" type="button">Clear Stickers</button>
             <button class="btn btn-ghost btn-sm" id="backToCameraBtn" type="button">← Camera</button>
-            <button class="btn btn-ghost btn-sm" id="requestPrintBtn" type="button">🖨️ Request Print</button>
             <button class="btn btn-primary" id="nextToDoneBtn" type="button">Next: Done &amp; QR →</button>
           </div>
         </div>
@@ -2262,7 +2302,7 @@
         cover: { el: "#viewCover", sub: "Cover Page: Welcome to Lazubooth." },
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
-        decor: { el: "#viewDecor", sub: "Step 3 of 4: Decorate strip, request print, or continue to QR." },
+        decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, text above 'lazubooth', bottom note & stickers." },
         done: { el: "#viewDone", sub: "Step 4 of 4: Saved in session folder · Hold images or scan 24h QR." },
         gallery: {
           el: "#viewGallery",
@@ -2737,8 +2777,8 @@
       document.body.removeChild(link);
     }
 
-    async function requestDecoratedStripPrint() {
-      const btn = $("#requestPrintBtn");
+    async function handlePrintedCopyRequest() {
+      const btn = $("#printedCopyPromptBtn");
       if (btn) btn.disabled = true;
 
       try {
@@ -2765,17 +2805,11 @@
           triggerFileDownload(stripDataUrl, `${folder?.name || `layout_${state.layout}`}_print_strip.png`);
         }
 
-        if (typeof window.print === "function") {
-          try {
-            window.print();
-          } catch {}
-        }
-
         setStep("done");
-        showToast(folder ? `Print requested for session ${folder.name}` : "Print request sent");
+        showToast("Printed copy noted (₱20 each · goes to class funds)");
       } catch (err) {
-        console.warn("Print request error:", err);
-        showToast("Could not complete print request");
+        console.warn("Printed copy request error:", err);
+        showToast("Could not record printed copy request");
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -2809,7 +2843,7 @@
 
         const lbl = document.createElement("div");
         lbl.className = "file-label";
-        lbl.textContent = folder?.printRequested ? `🎞️ ${prefix}_strip · Print Requested` : `🎞️ ${prefix}_strip`;
+        lbl.textContent = folder?.printRequested ? `🎞️ ${prefix}_strip · ₱20 Print Requested` : `🎞️ ${prefix}_strip`;
         card.appendChild(lbl);
 
         const hint = document.createElement("div");
@@ -3284,7 +3318,7 @@
 
           const stripCap = document.createElement("span");
           stripCap.className = "folder-strip-caption";
-          stripCap.textContent = folder.printRequested ? `🎞️ ${folder.name}_strip · Print Requested` : `🎞️ ${folder.name}_strip`;
+          stripCap.textContent = folder.printRequested ? `🎞️ ${folder.name}_strip · ₱20 Print Requested` : `🎞️ ${folder.name}_strip`;
           stripBox.appendChild(stripCap);
 
           const stripImg = document.createElement("img");
@@ -3529,7 +3563,7 @@
       setStep("decor");
     });
     $("#backToCameraBtn").addEventListener("click", () => setStep("camera"));
-    $("#requestPrintBtn").addEventListener("click", requestDecoratedStripPrint);
+    $("#printedCopyPromptBtn").addEventListener("click", handlePrintedCopyRequest);
     $("#nextToDoneBtn").addEventListener("click", async () => {
       const folder = getActiveFolderForQr();
       await renderComposedCanvases({ syncFolder: state.shots.length > 0, pushRemote: false, folderOverride: folder });
