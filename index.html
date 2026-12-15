@@ -740,55 +740,6 @@
     max-width: 100%;
   }
 
-  .hold-download-panel {
-    margin-top: 12px;
-    background: var(--bg);
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .hold-hint {
-    font-size: 12px;
-    font-weight: 600;
-    color: #93c5fd;
-  }
-
-  .hold-media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-  }
-
-  .hold-media-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .hold-media-card.is-strip {
-    border-color: var(--accent);
-  }
-
-  .hold-media-card img {
-    width: 100%;
-    max-height: 220px;
-    object-fit: contain;
-    border-radius: 6px;
-    background: #05080f;
-    display: block;
-    -webkit-touch-callout: default;
-    user-select: none;
-  }
-
   .gallery-filter-bar {
     margin-top: 12px;
     padding: 10px;
@@ -1406,17 +1357,6 @@
             <canvas id="finalCanvas" width="600" height="1800"></canvas>
           </div>
 
-          <div class="hold-download-panel" id="holdDownloadPanel">
-            <div class="camera-controls" style="margin-top:0;">
-              <div>
-                <strong>Hold or Tap to Save All Session Files</strong>
-                <div class="hold-hint">Auto-saved in Gallery &amp; synced · Press and hold any image or tap Save to download.</div>
-              </div>
-              <button class="btn btn-ghost btn-sm" id="downloadAllBundleBtn" type="button">Download All</button>
-            </div>
-            <div class="hold-media-grid" id="holdMediaGrid"></div>
-          </div>
-
           <div class="camera-controls" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" id="backToDecorBtn" type="button">← Decor</button>
             <button class="btn btn-ghost btn-sm" id="startOverBtn" type="button">New Session</button>
@@ -1883,7 +1823,6 @@
           if (deletedFolderIds.has(String(folder.id)) || !folderNeedsUpload(folder)) return;
           await pushFolderToSupabase(folder);
           renderFoldersGallery();
-          renderHoldDownloadPanel();
           updateQrCode();
         })
         .catch((err) => {
@@ -1953,7 +1892,6 @@
       state.folders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       updateQrCode();
     }
 
@@ -1970,7 +1908,6 @@
       }
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       updateQrCode();
     }
 
@@ -2092,7 +2029,6 @@
 
         persistFolders();
         renderFoldersGallery();
-        renderHoldDownloadPanel();
         updateQrCode();
         return true;
       } catch (err) {
@@ -2251,7 +2187,6 @@
       state.openedFolderId = state.folders[0]?.id || null;
       renderShotsGrid();
       renderComposedCanvases({ syncFolder: false });
-      renderHoldDownloadPanel();
       updateQrCode();
       if (toastMsg) showToast(toastMsg);
     }
@@ -2275,7 +2210,6 @@
       }
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       return folder;
     }
 
@@ -2294,7 +2228,6 @@
       folder.updatedAt = Date.now();
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       updateQrCode();
       return folder;
     }
@@ -2363,7 +2296,7 @@
         layout: { el: "#viewLayout", sub: "Step 1 of 4: Pick a layout (1–5) to start." },
         camera: { el: "#viewCamera", sub: "Step 2 of 4: Capture or upload your shots." },
         decor: { el: "#viewDecor", sub: "Step 3 of 4: Add backdrop, text above 'lazubooth', bottom note & stickers." },
-        done: { el: "#viewDone", sub: "Step 4 of 4: Saved in session folder · Hold images or scan 24h QR." },
+        done: { el: "#viewDone", sub: "Step 4 of 4: Saved in session folder · Download strip or scan 24h QR." },
         gallery: {
           el: "#viewGallery",
           sub: state.qrScopedSessionOnly
@@ -2390,7 +2323,6 @@
         renderComposedCanvases({ syncFolder: state.shots.length > 0 });
       }
       if (nextStep === "done") {
-        renderHoldDownloadPanel();
         updateQrCode();
       }
       if (nextStep === "gallery") {
@@ -2866,7 +2798,6 @@
         }
 
         renderFoldersGallery();
-        renderHoldDownloadPanel();
         showToast("Printed copy noted (₱20 each · goes to class funds)");
       } catch (err) {
         console.warn("Printed copy request error:", err);
@@ -2874,90 +2805,6 @@
       } finally {
         if (btn) btn.disabled = false;
       }
-    }
-
-    function renderHoldDownloadPanel() {
-      const grid = $("#holdMediaGrid");
-      if (!grid) return;
-      grid.innerHTML = "";
-
-      const folder = getActiveFolderForQr();
-      const stripSrc = folder?.remoteStripUrl || folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
-      const prefix = folder?.name || `layout_${state.layout}`;
-
-      if (!stripSrc && (!folder || !folder.indivPics.length)) {
-        const empty = document.createElement("div");
-        empty.className = "app-sub";
-        empty.textContent = "Capture or upload shots to see your strip and individual photos here.";
-        grid.appendChild(empty);
-        return;
-      }
-
-      if (stripSrc) {
-        const card = document.createElement("div");
-        card.className = "hold-media-card is-strip";
-
-        const img = document.createElement("img");
-        img.src = stripSrc;
-        img.alt = `${prefix}_strip`;
-        card.appendChild(img);
-
-        const lbl = document.createElement("div");
-        lbl.className = "file-label";
-        lbl.textContent = folder?.printRequested ? `🎞️ ${prefix}_strip · ₱20 Print Requested` : `🎞️ ${prefix}_strip`;
-        card.appendChild(lbl);
-
-        const hint = document.createElement("div");
-        hint.className = "hold-save-hint";
-        hint.textContent = "Press & hold image or tap Save";
-        card.appendChild(hint);
-
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "btn btn-primary btn-sm";
-        dlBtn.textContent = "Save Strip";
-        dlBtn.onclick = () => triggerFileDownload(stripSrc, `${prefix}_strip.jpg`);
-        card.appendChild(dlBtn);
-
-        grid.appendChild(card);
-      }
-
-      const indivList = folder?.indivPics?.length
-        ? folder.indivPics
-        : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
-
-      indivList.forEach((pic, idx) => {
-        const src = (folder?.remoteIndivUrls && folder.remoteIndivUrls[idx]) || pic.dataUrl;
-        if (!src) return;
-        const fname = `${prefix}_pic${idx + 1}.jpg`;
-
-        const card = document.createElement("div");
-        card.className = "hold-media-card";
-
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = fname;
-        card.appendChild(img);
-
-        const lbl = document.createElement("div");
-        lbl.className = "file-label";
-        lbl.textContent = `📷 Indiv #${idx + 1}`;
-        card.appendChild(lbl);
-
-        const hint = document.createElement("div");
-        hint.className = "hold-save-hint";
-        hint.textContent = "Press & hold image or tap Save";
-        card.appendChild(hint);
-
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "btn btn-ghost btn-sm";
-        dlBtn.textContent = "Save";
-        dlBtn.onclick = () => triggerFileDownload(src, fname);
-        card.appendChild(dlBtn);
-
-        grid.appendChild(card);
-      });
     }
 
     async function recordShot(dataUrl, targetSlot = null, autoNextWhenFull = false, folderOverride = null) {
@@ -3073,7 +2920,6 @@
       }
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       updateQrCode();
 
       if (supabaseClient) {
@@ -3547,11 +3393,10 @@
           state.shots = matched.indivPics.map((p, idx) => (matched.remoteIndivUrls && matched.remoteIndivUrls[idx]) || p.dataUrl);
         }
         persistFolders();
-        renderHoldDownloadPanel();
         renderFoldersGallery();
         setStep("done");
         updateQrCode();
-        showToast(`Loaded session ${matched.name} — hold any photo to save`);
+        showToast(`Loaded session ${matched.name}`);
       } else {
         setStep("done");
         updateQrCode();
@@ -3585,33 +3430,6 @@
 
     $("#syncGalleryBtn").addEventListener("click", syncGalleryNow);
 
-    $("#downloadAllBundleBtn").addEventListener("click", () => {
-      const folder = getActiveFolderForQr();
-      const prefix = folder?.name || `layout_${state.layout}`;
-      const stripSrc = folder?.remoteStripUrl || folder?.stripDataUrl || ($("#finalCanvas")?.toDataURL("image/png") || "");
-      let count = 0;
-
-      if (stripSrc) {
-        triggerFileDownload(stripSrc, `${prefix}_strip.jpg`);
-        count += 1;
-      }
-
-      const indivList = folder?.indivPics?.length
-        ? folder.indivPics
-        : state.shots.map((src, idx) => ({ fileName: `${prefix}_pic${idx + 1}`, dataUrl: src }));
-
-      indivList.forEach((pic, idx) => {
-        const src = (folder?.remoteIndivUrls && folder.remoteIndivUrls[idx]) || pic?.dataUrl;
-        if (!src) return;
-        setTimeout(() => {
-          triggerFileDownload(src, `${prefix}_pic${idx + 1}.jpg`);
-        }, idx * 140);
-        count += 1;
-      });
-
-      showToast(count ? `Downloading ${count} session file(s)` : "No files to download");
-    });
-
     $("#galleryHomeBtn").addEventListener("click", () => setStep("cover"));
 
     $("#clearAllFoldersBtn").addEventListener("click", async () => {
@@ -3622,7 +3440,6 @@
       state.openedFolderId = null;
       persistFolders();
       renderFoldersGallery();
-      renderHoldDownloadPanel();
       updateQrCode();
 
       if (supabaseClient) {
@@ -3868,7 +3685,6 @@
     renderShotsGrid();
     renderComposedCanvases({ syncFolder: false });
     renderFoldersGallery();
-    renderHoldDownloadPanel();
     updateQrCode();
     subscribeToBoothSessionsRealtime();
     (async () => {
